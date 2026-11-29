@@ -3,86 +3,131 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Merge Garden</title>
+<title>Critter Defense</title>
 <style>
-  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
-       background:#fdf2f8;font-family:system-ui,sans-serif;color:#831843;user-select:none}
-  #bar{display:flex;gap:16px;align-items:center;font-weight:600}
-  #board{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:min(92vw,400px);aspect-ratio:1;
-         background:#fbcfe8;padding:6px;border-radius:14px}
-  .c{background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;
-     font-size:min(10vw,2.6rem);cursor:pointer;transition:transform .1s}
-  .c.sel{outline:3px solid #db2777;transform:scale(1.08)}
-  button{font-size:1rem;padding:10px 18px;border:0;border-radius:10px;background:#db2777;color:#fff;cursor:pointer}
-  #msg{min-height:1.2em}
+  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px;box-sizing:border-box;
+       background:#b91c1c;font-family:system-ui,sans-serif;color:#fff;user-select:none;touch-action:manipulation}
+  #hud{display:flex;gap:16px;font-weight:700;font-size:1.05rem}
+  canvas{width:min(100%,420px);border-radius:14px;background:#4d7c0f;touch-action:none}
+  button{font-size:1.1rem;font-weight:700;padding:12px 24px;border:0;border-radius:12px;background:#fde047;color:#7c2d12;cursor:pointer}
+  p{margin:0;font-size:.85rem;text-align:center;max-width:380px}
 </style>
 </head>
 <body>
-<div id="bar"><span>Score: <b id="score">0</b></span><span>Best: <b id="best">0</b></span></div>
-<div id="board"></div>
-<div id="msg"></div>
-<div><button id="spawn">+ New seed</button> <button id="reset">Restart</button></div>
-<p style="max-width:360px;text-align:center;font-size:.9rem">Tap an item, then tap another of the same kind to merge them into the next one. Reach 🌳!</p>
+<div id="hud"><span>🌊 Wave <b id="wave">1</b></span><span>🪙 <b id="gold">0</b></span><span>❤️ <b id="lives">10</b></span><span>🏆 <b id="best">1</b></span></div>
+<canvas id="cv" width="360" height="440"></canvas>
+<div><button id="sum">🥚 Summon (<span id="cost">10</span>)</button> <button id="rst" style="background:#fff">Restart</button></div>
+<p>Heroes shoot enemies walking around the field. Tap a hero, then tap another of the same level to merge — or tap an empty tile to move it.</p>
 <script>
-const ITEMS = ['🌱','🌿','🍀','🌷','🌻','🌹','🌳'];
-const N = 25;
-let board, sel, score;
-let best = 0;
-try { best = +localStorage.getItem('best') || 0 } catch (e) {}
+const HERO = ['🐶','🐕','🦊','🐺','🦁','🐉'], DMG = [6,14,32,75,170,400];
+const P = [[30,400],[30,90],[330,90],[330,400]];            // enemy path, walked in order
+const GX = 60, GY = 120, CELL = 60, RANGE = 160, COST = 10;
+const SEG = P.slice(1).map((p, i) => Math.hypot(p[0]-P[i][0], p[1]-P[i][1]));
+const LEN = SEG.reduce((a, b) => a + b);
+const cv = document.getElementById('cv'), g = cv.getContext('2d'), $ = id => document.getElementById(id);
 
-const $ = id => document.getElementById(id);
+let grid, cd, sel, enemies, beams, gold, lives, wave, toSpawn, spawnT, pause, over, best = 1;
+try { best = +localStorage.getItem('critBest') || 1 } catch (e) {}
 
 function start() {
-  board = Array(N).fill(-1); sel = -1; score = 0;
-  spawn(); spawn(); spawn();
-  $('msg').textContent = '';
-  draw();
+  grid = Array(16).fill(-1); cd = Array(16).fill(0); sel = -1;
+  enemies = []; beams = []; gold = 30; lives = 10; wave = 1; over = false;
+  newWave(); hud();
+}
+function newWave() { toSpawn = 5 + wave; spawnT = 0; pause = 0; }
+const pos = d => {                                            // distance along path -> x,y
+  for (let i = 0; i < SEG.length; i++) {
+    if (d <= SEG[i]) { const t = d / SEG[i]; return [P[i][0] + (P[i+1][0]-P[i][0]) * t, P[i][1] + (P[i+1][1]-P[i][1]) * t]; }
+    d -= SEG[i];
+  }
+  return P[P.length - 1];
+};
+const center = i => [GX + (i % 4) * CELL + CELL / 2, GY + (i / 4 | 0) * CELL + CELL / 2];
+
+function summon() {
+  const free = grid.map((v, i) => v < 0 ? i : -1).filter(i => i >= 0);
+  if (over || gold < COST || !free.length) return;
+  gold -= COST; grid[free[Math.random() * free.length | 0]] = 0; hud();
+}
+function tap(i) {
+  if (over || i < 0) return;
+  if (sel < 0) { if (grid[i] >= 0) sel = i; }
+  else if (sel === i) sel = -1;
+  else if (grid[i] < 0) { grid[i] = grid[sel]; grid[sel] = -1; sel = -1; }
+  else if (grid[i] === grid[sel] && grid[i] < HERO.length - 1) { grid[i]++; grid[sel] = -1; sel = -1; }
+  else sel = i;
 }
 
-function spawn() {
-  const free = board.map((v, i) => v < 0 ? i : -1).filter(i => i >= 0);
-  if (!free.length) return false;
-  board[free[Math.random() * free.length | 0]] = 0;
-  return true;
+function update(dt) {
+  if (over) return;
+  if (toSpawn > 0) {
+    if ((spawnT -= dt) <= 0) { const hp = Math.round(18 * 1.22 ** (wave - 1)); enemies.push({ d: 0, hp, max: hp, v: 38 + wave }); toSpawn--; spawnT = 0.8; }
+  } else if (!enemies.length && (pause += dt) > 2) { wave++; newWave(); hud(); }
+  for (const e of enemies) e.d += e.v * dt;
+  for (const e of enemies.filter(e => e.d >= LEN)) { lives--; e.hp = 0; }
+  grid.forEach((lv, i) => {
+    if (lv < 0 || (cd[i] -= dt) > 0) return;
+    const [cx, cy] = center(i);
+    let tgt = null;                                           // furthest-along enemy in range
+    for (const e of enemies) { const [x, y] = pos(e.d); if (e.hp > 0 && Math.hypot(x-cx, y-cy) < RANGE && (!tgt || e.d > tgt.d)) tgt = e; }
+    if (!tgt) return;
+    tgt.hp -= DMG[lv]; cd[i] = 0.8;
+    const [x, y] = pos(tgt.d); beams.push({ x1: cx, y1: cy, x2: x, y2: y, t: 0.1 });
+    if (tgt.hp <= 0) gold += 3;
+  });
+  enemies = enemies.filter(e => e.hp > 0);
+  beams = beams.filter(b => (b.t -= dt) > 0);
+  if (lives <= 0) { over = true; lives = 0; }
+  if (wave > best) { best = wave; try { localStorage.setItem('critBest', best) } catch (e) {} }
+  hud();
 }
 
-function click(i) {
-  if (board[i] < 0) { sel = -1; return draw(); }
-  if (sel < 0 || sel === i) { sel = sel === i ? -1 : i; return draw(); }
-  if (board[sel] === board[i] && board[i] < ITEMS.length - 1) {
-    board[i]++; board[sel] = -1; sel = -1;
-    score += 2 ** board[i];
-    if (board[i] === ITEMS.length - 1) $('msg').textContent = '🎉 You grew a tree!';
-  } else sel = i;
-  draw();
+function hud() {
+  $('wave').textContent = wave; $('gold').textContent = gold; $('lives').textContent = lives;
+  $('best').textContent = best; $('sum').disabled = over || gold < COST;
 }
 
 function draw() {
-  $('board').innerHTML = '';
-  board.forEach((v, i) => {
-    const d = document.createElement('div');
-    d.className = 'c' + (i === sel ? ' sel' : '');
-    d.textContent = v < 0 ? '' : ITEMS[v];
-    d.onclick = () => click(i);
-    $('board').append(d);
-  });
-  $('score').textContent = score;
-  if (score > best) { best = score; try { localStorage.setItem('best', best) } catch (e) {} }
-  $('best').textContent = best;
+  g.clearRect(0, 0, 360, 440);
+  g.fillStyle = '#fde68a'; g.lineWidth = 26; g.strokeStyle = '#fde68a'; g.lineJoin = 'round';
+  g.beginPath(); P.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke();
+  for (let i = 0; i < 16; i++) {
+    const [cx, cy] = center(i);
+    g.fillStyle = (i + (i / 4 | 0)) % 2 ? '#65a30d' : '#84cc16';
+    g.fillRect(cx - 29, cy - 29, 58, 58);
+    if (i === sel) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(cx - 28, cy - 28, 56, 56); }
+    if (grid[i] >= 0) {
+      g.font = '34px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(HERO[grid[i]], cx, cy);
+      g.font = 'bold 12px system-ui'; g.fillStyle = '#fff'; g.fillText('Lv' + (grid[i] + 1), cx, cy + 24);
+    }
+  }
+  g.strokeStyle = '#fff'; g.lineWidth = 2;
+  for (const b of beams) { g.beginPath(); g.moveTo(b.x1, b.y1); g.lineTo(b.x2, b.y2); g.stroke(); }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const e of enemies) {
+    const [x, y] = pos(e.d);
+    g.font = '28px serif'; g.fillStyle = '#000'; g.fillText('🧟', x, y);
+    g.font = 'bold 13px system-ui'; g.lineWidth = 3; g.strokeStyle = '#000'; g.fillStyle = '#fff';
+    g.strokeText(e.hp, x, y - 20); g.fillText(e.hp, x, y - 20);
+  }
+  if (over) {
+    g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, 360, 440);
+    g.fillStyle = '#fff'; g.font = 'bold 32px system-ui'; g.fillText('Game over', 180, 200);
+    g.font = '18px system-ui'; g.fillText('You reached wave ' + wave, 180, 240);
+  }
 }
 
-$('spawn').onclick = () => {
-  if (!spawn()) $('msg').textContent = 'Board full — merge something!';
-  else if (!board.includes(-1) && !canMerge()) $('msg').textContent = 'Game over 😢';
-  draw();
-};
-$('reset').onclick = start;
-
-function canMerge() {
-  return board.some((v, i) => v >= 0 && v < ITEMS.length - 1 && board.indexOf(v) !== i);
-}
+cv.addEventListener('pointerdown', ev => {
+  const r = cv.getBoundingClientRect(), s = 360 / r.width;
+  const x = ((ev.clientX - r.left) * s - GX) / CELL | 0, y = ((ev.clientY - r.top) * s - GY) / CELL | 0;
+  const inside = (ev.clientX - r.left) * s >= GX && (ev.clientY - r.top) * s >= GY && x < 4 && y < 4;
+  tap(inside ? y * 4 + x : -1);
+});
+$('sum').onclick = summon; $('rst').onclick = start;
 
 start();
+let last = performance.now();
+(function loop(t) { update(Math.min((t - last) / 1000, 0.1)); last = t; draw(); requestAnimationFrame(loop); })(last);
 </script>
 </body>
 </html>
