@@ -13,3 +13,18 @@ const HEROES = [
   { dmg: 170, aura: '#facc15', body: '#f2c14e', belly: '#fff3c4', ear: 'round',  earCol: '#d99a2b', mane: '#b45309' },
   { dmg: 400, aura: '#f472b6', body: '#8b5cf6', belly: '#ddd6fe', ear: 'none',   horns: '#fde68a', wings: '#6d28d9' },
 ];
+
+// Enemy types. hp/speed are multipliers on the wave's base stats; size is drawn width; leak = lives lost.
+const ENEMIES = {
+  slime:  { hp: 1,   speed: 1,   gold: 3,  size: 40, leak: 1, body: '#5fbf4a' },
+  runner: { hp: 0.5, speed: 1.8, gold: 3,  size: 32, leak: 1, body: '#38bdf8' },
+  tank:   { hp: 2.8, speed: 0.6, gold: 6,  size: 48, leak: 2, body: '#a78bfa' },
+  boss:   { hp: 14,  speed: 0.5, gold: 40, size: 66, leak: 5, body: '#ef4444' },
+};
+// Who shows up in wave w: runners from wave 3, tanks from wave 5, a boss closes every 5th wave.
+function waveList(w) {
+  const q = [];
+  for (let i = 0; i < 5 + w; i++) q.push(w >= 5 && i % 4 === 3 ? 'tank' : w >= 3 && i % 3 === 1 ? 'runner' : 'slime');
+  if (w % 5 === 0) q.push('boss');
+  return q;
+}

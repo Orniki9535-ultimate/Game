@@ -50,8 +50,8 @@ function drawBanner(g) {
   const x = W / 2 + (1 - inK) * -W + outK * W;
   g.globalAlpha = 1 - outK;
   g.fillStyle = 'rgba(30,58,43,.85)';
-  g.beginPath(); g.roundRect(x - 90, 22, 180, 44, 22); g.fill();
-  g.fillStyle = '#fde047'; g.font = '800 24px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.beginPath(); g.roundRect(x - 110, 22, 220, 44, 22); g.fill();
+  g.fillStyle = fx.banner.color || '#fde047'; g.font = '800 24px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(fx.banner.text, x, 45);
   g.globalAlpha = 1;
 }

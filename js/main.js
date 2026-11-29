@@ -19,6 +19,10 @@ cv.addEventListener('pointerdown', ev => {
   tap(px >= 0 && py >= 0 && x < 4 && y < 4 ? y * 4 + x : -1);
 });
 $('sum').onclick = summon; $('rst').onclick = start;
+addEventListener('pointerdown', unlockAudio);
+const sndBtn = $('snd');
+sndBtn.classList.toggle('muted', muted);
+sndBtn.onclick = () => { setMuted(!muted); sndBtn.classList.toggle('muted', muted); };
 
 start();
 let last = performance.now();

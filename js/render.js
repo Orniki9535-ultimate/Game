@@ -89,14 +89,14 @@ function drawBoard() {
 
 function drawEnemies() {
   for (const e of [...enemies].sort((a, b) => pos(a.d)[1] - pos(b.d)[1])) {
-    const [x, y] = pos(e.d), sq = Math.sin(now * 9 + e.ph);
-    g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 13, 14 - sq, 4, 0, 0, TAU); g.fill();
-    const w = 40 * (1 + sq * 0.06), h = 40 * (1 - sq * 0.06);
-    g.drawImage(e.flash > 0 ? SLIME_HIT : SLIME_SPR, x - w / 2, y + 12 - h * 0.86, w, h);
-    const k = Math.max(0, e.hp / e.max);
-    g.fillStyle = 'rgba(20,20,20,.7)'; g.beginPath(); g.roundRect(x - 16, y - 27, 32, 6, 3); g.fill();
+    const [x, y] = pos(e.d), size = ENEMIES[e.kind].size, sq = Math.sin(now * (e.kind === 'runner' ? 16 : 9) + e.ph);
+    g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 13, size * 0.36 - sq, size * 0.1, 0, 0, TAU); g.fill();
+    const s = size * 56 / 44, w = s * (1 + sq * 0.06), h = s * (1 - sq * 0.06), top = y + 12 - h * 0.77;
+    g.drawImage(ENEMY_SPR[e.kind][e.flash > 0 ? 1 : 0], x - w / 2, top, w, h);
+    const k = Math.max(0, e.hp / e.max), bw = Math.max(32, size * 0.8), by = top + h * (e.kind === 'boss' ? 0.04 : 0.2) - 9;
+    g.fillStyle = 'rgba(20,20,20,.7)'; g.beginPath(); g.roundRect(x - bw / 2, by, bw, 6, 3); g.fill();
     g.fillStyle = k > 0.5 ? '#4ade80' : k > 0.25 ? '#facc15' : '#f87171';
-    g.beginPath(); g.roundRect(x - 15, y - 26, 30 * k, 4, 2); g.fill();
+    g.beginPath(); g.roundRect(x - bw / 2 + 1, by + 1, (bw - 2) * k, 4, 2); g.fill();
   }
 }
 

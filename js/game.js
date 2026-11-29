@@ -1,5 +1,5 @@
 // Game state and rules. Knows nothing about drawing beyond triggering fx.
-let grid, cd, pop, kick, sel, enemies, shots, gold, lives, wave, toSpawn, spawnT, pause, over, best = 1;
+let grid, cd, pop, kick, sel, enemies, shots, gold, lives, wave, spawnQ, spawnT, pause, over, best = 1;
 try { best = +localStorage.getItem('critBest') || 1 } catch (e) {}
 
 const SEG = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1]));
@@ -18,14 +18,19 @@ function start() {
   sel = -1; enemies = []; shots = []; gold = 30; lives = 10; wave = 1; over = false;
   resetFx(); newWave();
 }
-function newWave() { toSpawn = 5 + wave; spawnT = 0; pause = 0; fx.banner = { text: 'Wave ' + wave, t: 0 }; }
+function newWave() {
+  spawnQ = waveList(wave); spawnT = 0; pause = 0;
+  const boss = spawnQ.includes('boss');
+  fx.banner = boss ? { text: 'Boss Wave ' + wave + '!', t: 0, color: '#fca5a5' } : { text: 'Wave ' + wave, t: 0 };
+  sfx(boss ? 'boss' : 'wave');
+}
 
 function summon() {
   const free = grid.map((v, i) => v < 0 ? i : -1).filter(i => i >= 0);
   if (over || gold < COST || !free.length) return;
   const i = free[Math.random() * free.length | 0];
   gold -= COST; grid[i] = 0; pop[i] = 1;
-  const [x, y] = center(i); ring(x, y, '#fff'); burst(x, y, '#fef3c7', 8, 80);
+  const [x, y] = center(i); ring(x, y, '#fff'); burst(x, y, '#fef3c7', 8, 80); sfx('summon');
 }
 function tap(i) {
   if (over || i < 0) return;
@@ -36,7 +41,7 @@ function tap(i) {
     const lv = ++grid[i]; grid[sel] = -1; sel = -1; pop[i] = 1;
     const [x, y] = center(i), c = HEROES[lv].aura;
     ring(x, y, c); burst(x, y, c, 16, 140); burst(x, y, '#fff', 8, 90);
-    floatText(x, y - 30, 'Lv ' + (lv + 1) + '!', c, 16);
+    floatText(x, y - 30, 'Lv ' + (lv + 1) + '!', c, 16); sfx('merge');
   }
   else sel = i;
 }
@@ -44,18 +49,18 @@ function tap(i) {
 function update(dt) {
   updateFx(dt);
   if (over) return;
-  if (toSpawn > 0) {
+  if (spawnQ.length) {
     if ((spawnT -= dt) <= 0) {
-      const hp = Math.round(18 * 1.22 ** (wave - 1));
-      enemies.push({ d: 0, hp, max: hp, v: 38 + wave, flash: 0, ph: Math.random() * TAU });
-      toSpawn--; spawnT = 0.8;
+      const kind = spawnQ.shift(), T = ENEMIES[kind], hp = Math.round(18 * 1.22 ** (wave - 1) * T.hp);
+      enemies.push({ kind, d: 0, hp, max: hp, v: (38 + wave) * T.speed, flash: 0, ph: Math.random() * TAU });
+      spawnT = kind === 'runner' ? 0.5 : 0.8;
     }
   } else if (!enemies.length && (pause += dt) > 2) { wave++; newWave(); }
 
   for (const e of enemies) { e.d += e.v * dt; e.flash -= dt; }
   for (const e of enemies) if (e.d >= LEN && e.hp > 0) {
-    lives--; e.hp = 0; fx.shake = 0.35; fx.hurt = 0.4;
-    const [x, y] = PATH[PATH.length - 1]; floatText(x, y - 30, '-1', '#f87171', 18); burst(x, y, '#ef4444', 12);
+    const n = ENEMIES[e.kind].leak; lives -= n; e.hp = 0; fx.shake = 0.25 + n * 0.1; fx.hurt = 0.4; sfx('leak');
+    const [x, y] = PATH[PATH.length - 1]; floatText(x, y - 30, '-' + n, '#f87171', 18); burst(x, y, '#ef4444', 12);
   }
 
   grid.forEach((lv, i) => {
@@ -65,7 +70,7 @@ function update(dt) {
     for (const e of enemies) { const [x, y] = pos(e.d); if (e.hp > 0 && Math.hypot(x - cx, y - cy) < RANGE && (!tgt || e.d > tgt.d)) tgt = e; }
     if (!tgt) return;
     shots.push({ x: cx, y: cy - 6, tgt, dmg: HEROES[lv].dmg, color: HEROES[lv].aura, size: 3 + lv * 0.6 });
-    cd[i] = FIRE_CD; kick[i] = 1;
+    cd[i] = FIRE_CD; kick[i] = 1; sfx('shoot');
   });
 
   // ponytail: damage lands when the shot arrives, so a shot at an already-dead target fizzles (tiny overkill loss vs. instant hits)
@@ -74,13 +79,17 @@ function update(dt) {
     const [x, y] = pos(e.d), dx = x - s.x, dy = y - s.y, dist = Math.hypot(dx, dy), step = SHOT_SPEED * dt;
     if (dist > step + 6) { s.x += dx / dist * step; s.y += dy / dist * step; continue; }
     s.done = true; e.hp -= s.dmg; e.flash = 0.1;
-    burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, s.dmg, '#fff', 12);
-    if (e.hp <= 0) { gold += 3; burst(x, y, '#5fbf4a', 14, 130); floatText(x, y - 30, '+3', '#fde047', 15); }
+    burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, s.dmg, '#fff', 12); sfx('hit');
+    if (e.hp <= 0) {
+      const T = ENEMIES[e.kind]; gold += T.gold; sfx('kill');
+      burst(x, y, T.body, T.size / 3, 130 + T.size); floatText(x, y - 30, '+' + T.gold, '#fde047', 15);
+      if (e.kind === 'boss') { fx.shake = 0.4; ring(x, y, '#facc15'); }
+    }
   }
   shots = shots.filter(s => !s.done);
   enemies = enemies.filter(e => e.hp > 0);
   for (let i = 0; i < 16; i++) { pop[i] = Math.max(0, pop[i] - dt * 2.5); kick[i] = Math.max(0, kick[i] - dt * 6); }
 
-  if (lives <= 0) { over = true; lives = 0; }
+  if (lives <= 0) { over = true; lives = 0; sfx('over'); }
   if (wave > best) { best = wave; try { localStorage.setItem('critBest', best) } catch (e) {} }
 }
