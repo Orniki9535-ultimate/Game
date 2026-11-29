@@ -1,0 +1,86 @@
+// Game state and rules. Knows nothing about drawing beyond triggering fx.
+let grid, cd, pop, kick, sel, enemies, shots, gold, lives, wave, toSpawn, spawnT, pause, over, best = 1;
+try { best = +localStorage.getItem('critBest') || 1 } catch (e) {}
+
+const SEG = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1]));
+const LEN = SEG.reduce((a, b) => a + b);
+const pos = d => {                                            // distance along path -> [x, y]
+  for (let i = 0; i < SEG.length; i++) {
+    if (d <= SEG[i]) { const t = d / SEG[i]; return [PATH[i][0] + (PATH[i+1][0] - PATH[i][0]) * t, PATH[i][1] + (PATH[i+1][1] - PATH[i][1]) * t]; }
+    d -= SEG[i];
+  }
+  return PATH[PATH.length - 1];
+};
+const center = i => [GX + (i % 4) * CELL + CELL / 2, GY + (i / 4 | 0) * CELL + CELL / 2];
+
+function start() {
+  grid = Array(16).fill(-1); cd = Array(16).fill(0); pop = Array(16).fill(0); kick = Array(16).fill(0);
+  sel = -1; enemies = []; shots = []; gold = 30; lives = 10; wave = 1; over = false;
+  resetFx(); newWave();
+}
+function newWave() { toSpawn = 5 + wave; spawnT = 0; pause = 0; fx.banner = { text: 'Wave ' + wave, t: 0 }; }
+
+function summon() {
+  const free = grid.map((v, i) => v < 0 ? i : -1).filter(i => i >= 0);
+  if (over || gold < COST || !free.length) return;
+  const i = free[Math.random() * free.length | 0];
+  gold -= COST; grid[i] = 0; pop[i] = 1;
+  const [x, y] = center(i); ring(x, y, '#fff'); burst(x, y, '#fef3c7', 8, 80);
+}
+function tap(i) {
+  if (over || i < 0) return;
+  if (sel < 0) { if (grid[i] >= 0) sel = i; }
+  else if (sel === i) sel = -1;
+  else if (grid[i] < 0) { grid[i] = grid[sel]; grid[sel] = -1; pop[i] = 0.5; sel = -1; }
+  else if (grid[i] === grid[sel] && grid[i] < HEROES.length - 1) {
+    const lv = ++grid[i]; grid[sel] = -1; sel = -1; pop[i] = 1;
+    const [x, y] = center(i), c = HEROES[lv].aura;
+    ring(x, y, c); burst(x, y, c, 16, 140); burst(x, y, '#fff', 8, 90);
+    floatText(x, y - 30, 'Lv ' + (lv + 1) + '!', c, 16);
+  }
+  else sel = i;
+}
+
+function update(dt) {
+  updateFx(dt);
+  if (over) return;
+  if (toSpawn > 0) {
+    if ((spawnT -= dt) <= 0) {
+      const hp = Math.round(18 * 1.22 ** (wave - 1));
+      enemies.push({ d: 0, hp, max: hp, v: 38 + wave, flash: 0, ph: Math.random() * TAU });
+      toSpawn--; spawnT = 0.8;
+    }
+  } else if (!enemies.length && (pause += dt) > 2) { wave++; newWave(); }
+
+  for (const e of enemies) { e.d += e.v * dt; e.flash -= dt; }
+  for (const e of enemies) if (e.d >= LEN && e.hp > 0) {
+    lives--; e.hp = 0; fx.shake = 0.35; fx.hurt = 0.4;
+    const [x, y] = PATH[PATH.length - 1]; floatText(x, y - 30, '-1', '#f87171', 18); burst(x, y, '#ef4444', 12);
+  }
+
+  grid.forEach((lv, i) => {
+    if (lv < 0 || (cd[i] -= dt) > 0) return;
+    const [cx, cy] = center(i);
+    let tgt = null;                                           // furthest-along enemy in range
+    for (const e of enemies) { const [x, y] = pos(e.d); if (e.hp > 0 && Math.hypot(x - cx, y - cy) < RANGE && (!tgt || e.d > tgt.d)) tgt = e; }
+    if (!tgt) return;
+    shots.push({ x: cx, y: cy - 6, tgt, dmg: HEROES[lv].dmg, color: HEROES[lv].aura, size: 3 + lv * 0.6 });
+    cd[i] = FIRE_CD; kick[i] = 1;
+  });
+
+  // ponytail: damage lands when the shot arrives, so a shot at an already-dead target fizzles (tiny overkill loss vs. instant hits)
+  for (const s of shots) {
+    const e = s.tgt; if (e.hp <= 0) { s.done = true; continue; }
+    const [x, y] = pos(e.d), dx = x - s.x, dy = y - s.y, dist = Math.hypot(dx, dy), step = SHOT_SPEED * dt;
+    if (dist > step + 6) { s.x += dx / dist * step; s.y += dy / dist * step; continue; }
+    s.done = true; e.hp -= s.dmg; e.flash = 0.1;
+    burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, s.dmg, '#fff', 12);
+    if (e.hp <= 0) { gold += 3; burst(x, y, '#5fbf4a', 14, 130); floatText(x, y - 30, '+3', '#fde047', 15); }
+  }
+  shots = shots.filter(s => !s.done);
+  enemies = enemies.filter(e => e.hp > 0);
+  for (let i = 0; i < 16; i++) { pop[i] = Math.max(0, pop[i] - dt * 2.5); kick[i] = Math.max(0, kick[i] - dt * 6); }
+
+  if (lives <= 0) { over = true; lives = 0; }
+  if (wave > best) { best = wave; try { localStorage.setItem('critBest', best) } catch (e) {} }
+}
