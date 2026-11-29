@@ -1,0 +1,132 @@
+// Everything drawn on the canvas. Static scenery is baked once into BG.
+const BG = (() => {
+  const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
+  const g = c.getContext('2d'); g.scale(2, 2);
+  const grad = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 300);
+  grad.addColorStop(0, '#9ad46a'); grad.addColorStop(1, '#6fae4f'); g.fillStyle = grad; g.fillRect(0, 0, W, H);
+
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  g.strokeStyle = 'rgba(40,90,30,.35)'; g.lineWidth = 1.4; g.lineCap = 'round';
+  for (let i = 0; i < 140; i++) {
+    const x = rnd() * W, y = rnd() * H;
+    g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x - 4, y - 5); g.moveTo(x, y); g.lineTo(x, y - 7); g.moveTo(x + 3, y); g.lineTo(x + 4, y - 5); g.stroke();
+  }
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() * W, y = rnd() * H;
+    g.fillStyle = ['#fff', '#fde68a', '#f9a8d4'][i % 3];
+    for (let a = 0; a < 5; a++) { g.beginPath(); g.arc(x + Math.cos(a * 1.26) * 2.4, y + Math.sin(a * 1.26) * 2.4, 1.7, 0, TAU); g.fill(); }
+    g.fillStyle = '#f59e0b'; g.beginPath(); g.arc(x, y, 1.3, 0, TAU); g.fill();
+  }
+
+  const road = (w, col, dash) => {
+    g.lineWidth = w; g.strokeStyle = col; g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash(dash || []);
+    g.beginPath(); PATH.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.setLineDash([]);
+  };
+  g.save(); g.translate(0, 4); road(36, 'rgba(0,0,0,.15)'); g.restore();
+  road(36, '#9a6a3a'); road(28, '#efd29c'); road(2, '#d9b277', [6, 10]);
+
+  for (let i = 0; i < 16; i++) {
+    const x = GX + (i % 4) * CELL + 3, y = GY + (i / 4 | 0) * CELL + 3;
+    g.fillStyle = 'rgba(40,80,30,.35)'; g.beginPath(); g.roundRect(x, y + 3, 54, 54, 10); g.fill();
+    g.fillStyle = (i + (i / 4 | 0)) % 2 ? '#a7dc79' : '#b9e68e'; g.beginPath(); g.roundRect(x, y, 54, 54, 10); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.roundRect(x + 4, y + 3, 46, 8, 4); g.fill();
+  }
+
+  const [bx, by] = PATH[PATH.length - 1];                    // little castle at the goal
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(bx, by + 18, 22, 6, 0, 0, TAU); g.fill();
+  g.fillStyle = '#cbd5e1'; g.strokeStyle = '#475569'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(bx - 18, by + 18); g.lineTo(bx - 18, by - 10);
+  for (let k = 0; k < 4; k++) { const x0 = bx - 18 + k * 12; g.lineTo(x0, by - 16); g.lineTo(x0 + 6, by - 16); g.lineTo(x0 + 6, by - 10); g.lineTo(x0 + 12, by - 10); }
+  g.lineTo(bx + 18, by + 18); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#7c2d12'; g.beginPath(); g.roundRect(bx - 6, by + 4, 12, 14, [6, 6, 0, 0]); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(bx, by - 16); g.lineTo(bx, by - 32); g.stroke();
+  g.fillStyle = '#ef4444'; g.beginPath(); g.moveTo(bx, by - 32); g.lineTo(bx + 12, by - 28); g.lineTo(bx, by - 24); g.fill();
+  return c;
+})();
+
+let now = 0;
+const cv = document.getElementById('cv'), g = cv.getContext('2d');
+
+function drawPortal() {
+  const [x, y] = PATH[0];
+  const grad = g.createRadialGradient(x, y, 2, x, y, 20);
+  grad.addColorStop(0, '#f5d0fe'); grad.addColorStop(0.5, '#a855f7'); grad.addColorStop(1, 'rgba(88,28,135,0)');
+  g.fillStyle = grad; g.beginPath(); g.arc(x, y, 20, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2;
+  for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x, y, 7 + k * 4, now * (3 - k) + k * 2, now * (3 - k) + k * 2 + 2); g.stroke(); }
+}
+
+function drawBoard() {
+  if (sel >= 0) {
+    const [sx, sy] = center(sel);
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.setLineDash([6, 6]);
+    g.beginPath(); g.arc(sx, sy, RANGE, 0, TAU); g.fill(); g.stroke(); g.setLineDash([]);
+  }
+  for (let i = 0; i < 16; i++) {
+    const lv = grid[i], [cx, cy] = center(i);
+    const mergeable = sel >= 0 && i !== sel && lv === grid[sel] && lv < HEROES.length - 1;
+    if (i === sel || mergeable) {
+      g.strokeStyle = i === sel ? '#fff' : HEROES[lv].aura; g.lineWidth = 3;
+      g.globalAlpha = i === sel ? 1 : 0.6 + Math.sin(now * 8) * 0.4;
+      g.beginPath(); g.roundRect(cx - 27, cy - 27, 54, 54, 10); g.stroke(); g.globalAlpha = 1;
+    }
+    if (lv < 0) continue;
+    const h = HEROES[lv];
+    if (lv >= 3) {                                            // high tiers get a pulsing glow
+      const r = 26 + Math.sin(now * 4 + i) * 3, glow = g.createRadialGradient(cx, cy, 4, cx, cy, r);
+      glow.addColorStop(0, h.aura + 'aa'); glow.addColorStop(1, h.aura + '00');
+      g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill();
+    }
+    g.fillStyle = h.aura + '88'; g.beginPath(); g.ellipse(cx, cy + 19, 17, 5, 0, 0, TAU); g.fill();
+    const sc = 0.9 * (1 + Math.sin(pop[i] * Math.PI) * 0.35), bob = Math.sin(now * 3 + i) * 1.2 - kick[i] * 3, s = 56 * sc;
+    g.drawImage(HERO_SPR[lv], cx - s / 2, cy - s / 2 - 2 + bob, s, s);
+    g.fillStyle = h.aura; g.strokeStyle = '#1f2937'; g.lineWidth = 2;
+    g.beginPath(); g.arc(cx + 19, cy + 17, 8, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#1f2937'; g.font = '800 11px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(lv + 1, cx + 19, cy + 17.5);
+  }
+}
+
+function drawEnemies() {
+  for (const e of [...enemies].sort((a, b) => pos(a.d)[1] - pos(b.d)[1])) {
+    const [x, y] = pos(e.d), sq = Math.sin(now * 9 + e.ph);
+    g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 13, 14 - sq, 4, 0, 0, TAU); g.fill();
+    const w = 40 * (1 + sq * 0.06), h = 40 * (1 - sq * 0.06);
+    g.drawImage(e.flash > 0 ? SLIME_HIT : SLIME_SPR, x - w / 2, y + 12 - h * 0.86, w, h);
+    const k = Math.max(0, e.hp / e.max);
+    g.fillStyle = 'rgba(20,20,20,.7)'; g.beginPath(); g.roundRect(x - 16, y - 27, 32, 6, 3); g.fill();
+    g.fillStyle = k > 0.5 ? '#4ade80' : k > 0.25 ? '#facc15' : '#f87171';
+    g.beginPath(); g.roundRect(x - 15, y - 26, 30 * k, 4, 2); g.fill();
+  }
+}
+
+function drawShots() {
+  for (const s of shots) {
+    g.fillStyle = s.color; g.globalAlpha = 0.35; g.beginPath(); g.arc(s.x, s.y, s.size * 2, 0, TAU); g.fill();
+    g.globalAlpha = 1; g.beginPath(); g.arc(s.x, s.y, s.size, 0, TAU); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(s.x, s.y, s.size * 0.45, 0, TAU); g.fill();
+  }
+}
+
+function draw(dt) {
+  now += dt;
+  const dpr = cv.width / W, sh = fx.shake * 16;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+  g.drawImage(BG, 0, 0, W, H);
+  drawPortal(); drawBoard(); drawEnemies(); drawShots(); drawFx(g);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (fx.hurt > 0) {
+    const v = g.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, 300);
+    v.addColorStop(0, 'rgba(239,68,68,0)'); v.addColorStop(1, `rgba(239,68,68,${fx.hurt * 1.2})`);
+    g.fillStyle = v; g.fillRect(0, 0, W, H);
+  }
+  drawBanner(g);
+  if (over) {
+    g.fillStyle = 'rgba(15,30,20,.65)'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(60, 160, 240, 120, 20); g.fill();
+    g.fillStyle = '#1f3b2b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '800 30px system-ui'; g.fillText('Game over', W / 2, 200);
+    g.font = '600 17px system-ui'; g.fillStyle = '#5b7a66'; g.fillText('You reached wave ' + wave, W / 2, 242);
+  }
+}

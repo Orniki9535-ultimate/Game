@@ -1,0 +1,69 @@
+// Characters are drawn once with canvas paths into offscreen canvases, then blitted each frame.
+const SPR_RES = 3, OUTLINE = '#2b1d14';
+
+function sprite(size, draw) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size * SPR_RES;
+  const x = c.getContext('2d');
+  x.scale(SPR_RES, SPR_RES); x.translate(size / 2, size / 2);
+  x.lineWidth = 1.6; x.strokeStyle = OUTLINE; x.lineJoin = 'round'; x.lineCap = 'round';
+  draw(x);
+  return c;
+}
+function shape(x, path, fill, stroke = true) {
+  x.beginPath(); path(x); x.fillStyle = fill; x.fill(); if (stroke) x.stroke();
+}
+const circ = (cx, cy, r) => x => x.arc(cx, cy, r, 0, TAU);
+const oval = (cx, cy, rx, ry, rot = 0) => x => x.ellipse(cx, cy, rx, ry, rot, 0, TAU);
+const poly = (...pts) => x => { pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); };
+
+function drawHero(x, h) {
+  const S = [-1, 1];
+  if (h.wings) for (const s of S) shape(x, poly([s*10, -2], [s*27, -16], [s*25, -2], [s*28, 8], [s*12, 11]), h.wings);
+  if (h.mane) {
+    for (let a = 0; a < 12; a++) { const t = a / 12 * TAU; shape(x, circ(Math.cos(t) * 17, 2 + Math.sin(t) * 17, 6.5), h.mane); }
+    shape(x, circ(0, 2, 18), h.mane, false);
+  }
+  for (const s of S) {
+    if (h.ear === 'pointy') {
+      shape(x, poly([s*16, -3], [s*13, -24], [s*3, -12]), h.body);
+      shape(x, poly([s*13.5, -8], [s*12.3, -19], [s*7, -12]), h.earCol, false);
+    } else if (h.ear === 'round') {
+      shape(x, circ(s*12, -12, 6), h.body);
+      shape(x, circ(s*12, -12, 3.2), h.earCol, false);
+    }
+  }
+  shape(x, oval(0, 2, 17, 15.5), h.body);
+  if (h.horns) for (const s of S) shape(x, poly([s*4, -11], [s*9, -24], [s*11, -9]), h.horns);
+  if (h.ear === 'floppy') for (const s of S) shape(x, oval(s*14.5, 0, 5.5, 10.5, -s * 0.35), h.earCol);
+  shape(x, oval(0, 8, 9, 6.5), h.belly, false);
+  for (const s of S) {
+    shape(x, oval(s*6.5, 1, 2.6, 3.3), OUTLINE, false);
+    shape(x, circ(s*6.5 - 0.9, -0.3, 1), '#fff', false);
+    shape(x, circ(s*11, 7, 2.6), 'rgba(244,114,182,.5)', false);
+  }
+  shape(x, oval(0, 5.5, 2.4, 1.7), OUTLINE, false);
+  x.lineWidth = 1.2; x.beginPath(); x.moveTo(-3, 8.2);
+  x.quadraticCurveTo(-1.5, 10.5, 0, 8.2); x.quadraticCurveTo(1.5, 10.5, 3, 8.2); x.stroke(); x.lineWidth = 1.6;
+  if (h.collar) { shape(x, oval(0, 16.5, 11, 3.2), h.collar); shape(x, circ(0, 20, 2.6), '#facc15'); }
+}
+
+function drawSlime(x, flash) {
+  shape(x, x => {
+    x.moveTo(-16, 12); x.bezierCurveTo(-18, -6, -8, -17, 0, -17);
+    x.bezierCurveTo(8, -17, 18, -6, 16, 12); x.quadraticCurveTo(0, 17, -16, 12);
+  }, '#5fbf4a');
+  shape(x, oval(-7, -8, 3, 5, 0.5), 'rgba(255,255,255,.55)', false);
+  for (const s of [-1, 1]) {
+    shape(x, oval(s*6, -1, 4, 4.5), '#fff');
+    shape(x, circ(s*5, 0, 2), OUTLINE, false);
+    x.lineWidth = 2; x.beginPath(); x.moveTo(s*10, -8); x.lineTo(s*2.5, -5); x.stroke(); x.lineWidth = 1.6;
+  }
+  shape(x, x => { x.moveTo(-5, 7); x.quadraticCurveTo(0, 3.5, 5, 7); x.quadraticCurveTo(0, 10, -5, 7); }, '#7f1d1d');
+  shape(x, poly([1, 5.2], [3, 5.6], [2, 7.4]), '#fff', false);
+  if (flash) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(-30, -30, 60, 60); }
+}
+
+const HERO_SPR = HEROES.map(h => sprite(56, x => drawHero(x, h)));
+const SLIME_SPR = sprite(44, x => drawSlime(x, false));
+const SLIME_HIT = sprite(44, x => drawSlime(x, true));
