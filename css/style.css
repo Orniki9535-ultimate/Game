@@ -52,7 +52,12 @@ section { width: 100%; display: flex; flex-direction: column; align-items: cente
 #parade img:nth-child(2n) { animation-delay: .35s; }
 #parade img:nth-child(3n) { animation-delay: .7s; }
 @keyframes hop { 50% { transform: translateY(-6px); } }
-button.big { font-size: 1.4rem; padding: 14px 64px; }
+button.huge { font-size: 2.4rem; padding: 26px 0; width: min(100%, 300px); justify-content: center; border-radius: 24px; box-shadow: 0 7px 0 #d49b0b; animation: hop 1.6s ease-in-out infinite; }
+button.small { font-size: .95rem; padding: 9px 18px; }
+.panel { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#home { gap: 22px; padding-top: 12px; }
+.head { width: 100%; display: flex; align-items: center; gap: 10px; }
+#lobby .head h2 { margin: 0; align-self: center; }
 #shop { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .up { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff; padding: 10px 12px; border-radius: 14px; box-shadow: 0 2px 0 #9cc7a8; }
 .up b, .up small { display: block; }
@@ -80,3 +85,4 @@ button.big { font-size: 1.4rem; padding: 14px 64px; }
 .cardSlot img { width: 44px; height: 44px; }
 .cardSlot small { color: #5b7a66; }
 .cardSlot.locked img { filter: brightness(0) opacity(.25); }
+@media (prefers-reduced-motion: reduce) { button.huge, #parade img { animation: none; } }

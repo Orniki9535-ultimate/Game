@@ -25,8 +25,11 @@ $('sum').onclick = summon; $('auto').onclick = autoMerge; $('quit').onclick = en
 const gemIcon = '<svg class="ic"><use href="#gem"/></svg>';
 function show(screen) {                                       // 'lobby' | 'game'
   $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true;
-  if (screen === 'lobby') renderLobby(); else start();
+  if (screen === 'lobby') { tab('home'); renderLobby(); } else start();
 }
+const tab = t => ['home', 'upPanel', 'gachaPanel'].forEach(id => $(id).hidden = id !== t);
+$('toUp').onclick = () => tab('upPanel'); $('toGacha').onclick = () => tab('gachaPanel');
+document.querySelectorAll('.back').forEach(b => b.onclick = () => tab('home'));
 function renderLobby() {
   $('gems').textContent = save.gems; $('lobbyBest').textContent = best;
   $('shop').replaceChildren(...UPGRADES.map(u => {
