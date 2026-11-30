@@ -1,5 +1,5 @@
 // Game state and rules. Knows nothing about drawing beyond triggering fx.
-let autoCd = 0, grid, cd, pop, kick, sel, enemies, shots, gold, lives, wave, spawnQ, spawnT, pause, over, bossKills, best = 1;
+let grid, cd, pop, kick, sel, enemies, shots, gold, lives, wave, spawnQ, spawnT, pause, over, bossKills, best = 1;
 try { best = +localStorage.getItem('critBest') || 1 } catch (e) {}
 
 const SEG = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1]));
@@ -11,11 +11,18 @@ const pos = d => {                                            // distance along 
   }
   return PATH[PATH.length - 1];
 };
-const center = i => [GX + (i % 4) * CELL + CELL / 2, GY + (i / 4 | 0) * CELL + CELL / 2];
+const center = i => [(i % COLS) * CELL + CELL / 2, (i / COLS | 0) * CELL + CELL / 2];
+const segDist = (x, y, [ax, ay], [bx, by]) => {
+  const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+  return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay));
+};
+const ROAD = Array.from({ length: N }, (_, i) => PATH.slice(1).some((b, k) => segDist(...center(i), PATH[k], b) < 28)); // unbuildable cells
+const spent = lv => COST * 2 ** lv;                         // gold sunk into a tower of this level = price of its next upgrade
+const refund = lv => Math.floor(spent(lv) * 0.7);
 
 function start() {
-  grid = Array(16).fill(-1); cd = Array(16).fill(0); pop = Array(16).fill(0); kick = Array(16).fill(0);
-  sel = -1; autoCd = 0; enemies = []; shots = []; gold = 30 + save.up.gold * 10; lives = 10 + save.up.lives; wave = 1; over = false; bossKills = 0;
+  grid = Array(N).fill(-1); cd = Array(N).fill(0); pop = Array(N).fill(0); kick = Array(N).fill(0);
+  sel = -1; enemies = []; shots = []; gold = 30 + save.up.gold * 10; lives = 10 + save.up.lives; wave = 1; over = false; bossKills = 0;
   resetFx(); newWave();
 }
 function newWave() {
@@ -25,41 +32,29 @@ function newWave() {
   sfx(boss ? 'boss' : 'wave');
 }
 
-function summon() {
-  const free = grid.map((v, i) => v < 0 ? i : -1).filter(i => i >= 0);
-  if (over || gold < COST || !free.length) return;
-  const i = free[Math.random() * free.length | 0];
-  gold -= COST; grid[i] = 0; pop[i] = 1;
-  const [x, y] = center(i); ring(x, y, '#fff'); burst(x, y, '#fef3c7', 8, 80); sfx('summon');
-}
+// Tap: empty grass builds, a tower selects (for upgrade/sell), road deselects.
 function tap(i) {
-  if (over || i < 0) return;
-  if (sel < 0) { if (grid[i] >= 0) sel = i; }
-  else if (sel === i) sel = -1;
-  else if (grid[i] < 0) { grid[i] = grid[sel]; grid[sel] = -1; pop[i] = 0.5; sel = -1; }
-  else if (grid[i] === grid[sel] && grid[i] < HEROES.length - 1) {
-    const lv = ++grid[i]; grid[sel] = -1; sel = -1; pop[i] = 1;
-    const [x, y] = center(i), c = HEROES[lv].aura;
-    ring(x, y, c); burst(x, y, c, 16, 140); burst(x, y, '#fff', 8, 90);
-    floatText(x, y - 30, 'Lv ' + (lv + 1) + '!', c, 16); sfx('merge');
-  }
-  else sel = i;
+  if (over || i < 0 || ROAD[i]) { sel = -1; return; }
+  if (grid[i] >= 0) { sel = sel === i ? -1 : i; return; }
+  sel = -1;
+  const [x, y] = center(i);
+  if (gold < COST) { floatText(x, y, 'Need ' + COST, '#fca5a5', 13); return; }
+  gold -= COST; grid[i] = 0; pop[i] = 1;
+  ring(x, y, '#fff'); burst(x, y, '#fef3c7', 8, 80); sfx('summon');
 }
-
-// Merge every same-level pair on the board, lowest level first so results can cascade upward.
-const hasPair = () => HEROES.slice(0, -1).some((_, lv) => grid.filter(v => v === lv).length >= 2);
-const autoReady = () => !over && wave >= AUTO_UNLOCK_WAVE && autoCd <= 0 && hasPair();
-function autoMerge() {
-  if (!autoReady()) return;
-  for (let lv = 0; lv < HEROES.length - 1; lv++) {
-    const idx = grid.map((v, i) => v === lv ? i : -1).filter(i => i >= 0);
-    while (idx.length >= 2) {
-      const a = idx.shift(), b = idx.shift(), [x, y] = center(b), c = HEROES[lv + 1].aura;
-      grid[a] = -1; grid[b] = lv + 1; pop[b] = 1;
-      ring(x, y, c); burst(x, y, c, 10, 120);
-    }
-  }
-  sel = -1; autoCd = AUTO_CD; sfx('merge');
+const canUpgrade = () => !over && sel >= 0 && grid[sel] < HEROES.length - 1 && gold >= spent(grid[sel]);
+function upgrade() {
+  if (!canUpgrade()) return;
+  gold -= spent(grid[sel]); const lv = ++grid[sel]; pop[sel] = 1;
+  const [x, y] = center(sel), c = HEROES[lv].aura;
+  ring(x, y, c); burst(x, y, c, 16, 140); burst(x, y, '#fff', 8, 90);
+  floatText(x, y - 24, 'Lv ' + (lv + 1) + '!', c, 16); sfx('merge');
+}
+function sell() {
+  if (over || sel < 0) return;
+  const n = refund(grid[sel]), [x, y] = center(sel);
+  gold += n; grid[sel] = -1; sel = -1;
+  floatText(x, y - 20, '+' + n, '#fde047', 15); burst(x, y, '#fef3c7', 8, 80); sfx('kill');
 }
 
 // Ends the run (death or quitting), pays out gems, and hands off to the results screen.
@@ -72,7 +67,6 @@ function endRun() {
 function update(dt) {
   updateFx(dt);
   if (over) return;
-  autoCd = Math.max(0, autoCd - dt);
   if (spawnQ.length) {
     if ((spawnT -= dt) <= 0) {
       const kind = spawnQ.shift(), T = ENEMIES[kind], hp = Math.round(18 * 1.22 ** (wave - 1) * T.hp);
@@ -112,7 +106,7 @@ function update(dt) {
   }
   shots = shots.filter(s => !s.done);
   enemies = enemies.filter(e => e.hp > 0);
-  for (let i = 0; i < 16; i++) { pop[i] = Math.max(0, pop[i] - dt * 2.5); kick[i] = Math.max(0, kick[i] - dt * 6); }
+  for (let i = 0; i < N; i++) { pop[i] = Math.max(0, pop[i] - dt * 2.5); kick[i] = Math.max(0, kick[i] - dt * 6); }
 
   if (lives <= 0) endRun();
   if (wave > best) { best = wave; try { localStorage.setItem('critBest', best) } catch (e) {} }

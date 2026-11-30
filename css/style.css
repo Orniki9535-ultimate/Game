@@ -36,8 +36,8 @@ p { margin: 0; font-size: .85rem; text-align: center; max-width: 380px; color: #
 #snd { padding: 12px 14px; }
 #snd .off, #snd.muted .on { display: none; }
 #snd.muted .off { display: inline; }
-#auto { background: #bae6fd; color: #0c4a6e; box-shadow: 0 4px 0 #38bdf8; }
-#auto:active:not(:disabled) { box-shadow: 0 1px 0 #38bdf8; }
+#sell { background: #bae6fd; color: #0c4a6e; box-shadow: 0 4px 0 #38bdf8; }
+#sell:active:not(:disabled) { box-shadow: 0 1px 0 #38bdf8; }
 [hidden] { display: none !important; }
 section { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }

@@ -22,15 +22,12 @@ const BG = (() => {
     g.lineWidth = w; g.strokeStyle = col; g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash(dash || []);
     g.beginPath(); PATH.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.setLineDash([]);
   };
+  for (let i = 0; i < N; i++) if (!ROAD[i]) {               // faint build spots; road is drawn over their edges
+    const [cx, cy] = center(i);
+    g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.roundRect(cx - 16, cy - 16, 32, 32, 8); g.fill();
+  }
   g.save(); g.translate(0, 4); road(36, 'rgba(0,0,0,.15)'); g.restore();
   road(36, '#9a6a3a'); road(28, '#efd29c'); road(2, '#d9b277', [6, 10]);
-
-  for (let i = 0; i < 16; i++) {
-    const x = GX + (i % 4) * CELL + 3, y = GY + (i / 4 | 0) * CELL + 3;
-    g.fillStyle = 'rgba(40,80,30,.35)'; g.beginPath(); g.roundRect(x, y + 3, 54, 54, 10); g.fill();
-    g.fillStyle = (i + (i / 4 | 0)) % 2 ? '#a7dc79' : '#b9e68e'; g.beginPath(); g.roundRect(x, y, 54, 54, 10); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.roundRect(x + 4, y + 3, 46, 8, 4); g.fill();
-  }
 
   const [bx, by] = PATH[PATH.length - 1];                    // little castle at the goal
   g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(bx, by + 18, 22, 6, 0, 0, TAU); g.fill();
@@ -61,29 +58,23 @@ function drawBoard() {
     const [sx, sy] = center(sel);
     g.fillStyle = 'rgba(255,255,255,.12)'; g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.setLineDash([6, 6]);
     g.beginPath(); g.arc(sx, sy, RANGE, 0, TAU); g.fill(); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.roundRect(sx - 19, sy - 19, 38, 38, 9); g.stroke();
   }
-  for (let i = 0; i < 16; i++) {
-    const lv = grid[i], [cx, cy] = center(i);
-    const mergeable = sel >= 0 && i !== sel && lv === grid[sel] && lv < HEROES.length - 1;
-    if (i === sel || mergeable) {
-      g.strokeStyle = i === sel ? '#fff' : HEROES[lv].aura; g.lineWidth = 3;
-      g.globalAlpha = i === sel ? 1 : 0.6 + Math.sin(now * 8) * 0.4;
-      g.beginPath(); g.roundRect(cx - 27, cy - 27, 54, 54, 10); g.stroke(); g.globalAlpha = 1;
-    }
-    if (lv < 0) continue;
-    const h = HEROES[lv];
+  for (let i = 0; i < N; i++) {
+    const lv = grid[i]; if (lv < 0) continue;
+    const h = HEROES[lv], [cx, cy] = center(i);
     if (lv >= 3) {                                            // high tiers get a pulsing glow
-      const r = 26 + Math.sin(now * 4 + i) * 3, glow = g.createRadialGradient(cx, cy, 4, cx, cy, r);
+      const r = 20 + Math.sin(now * 4 + i) * 2, glow = g.createRadialGradient(cx, cy, 3, cx, cy, r);
       glow.addColorStop(0, h.aura + 'aa'); glow.addColorStop(1, h.aura + '00');
       g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill();
     }
-    g.fillStyle = h.aura + '88'; g.beginPath(); g.ellipse(cx, cy + 19, 17, 5, 0, 0, TAU); g.fill();
-    const sc = 0.9 * (1 + Math.sin(pop[i] * Math.PI) * 0.35), bob = Math.sin(now * 3 + i) * 1.2 - kick[i] * 3, s = 56 * sc;
+    g.fillStyle = h.aura + '88'; g.beginPath(); g.ellipse(cx, cy + 14, 13, 4, 0, 0, TAU); g.fill();
+    const sc = 1 + Math.sin(pop[i] * Math.PI) * 0.35, bob = Math.sin(now * 3 + i) * 1 - kick[i] * 2.5, s = 44 * sc;
     g.drawImage(HERO_SPR[lv], cx - s / 2, cy - s / 2 - 2 + bob, s, s);
     g.fillStyle = h.aura; g.strokeStyle = '#1f2937'; g.lineWidth = 2;
-    g.beginPath(); g.arc(cx + 19, cy + 17, 8, 0, TAU); g.fill(); g.stroke();
-    g.fillStyle = '#1f2937'; g.font = '800 11px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(lv + 1, cx + 19, cy + 17.5);
+    g.beginPath(); g.arc(cx + 13, cy + 13, 7, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#1f2937'; g.font = '800 10px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(lv + 1, cx + 13, cy + 13.5);
   }
 }
 
