@@ -122,11 +122,5 @@ function draw(dt) {
     g.fillStyle = v; g.fillRect(0, 0, W, H);
   }
   drawBanner(g);
-  if (over) {
-    g.fillStyle = 'rgba(15,30,20,.65)'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(60, 160, 240, 120, 20); g.fill();
-    g.fillStyle = '#1f3b2b'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '800 30px system-ui'; g.fillText('Game over', W / 2, 200);
-    g.font = '600 17px system-ui'; g.fillStyle = '#5b7a66'; g.fillText('You reached wave ' + wave, W / 2, 242);
-  }
+  if (over) { g.fillStyle = 'rgba(15,30,20,.55)'; g.fillRect(0, 0, W, H); }       // results card is HTML (#result)
 }
