@@ -48,12 +48,24 @@ function drawHero(x, h) {
   if (h.collar) { shape(x, oval(0, 16.5, 11, 3.2), h.collar); shape(x, circ(0, 20, 2.6), '#facc15'); }
 }
 
-function drawSlime(x, flash) {
+function drawSlime(x, kind, flash) {
   shape(x, x => {
     x.moveTo(-16, 12); x.bezierCurveTo(-18, -6, -8, -17, 0, -17);
     x.bezierCurveTo(8, -17, 18, -6, 16, 12); x.quadraticCurveTo(0, 17, -16, 12);
-  }, '#5fbf4a');
+  }, ENEMIES[kind].body);
   shape(x, oval(-7, -8, 3, 5, 0.5), 'rgba(255,255,255,.55)', false);
+  if (kind === 'runner') {                                    // headband with fluttering tails
+    shape(x, x => { x.moveTo(-14.5, -6); x.quadraticCurveTo(0, -11, 14.5, -6); x.lineTo(15.5, -2); x.quadraticCurveTo(0, -7, -15.5, -2); x.closePath(); }, '#ef4444');
+    shape(x, poly([-15, -4], [-25, -9], [-23, -3]), '#ef4444');
+    shape(x, poly([-15, -3], [-24, 0], [-20, 3]), '#ef4444');
+  }
+  if (kind === 'tank') {                                      // iron helmet with rivets
+    shape(x, x => { x.moveTo(-15, -4); x.bezierCurveTo(-15, -20, 15, -20, 15, -4); x.closePath(); }, '#94a3b8');
+    shape(x, x => x.rect(-17, -6, 34, 4), '#64748b');
+    for (const rx of [-10, 0, 10]) shape(x, circ(rx, -4, 1.2), '#e2e8f0', false);
+  }
+  if (kind === 'boss')                                        // crown
+    shape(x, poly([-11, -14], [-13, -27], [-6, -20], [0, -28], [6, -20], [13, -27], [11, -14]), '#facc15');
   for (const s of [-1, 1]) {
     shape(x, oval(s*6, -1, 4, 4.5), '#fff');
     shape(x, circ(s*5, 0, 2), OUTLINE, false);
@@ -61,9 +73,9 @@ function drawSlime(x, flash) {
   }
   shape(x, x => { x.moveTo(-5, 7); x.quadraticCurveTo(0, 3.5, 5, 7); x.quadraticCurveTo(0, 10, -5, 7); }, '#7f1d1d');
   shape(x, poly([1, 5.2], [3, 5.6], [2, 7.4]), '#fff', false);
-  if (flash) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(-30, -30, 60, 60); }
+  if (flash) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(-30, -30, 60, 60); }
 }
 
 const HERO_SPR = HEROES.map(h => sprite(56, x => drawHero(x, h)));
-const SLIME_SPR = sprite(44, x => drawSlime(x, false));
-const SLIME_HIT = sprite(44, x => drawSlime(x, true));
+// [normal, hit-flash] per enemy kind. 56px box leaves room for the boss crown.
+const ENEMY_SPR = Object.fromEntries(Object.keys(ENEMIES).map(k => [k, [false, true].map(f => sprite(56, x => drawSlime(x, k, f)))]));
