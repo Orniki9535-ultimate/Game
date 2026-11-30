@@ -30,4 +30,5 @@ function pull() {
   const pool = HEROES.map((_, i) => i).filter(i => cardRarity(i) === r), lv = pool[Math.random() * pool.length | 0];
   save.cards[lv]++; persist(); return lv;
 }
+const stars = lv => Math.min(save.cards[lv], CARD_MAX);      // 1 star per copy owned, capped
 const cardBonus = lv => Math.min(save.cards[lv], CARD_MAX) * RARITY[cardRarity(lv)].per;

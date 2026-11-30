@@ -23,6 +23,24 @@ cv.addEventListener('pointerdown', ev => {
 $('sum').onclick = summon; $('auto').onclick = autoMerge; $('quit').onclick = endRun;
 
 const gemIcon = '<svg class="ic"><use href="#gem"/></svg>';
+document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gStar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+    <linearGradient id="gStar2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7ae"/><stop offset=".5" stop-color="#fde047"/><stop offset="1" stop-color="#f472b6"/></linearGradient>
+    <linearGradient id="gWing" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fde68a"/></linearGradient>
+  </defs>
+  <symbol id="star" viewBox="0 0 20 20"><path d="${STAR_D}" fill="url(#gStar)" stroke="#92400e" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+  <symbol id="star2" viewBox="0 0 20 20"><path d="${STAR_D}" fill="url(#gStar2)" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+  <symbol id="wingL" viewBox="0 0 24 16"><path d="${WING_D}" fill="url(#gWing)" stroke="#d97706"/></symbol>
+  <symbol id="wingR" viewBox="0 0 24 16"><path d="${WING_D}" transform="matrix(-1 0 0 1 24 0)" fill="url(#gWing)" stroke="#d97706"/></symbol>
+</svg>`);
+// Same rule as drawStars(): 1-5 plain stars; 6-10 show (n-5) glowing stars with wings either side.
+function starsHTML(n) {
+  if (!n) return '<span class="stars"></span>';
+  const f = n > 5, star = `<svg><use href="#${f ? 'star2' : 'star'}"/></svg>`.repeat(f ? n - 5 : n);
+  return f ? `<span class="stars fancy" aria-label="${n} stars"><svg class="wing l"><use href="#wingL"/></svg>${star}<svg class="wing r"><use href="#wingR"/></svg></span>`
+           : `<span class="stars" aria-label="${n} stars">${star}</span>`;
+}
 function show(screen) {                                       // 'lobby' | 'game'
   $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true;
   if (screen === 'lobby') { tab('home'); renderLobby(); } else start();
@@ -46,14 +64,16 @@ function renderLobby() {
     const n = save.cards[lv], R = RARITY[cardRarity(lv)], el = document.createElement('div');
     el.className = 'cardSlot' + (n ? '' : ' locked'); el.style.borderColor = R.color;
     el.innerHTML = `<img src="${HERO_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
-      <small>Lv${lv + 1} ×${n}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>`;
+      ${starsHTML(stars(lv))}<small>Lv${lv + 1}${n ? ` · ${stars(lv)}/${CARD_MAX}` : ''}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>`;
     return el;
   }));
 }
 $('pull').onclick = () => {
   const lv = pull(); if (lv < 0) return;
   const R = RARITY[cardRarity(lv)], el = $('pullShow');
-  el.innerHTML = `<img src="${HERO_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}!</b><small>Lv${lv + 1} critter</small>`;
+  const n = save.cards[lv], tag = n === 1 ? 'NEW!' : n > CARD_MAX ? 'Max stars' : 'Star up!';
+  el.innerHTML = `<img src="${HERO_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}!</b>
+    ${starsHTML(stars(lv))}<small>Lv${lv + 1} critter · ${tag}</small>`;
   el.style.borderColor = R.color; el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal');
   sfx(cardRarity(lv) ? 'merge' : 'summon'); renderLobby();
 };

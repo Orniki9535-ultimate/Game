@@ -86,3 +86,12 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 .cardSlot small { color: #5b7a66; }
 .cardSlot.locked img { filter: brightness(0) opacity(.25); }
 @media (prefers-reduced-motion: reduce) { button.huge, #parade img { animation: none; } }
+
+.stars { display: inline-flex; align-items: center; justify-content: center; gap: 1px; min-height: 18px; }
+.stars svg { width: 13px; height: 13px; }
+.stars.fancy svg:not(.wing) { width: 15px; height: 15px; filter: drop-shadow(0 0 2px #f472b6) drop-shadow(0 0 3px #fde047); animation: shine 1.4s ease-in-out infinite; }
+.stars .wing { width: 20px; height: 14px; animation: flapL .45s ease-in-out infinite alternate; transform-origin: right center; }
+.stars .wing.r { animation-name: flapR; transform-origin: left center; }
+@keyframes flapL { to { transform: rotate(-14deg); } }
+@keyframes flapR { to { transform: rotate(14deg); } }
+@keyframes shine { 50% { filter: drop-shadow(0 0 4px #f472b6) drop-shadow(0 0 7px #fde047); transform: scale(1.12); } }
