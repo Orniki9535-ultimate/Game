@@ -59,23 +59,23 @@ function renderLobby() {
     return el;
   }));
   $('pullCost').textContent = PULL_COST; $('pull').disabled = save.gems < PULL_COST;
-  $('pullInfo').textContent = RARITY.map(r => r.name + ' ' + r.w + '%').join(' · ') + ` · Rare guaranteed in ${PITY - save.pity}`;
+  $('pullInfo').textContent = RARITY.map(r => r.name + ' ' + r.w + '%').join(' · ') + ` · Rare+ in ${PITY - save.pity} · Mythic in ${MYTHIC_PITY - save.mpity}`;
   $('cards').replaceChildren(...HEROES.map((_, lv) => {
     const n = save.cards[lv], R = RARITY[cardRarity(lv)], el = document.createElement('div');
-    el.className = 'cardSlot' + (n ? '' : ' locked'); el.style.borderColor = R.color;
+    el.className = 'cardSlot' + (n ? '' : ' locked') + (cardRarity(lv) === 2 ? ' mythic' : ''); el.style.borderColor = R.color;
     el.innerHTML = `<img src="${HERO_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
-      ${starsHTML(stars(lv))}<small>Lv${lv + 1}${n ? ` · ${stars(lv)}/${CARD_MAX}` : ''}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>`;
+      ${starsHTML(stars(lv))}<small>Lv${lv + 1} · ${nextStarAt(lv) ? `${n}/${nextStarAt(lv)}` : 'MAX'}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>`;
     return el;
   }));
 }
 $('pull').onclick = () => {
-  const lv = pull(); if (lv < 0) return;
-  const R = RARITY[cardRarity(lv)], el = $('pullShow');
-  const n = save.cards[lv], tag = n === 1 ? 'NEW!' : n > CARD_MAX ? 'Max stars' : 'Star up!';
+  const res = pull(); if (!res) return;
+  const { lv, got, isNew, starUp } = res, R = RARITY[cardRarity(lv)], el = $('pullShow');
+  const tag = isNew ? 'NEW!' : starUp ? 'Star up!' : nextStarAt(lv) ? `${save.cards[lv]}/${nextStarAt(lv)}` : 'Max stars';
   el.innerHTML = `<img src="${HERO_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}!</b>
-    ${starsHTML(stars(lv))}<small>Lv${lv + 1} critter · ${tag}</small>`;
+    ${starsHTML(stars(lv))}<small>Lv${lv + 1} · +${got} card${got > 1 ? 's' : ''} · ${tag}</small>`;
   el.style.borderColor = R.color; el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal');
-  sfx(cardRarity(lv) ? 'merge' : 'summon'); renderLobby();
+  sfx(cardRarity(lv) === 2 ? 'boss' : cardRarity(lv) ? 'merge' : 'summon'); renderLobby();
 };
 function onRunEnd(gems) {                                     // called by endRun() in game.js
   $('rWave').textContent = wave; $('rGems').textContent = gems; $('rTotal').textContent = save.gems;
