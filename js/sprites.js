@@ -76,6 +76,6 @@ function drawSlime(x, kind, flash) {
   if (flash) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(-30, -30, 60, 60); }
 }
 
-const HERO_SPR = HEROES.map(h => sprite(56, x => drawHero(x, h)));
+const TOWER_SPR = TOWERS.map(h => sprite(56, x => drawHero(x, h)));
 // [normal, hit-flash] per enemy kind. 56px box leaves room for the boss crown.
 const ENEMY_SPR = Object.fromEntries(Object.keys(ENEMIES).map(k => [k, [false, true].map(f => sprite(56, x => drawSlime(x, k, f)))]));

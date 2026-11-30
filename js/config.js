@@ -2,7 +2,7 @@
 const W = 360, H = 440, TAU = Math.PI * 2;
 const PATH = [[30, 400], [30, 90], [330, 90], [330, 400]];   // enemy path, walked in order
 const CELL = 40, COLS = W / CELL, ROWS = H / CELL, N = COLS * ROWS;  // build grid covers the whole map
-const RANGE = 110, COST = 10, FIRE_CD = 0.8, SHOT_SPEED = 520;
+const SHOT_SPEED = 520;
 const GEMS_PER_WAVE = 2, GEMS_PER_BOSS = 5;                  // end-of-run reward: per wave cleared, per boss killed
 
 // Permanent upgrades bought with gems in the lobby. Cost of the next level = base * (level + 1).
@@ -12,14 +12,26 @@ const UPGRADES = [
   { id: 'dmg',   name: 'Hero damage',   max: 10, base: 6, effect: n => '+' + n * 10 + '%' },
 ];
 
-// One entry per tower upgrade level. Colors feed both the sprite and its aura.
-const HEROES = [
-  { dmg: 6,   aura: '#a3e635', body: '#f3dcb2', belly: '#fff8ea', ear: 'floppy', earCol: '#c8996a' },
-  { dmg: 14,  aura: '#38bdf8', body: '#b7794a', belly: '#f3d9b8', ear: 'floppy', earCol: '#7a4a2a', collar: '#ef4444' },
-  { dmg: 32,  aura: '#fb923c', body: '#f28c28', belly: '#fff4e6', ear: 'pointy', earCol: '#3b2416' },
-  { dmg: 75,  aura: '#a78bfa', body: '#7c8aa5', belly: '#e2e8f0', ear: 'pointy', earCol: '#475569' },
-  { dmg: 170, aura: '#facc15', body: '#f2c14e', belly: '#fff3c4', ear: 'round',  earCol: '#d99a2b', mane: '#b45309' },
-  { dmg: 400, aura: '#f472b6', body: '#8b5cf6', belly: '#ddd6fe', ear: 'none',   horns: '#fde68a', wings: '#6d28d9' },
+// Tower roster. The lobby picks TEAM_SIZE of these. Damage grows x2.3 per level, upgrade price = cost * 2^level.
+// Optional traits: target 'strong' (most hp instead of furthest along), splash radius, slow factor, farm (gold per tick, no attack).
+const TEAM_SIZE = 5, MAX_LV = 5, DMG_GROWTH = 2.3, SLOW_TIME = 1.5;
+const TOWERS = [
+  { id: 'pup',    name: 'Pup',        desc: 'Steady all-rounder',        cost: 10, dmg: 6,  cd: 0.8, range: 110,
+    aura: '#a3e635', body: '#f3dcb2', belly: '#fff8ea', ear: 'floppy', earCol: '#c8996a' },
+  { id: 'fox',    name: 'Fox',        desc: 'Rapid fire, short range',   cost: 15, dmg: 3,  cd: 0.3, range: 90,
+    aura: '#fb923c', body: '#f28c28', belly: '#fff4e6', ear: 'pointy', earCol: '#3b2416' },
+  { id: 'hound',  name: 'Hound',      desc: 'Bites the toughest enemy',  cost: 20, dmg: 14, cd: 1.1, range: 115, target: 'strong',
+    aura: '#38bdf8', body: '#b7794a', belly: '#f3d9b8', ear: 'floppy', earCol: '#7a4a2a', collar: '#ef4444' },
+  { id: 'cat',    name: 'Frost Cat',  desc: 'Slows what it hits',        cost: 20, dmg: 3,  cd: 1,   range: 100, slow: 0.5,
+    aura: '#67e8f9', body: '#7c8aa5', belly: '#e2e8f0', ear: 'pointy', earCol: '#475569' },
+  { id: 'lion',   name: 'Lion',       desc: 'Roar hits a whole group',   cost: 30, dmg: 10, cd: 1.6, range: 100, splash: 45,
+    aura: '#facc15', body: '#f2c14e', belly: '#fff3c4', ear: 'round',  earCol: '#d99a2b', mane: '#b45309' },
+  { id: 'bear',   name: 'Bear',       desc: 'Long-range heavy shots',    cost: 30, dmg: 28, cd: 2.2, range: 190,
+    aura: '#a3a3a3', body: '#a16207', belly: '#fde68a', ear: 'round',  earCol: '#713f12' },
+  { id: 'piggy',  name: 'Piggy Bank', desc: 'Makes gold, never attacks', cost: 25, dmg: 0,  cd: 6,   range: 0,   farm: 5,
+    aura: '#f472b6', body: '#f9a8d4', belly: '#fce7f3', ear: 'round',  earCol: '#ec4899' },
+  { id: 'dragon', name: 'Dragon',     desc: 'Huge splash, pricey',       cost: 60, dmg: 40, cd: 2,   range: 130, splash: 60,
+    aura: '#c084fc', body: '#8b5cf6', belly: '#ddd6fe', ear: 'none',   horns: '#fde68a', wings: '#6d28d9' },
 ];
 
 // Enemy types. hp/speed are multipliers on the wave's base stats; size is drawn width; leak = lives lost.

@@ -55,14 +55,14 @@ function drawPortal() {
 
 function drawBoard() {
   if (sel >= 0) {
-    const [sx, sy] = center(sel);
+    const [sx, sy] = center(sel), range = TOWERS[grid[sel].t].range;
     g.fillStyle = 'rgba(255,255,255,.12)'; g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.setLineDash([6, 6]);
-    g.beginPath(); g.arc(sx, sy, RANGE, 0, TAU); g.fill(); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.arc(sx, sy, range, 0, TAU); g.fill(); g.stroke(); g.setLineDash([]);
     g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.roundRect(sx - 19, sy - 19, 38, 38, 9); g.stroke();
   }
   for (let i = 0; i < N; i++) {
-    const lv = grid[i]; if (lv < 0) continue;
-    const h = HEROES[lv], [cx, cy] = center(i);
+    const tw = grid[i]; if (!tw) continue;
+    const lv = tw.lv, h = TOWERS[tw.t], [cx, cy] = center(i);
     if (lv >= 3) {                                            // high tiers get a pulsing glow
       const r = 20 + Math.sin(now * 4 + i) * 2, glow = g.createRadialGradient(cx, cy, 3, cx, cy, r);
       glow.addColorStop(0, h.aura + 'aa'); glow.addColorStop(1, h.aura + '00');
@@ -70,7 +70,7 @@ function drawBoard() {
     }
     g.fillStyle = h.aura + '88'; g.beginPath(); g.ellipse(cx, cy + 14, 13, 4, 0, 0, TAU); g.fill();
     const sc = 1 + Math.sin(pop[i] * Math.PI) * 0.35, bob = Math.sin(now * 3 + i) * 1 - kick[i] * 2.5, s = 44 * sc;
-    g.drawImage(HERO_SPR[lv], cx - s / 2, cy - s / 2 - 2 + bob, s, s);
+    g.drawImage(TOWER_SPR[tw.t], cx - s / 2, cy - s / 2 - 2 + bob, s, s);
     g.fillStyle = h.aura; g.strokeStyle = '#1f2937'; g.lineWidth = 2;
     g.beginPath(); g.arc(cx + 13, cy + 13, 7, 0, TAU); g.fill(); g.stroke();
     g.fillStyle = '#1f2937'; g.font = '800 10px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -84,6 +84,7 @@ function drawEnemies() {
     g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 13, size * 0.36 - sq, size * 0.1, 0, 0, TAU); g.fill();
     const s = size * 56 / 44, w = s * (1 + sq * 0.06), h = s * (1 - sq * 0.06), top = y + 12 - h * 0.77;
     g.drawImage(ENEMY_SPR[e.kind][e.flash > 0 ? 1 : 0], x - w / 2, top, w, h);
+    if (e.slowT > 0) { g.fillStyle = 'rgba(125,211,252,.4)'; g.beginPath(); g.ellipse(x, top + h * 0.55, w * 0.42, h * 0.4, 0, 0, TAU); g.fill(); }
     const k = Math.max(0, e.hp / e.max), bw = Math.max(32, size * 0.8), by = top + h * (e.kind === 'boss' ? 0.04 : 0.2) - 9;
     g.fillStyle = 'rgba(20,20,20,.7)'; g.beginPath(); g.roundRect(x - bw / 2, by, bw, 6, 3); g.fill();
     g.fillStyle = k > 0.5 ? '#4ade80' : k > 0.25 ? '#facc15' : '#f87171';
