@@ -60,8 +60,8 @@ function renderLobby() {
     return el;
   }));
   $('pullCost').textContent = PULL_COST; $('pull').disabled = save.gems < PULL_COST;
-  $('pullInfo').textContent = ACTIVE.map(r => `${RARITY[r].name} ${(100 * RARITY[r].w / ACTIVE_W).toFixed(1)}%`).join(' · ') + '\nGuaranteed: ' +
-    ACTIVE.filter(r => RARITY[r].pity).map(r => `${RARITY[r].name}${r < RARITY.length - 1 ? '+' : ''} in ${RARITY[r].pity - save.pity[r]}`).join(' · ');
+  $('pullInfo').textContent = RARITY.map(t => `${t.name} ${t.w}%`).join(' · ') + '\nGuaranteed: ' +
+    RARITY.map((_, r) => r).filter(r => RARITY[r].pity).map(r => `${RARITY[r].name}${r < RARITY.length - 1 ? '+' : ''} in ${RARITY[r].pity - save.pity[r]}`).join(' · ');
   $('cards').replaceChildren(...CARDS.map((_, lv) => {
     const n = save.cards[lv], R = RARITY[cardRarity(lv)], el = document.createElement('div');
     el.className = 'cardSlot' + (n ? '' : ' locked') + ' r-' + R.name.toLowerCase(); el.style.borderColor = R.color;
