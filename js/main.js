@@ -13,7 +13,7 @@ function hud() {
   const tw = sel >= 0 ? grid[sel] : null;
   $('upCost').textContent = !tw ? '-' : tw.lv >= MAX_LV ? 'Max' : spent(tw);
   $('sellVal').textContent = !tw ? '-' : refund(tw);
-  $('upg').disabled = !canUpgrade(); $('sell').disabled = over || !tw;
+  $('upg').disabled = paused || !canUpgrade(); $('sell').disabled = paused || over || !tw; $('pauseBtn').disabled = over;
   for (const b of $('bar').children) {
     b.classList.toggle('on', +b.dataset.k === pick);
     b.classList.toggle('poor', gold < TOWERS[b.dataset.k].cost);
@@ -21,12 +21,18 @@ function hud() {
 }
 
 cv.addEventListener('pointerdown', ev => {
+  if (paused) return setPaused(false);                        // tapping the frozen board resumes
   const r = cv.getBoundingClientRect(), s = W / r.width;
   const px = (ev.clientX - r.left) * s, py = (ev.clientY - r.top) * s;
   const x = px / CELL | 0, y = py / CELL | 0;
   tap(px >= 0 && py >= 0 && x < COLS && y < ROWS ? y * COLS + x : -1);
 });
 $('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = endRun;
+
+// Pause: freezes the simulation (game.js's `pause` is the between-waves timer, unrelated).
+let paused = false;
+function setPaused(p) { paused = p && !over; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; }
+$('pauseBtn').onclick = () => setPaused(!paused);
 
 // Game speed: Off (x1) -> x1.5 -> x2, remembered in this browser.
 const SPEEDS = [1, 1.5, 2];
@@ -62,7 +68,7 @@ function starsHTML(n) {
 }
 function show(screen) {                                       // 'lobby' | 'game'
   $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true;
-  if (screen === 'lobby') { tab('home'); renderLobby(); } else { start(); buildBar(); }
+  if (screen === 'lobby') { tab('home'); renderLobby(); } else { start(); buildBar(); setPaused(false); }
 }
 function buildBar() {                                         // the 5 team towers; pick one, then tap grass to build it
   $('bar').replaceChildren(...teamTowers().map(k => {
@@ -136,6 +142,6 @@ start(); show('lobby');
 let last = performance.now();
 (function loop(t) {
   const dt = Math.min((t - last) / 1000, 0.1); last = t;
-  if (!$('game').hidden) { update(dt * speed); draw(dt); hud(); }
+  if (!$('game').hidden) { if (!paused) update(dt * speed); draw(paused ? 0 : dt); hud(); }
   requestAnimationFrame(loop);
 })(last);
