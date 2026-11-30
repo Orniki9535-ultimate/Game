@@ -48,6 +48,7 @@ function show(screen) {                                       // 'lobby' | 'game
 const tab = t => ['home', 'upPanel', 'gachaPanel'].forEach(id => $(id).hidden = id !== t);
 $('toUp').onclick = () => tab('upPanel'); $('toGacha').onclick = () => tab('gachaPanel');
 document.querySelectorAll('.back').forEach(b => b.onclick = () => tab('home'));
+const cardLabel = i => CARDS[i].name || 'Lv' + (i + 1);
 function renderLobby() {
   $('gems').textContent = save.gems; $('lobbyBest').textContent = best;
   $('shop').replaceChildren(...UPGRADES.map(u => {
@@ -59,15 +60,13 @@ function renderLobby() {
     return el;
   }));
   $('pullCost').textContent = PULL_COST; $('pull').disabled = save.gems < PULL_COST;
-  $('pullInfo').textContent = [
-    ...ACTIVE.map(r => `${RARITY[r].name} ${(100 * RARITY[r].w / ACTIVE_W).toFixed(1)}%`),
-    ...ACTIVE.filter(r => RARITY[r].pity).map(r => `${RARITY[r].name}+ in ${RARITY[r].pity - save.pity[r]}`),
-  ].join(' · ');
-  $('cards').replaceChildren(...HEROES.map((_, lv) => {
+  $('pullInfo').textContent = ACTIVE.map(r => `${RARITY[r].name} ${(100 * RARITY[r].w / ACTIVE_W).toFixed(1)}%`).join(' · ') + '\nGuaranteed: ' +
+    ACTIVE.filter(r => RARITY[r].pity).map(r => `${RARITY[r].name}${r < RARITY.length - 1 ? '+' : ''} in ${RARITY[r].pity - save.pity[r]}`).join(' · ');
+  $('cards').replaceChildren(...CARDS.map((_, lv) => {
     const n = save.cards[lv], R = RARITY[cardRarity(lv)], el = document.createElement('div');
     el.className = 'cardSlot' + (n ? '' : ' locked') + ' r-' + R.name.toLowerCase(); el.style.borderColor = R.color;
-    el.innerHTML = `<img src="${HERO_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
-      ${starsHTML(stars(lv))}<small>Lv${lv + 1} · ${nextStarAt(lv) ? `${n}/${nextStarAt(lv)}` : 'MAX'}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>`;
+    el.innerHTML = `<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
+      ${starsHTML(stars(lv))}<small>${cardLabel(lv)} · ${nextStarAt(lv) ? `${n}/${nextStarAt(lv)}` : 'MAX'}</small><small>${lv < HEROES.length ? `+${Math.round(cardBonus(lv) * 100)}% dmg` : 'Battle: soon'}</small>`;
     return el;
   }));
 }
@@ -75,8 +74,8 @@ $('pull').onclick = () => {
   const res = pull(); if (!res) return;
   const { lv, got, isNew, starUp } = res, R = RARITY[cardRarity(lv)], el = $('pullShow');
   const tag = isNew ? 'NEW!' : starUp ? 'Star up!' : nextStarAt(lv) ? `${save.cards[lv]}/${nextStarAt(lv)}` : 'Max stars';
-  el.innerHTML = `<img src="${HERO_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}!</b>
-    ${starsHTML(stars(lv))}<small>Lv${lv + 1} · +${got} card${got > 1 ? 's' : ''} · ${tag}</small>`;
+  el.innerHTML = `<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}!</b>
+    ${starsHTML(stars(lv))}<small>${cardLabel(lv)} · +${got} card${got > 1 ? 's' : ''} · ${tag}</small>`;
   el.style.borderColor = R.color; el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal');
   sfx(cardRarity(lv) >= 2 ? 'boss' : cardRarity(lv) ? 'merge' : 'summon'); renderLobby();
 };

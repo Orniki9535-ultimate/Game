@@ -1,5 +1,5 @@
 // Progress kept between runs: gem balance and upgrade levels, saved in this browser.
-let save = { gems: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), cards: HEROES.map(() => 0), pity: RARITY.map(() => 0) };
+let save = { gems: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), cards: CARDS.map(() => 0), pity: RARITY.map(() => 0) };
 try {
   const s = JSON.parse(localStorage.getItem('critSave'));
   if (s) {
@@ -38,7 +38,7 @@ function pull() {
   const forced = [...ACTIVE].reverse().find(q => q > r && RARITY[q].pity && save.pity[q] >= RARITY[q].pity);
   if (forced !== undefined) r = forced;
   for (let q = 0; q <= r; q++) save.pity[q] = 0;
-  const pool = HEROES.map((_, i) => i).filter(i => cardRarity(i) === r), lv = pool[Math.random() * pool.length | 0];
+  const pool = CARDS.map((_, i) => i).filter(i => cardRarity(i) === r), lv = pool[Math.random() * pool.length | 0];
   const [a, b] = RARITY[r].copies, got = a + (Math.random() * (b - a + 1) | 0), before = stars(lv);
   save.cards[lv] += got; persist();
   return { lv, got, isNew: before === 0, starUp: stars(lv) - before };

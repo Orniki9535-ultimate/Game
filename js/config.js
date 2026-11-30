@@ -19,18 +19,15 @@ const UPGRADES = [
 // (today 75.6% / 24.4%; Rare pity lifts the observed Rare share to ~26%).
 // pity: a hero of this tier or better is guaranteed within that many pulls.
 // Simulated median pulls to 10 stars, ~5 pulls per run:
-//   now (3 Common + 3 Rare):          Common ~345, Rare ~575
-//   future pool 3/3/2/2/1 (assumed):  Common ~415, Rare ~735, Epic ~865, Legendary ~1055, Mythic ~1290
+//   pool 3/3/3/2/1: Common ~415, Rare ~735, Epic ~875, Legendary ~1070, Mythic ~1315
 const PULL_COST = 10, MAX_STARS = 10;
 const RARITY = [
   { name: 'Common',    w: 62, per: 0.05, color: '#64748b', copies: [8, 16], pity: 0,   steps: [1, 10, 20, 35, 55, 80, 120, 170, 230, 300] },
   { name: 'Rare',      w: 20, per: 0.10, color: '#0284c7', copies: [1, 3],  pity: 10,  steps: [1, 2, 3, 5, 7, 9, 12, 16, 20, 25] },
-  { name: 'Epic',      w: 12, per: 0.15, color: '#7c3aed', copies: [1, 2],  pity: 40,  steps: [1, 2, 3, 4, 6, 7, 9, 12, 15, 19] },
+  { name: 'Epic',      w: 12, per: 0.15, color: '#7c3aed', copies: [1, 2],  pity: 40,  steps: [1, 1, 2, 3, 4, 5, 6, 8, 10, 13] },
   { name: 'Legendary', w: 5,  per: 0.20, color: '#ea580c', copies: [1, 1],  pity: 100, steps: [1, 1, 2, 2, 2, 3, 3, 4, 4, 5] },
   { name: 'Mythic',    w: 1,  per: 0.25, color: '#c026d3', copies: [1, 1],  pity: 200, steps: [1, 1, 1, 1, 1, 2, 2, 2, 2, 2] },
 ];
-const HERO_RARITY = [0, 0, 0, 1, 1, 1];                      // Lv1-3 Common, Lv4-6 Rare (no Epic+ heroes yet)
-const cardRarity = lv => HERO_RARITY[lv];
 
 // One entry per merge level. Colors feed both the sprite and its aura.
 const HEROES = [
@@ -41,6 +38,21 @@ const HEROES = [
   { dmg: 170, aura: '#facc15', body: '#f2c14e', belly: '#fff3c4', ear: 'round',  earCol: '#d99a2b', mane: '#b45309' },
   { dmg: 400, aura: '#f472b6', body: '#8b5cf6', belly: '#ddd6fe', ear: 'none',   horns: '#fde68a', wings: '#6d28d9' },
 ];
+
+// Collectible-only heroes: pulled and starred in the gacha, not used in battle yet.
+// Drawn by drawHero() with the same options as HEROES plus a few extra features.
+const SPECIALS = [
+  { name: 'Frost Bunny',     rarity: 2, body: '#e0f2fe', belly: '#ffffff', ear: 'long',   earCol: '#93c5fd', mark: 'snow',  markCol: '#38bdf8', collar: '#60a5fa' },
+  { name: 'Thunder Cat',     rarity: 2, body: '#fde047', belly: '#fffbeb', ear: 'pointy', earCol: '#a16207', mark: 'bolt',  markCol: '#7c3aed' },
+  { name: 'Ember Panda',     rarity: 2, body: '#fafafa', belly: '#ffffff', ear: 'round',  earCol: '#f97316', earBody: '#27272a', patches: '#27272a', collar: '#f97316' },
+  { name: 'Phoenix Fox',     rarity: 3, body: '#fb923c', belly: '#fef3c7', ear: 'pointy', earCol: '#7c2d12', crest: '#ef4444', wings: '#dc2626' },
+  { name: 'Moon Kitsune',    rarity: 3, body: '#f8fafc', belly: '#ffffff', ear: 'pointy', earCol: '#f9a8d4', tails: '#e9d5ff', mark: 'moon', markCol: '#8b5cf6' },
+  { name: 'Celestial Qilin', rarity: 4, body: '#fde68a', belly: '#fffbeb', ear: 'none',   mane: '#60a5fa', horns: '#e0f2fe', wings: '#fbbf24', halo: '#facc15', mark: 'star', markCol: '#f472b6' },
+];
+// Every gacha card: the six battle heroes (by merge level) followed by the specials.
+const CARDS = [...HEROES, ...SPECIALS];
+const HERO_RARITY = [0, 0, 0, 1, 1, 1, ...SPECIALS.map(s => s.rarity)];   // Lv1-3 Common, Lv4-6 Rare
+const cardRarity = i => HERO_RARITY[i];
 
 // Enemy types. hp/speed are multipliers on the wave's base stats; size is drawn width; leak = lives lost.
 const ENEMIES = {
