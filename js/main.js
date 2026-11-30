@@ -25,8 +25,11 @@ $('sum').onclick = summon; $('auto').onclick = autoMerge; $('quit').onclick = en
 const gemIcon = '<svg class="ic"><use href="#gem"/></svg>';
 function show(screen) {                                       // 'lobby' | 'game'
   $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true;
-  if (screen === 'lobby') renderLobby(); else start();
+  if (screen === 'lobby') { tab('home'); renderLobby(); } else start();
 }
+const tab = t => ['home', 'upPanel', 'gachaPanel'].forEach(id => $(id).hidden = id !== t);
+$('toUp').onclick = () => tab('upPanel'); $('toGacha').onclick = () => tab('gachaPanel');
+document.querySelectorAll('.back').forEach(b => b.onclick = () => tab('home'));
 function renderLobby() {
   $('gems').textContent = save.gems; $('lobbyBest').textContent = best;
   $('shop').replaceChildren(...UPGRADES.map(u => {
@@ -37,7 +40,23 @@ function renderLobby() {
     el.querySelector('button').onclick = () => { if (buy(u)) { sfx('merge'); renderLobby(); } };
     return el;
   }));
+  $('pullCost').textContent = PULL_COST; $('pull').disabled = save.gems < PULL_COST;
+  $('pullInfo').textContent = RARITY.map(r => r.name + ' ' + r.w + '%').join(' · ') + ` · Rare guaranteed in ${PITY - save.pity}`;
+  $('cards').replaceChildren(...HEROES.map((_, lv) => {
+    const n = save.cards[lv], R = RARITY[cardRarity(lv)], el = document.createElement('div');
+    el.className = 'cardSlot' + (n ? '' : ' locked'); el.style.borderColor = R.color;
+    el.innerHTML = `<img src="${HERO_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
+      <small>Lv${lv + 1} ×${n}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>`;
+    return el;
+  }));
 }
+$('pull').onclick = () => {
+  const lv = pull(); if (lv < 0) return;
+  const R = RARITY[cardRarity(lv)], el = $('pullShow');
+  el.innerHTML = `<img src="${HERO_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}!</b><small>Lv${lv + 1} critter</small>`;
+  el.style.borderColor = R.color; el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal');
+  sfx(cardRarity(lv) ? 'merge' : 'summon'); renderLobby();
+};
 function onRunEnd(gems) {                                     // called by endRun() in game.js
   $('rWave').textContent = wave; $('rGems').textContent = gems; $('rTotal').textContent = save.gems;
   $('rDetail').textContent = `${wave - 1} waves × ${GEMS_PER_WAVE} + ${bossKills} bosses × ${GEMS_PER_BOSS}`;

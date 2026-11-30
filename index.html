@@ -12,15 +12,29 @@
 </svg>
 <section id="lobby" hidden>
   <h1>Critter Defense</h1>
-  <div id="parade"></div>
   <div class="row">
     <div class="pill"><svg><use href="#gem"/></svg><b id="gems">0</b></div>
     <div class="pill"><svg viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.4.6-4 3.7 1.1 5.4L10 14l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" fill="#f59e0b"/></svg><span>Best wave</span><b id="lobbyBest">1</b></div>
   </div>
-  <button id="play" class="primary big">Play</button>
-  <h2>Upgrades</h2>
-  <div id="shop"></div>
-  <p>Earn gems when a run ends: 2 per wave cleared, 5 per boss defeated.</p>
+  <div id="home" class="panel">
+    <div id="parade"></div>
+    <button id="play" class="primary huge">Play</button>
+    <div class="row"><button id="toUp" class="small">Upgrade</button><button id="toGacha" class="small">Gacha</button></div>
+  </div>
+  <div id="upPanel" class="panel" hidden>
+    <div class="head"><button class="back small">‹ Back</button><h2>Upgrades</h2></div>
+    <div id="shop"></div>
+    <p>Earn gems when a run ends: 2 per wave cleared, 5 per boss defeated.</p>
+  </div>
+  <div id="gachaPanel" class="panel" hidden>
+    <div class="head"><button class="back small">‹ Back</button><h2>Gacha</h2></div>
+    <div id="gacha">
+      <div id="pullShow"><span>Pull a critter card!</span></div>
+      <button id="pull" class="primary">Pull <span class="cost"><svg class="ic"><use href="#gem"/></svg><span id="pullCost">10</span></span></button>
+      <small id="pullInfo"></small>
+    </div>
+    <div id="cards"></div>
+  </div>
 </section>
 <section id="game" hidden>
 <header id="hud">
