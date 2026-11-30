@@ -15,15 +15,22 @@ const UPGRADES = [
 
 // Gacha: each pull grants a stack of cards (`copies` range) for one hero of the rolled rarity.
 // Cards raise stars: `steps[k]` = cards needed for star k+1 (star 1 = first copy). Each star adds `per` damage.
-// Balance (simulated, median pulls to 10 stars): Common ~345, Rare ~425, Mythic ~530. About 5 pulls per run.
+// Only tiers that have heroes are rolled; their weights are renormalised
+// (today 75.6% / 24.4%; Rare pity lifts the observed Rare share to ~26%).
+// pity: a hero of this tier or better is guaranteed within that many pulls.
+// Simulated median pulls to 10 stars, ~5 pulls per run:
+//   now (3 Common + 3 Rare):          Common ~345, Rare ~575
+//   future pool 3/3/2/2/1 (assumed):  Common ~415, Rare ~735, Epic ~865, Legendary ~1055, Mythic ~1290
 const PULL_COST = 10, MAX_STARS = 10;
-const PITY = 10, MYTHIC_PITY = 60;                            // Rare-or-better / Mythic guaranteed by this many pulls
 const RARITY = [
-  { name: 'Common', w: 76, per: 0.05, color: '#64748b', copies: [8, 16], steps: [1, 10, 20, 35, 55, 80, 120, 170, 230, 300] },
-  { name: 'Rare',   w: 22, per: 0.10, color: '#0284c7', copies: [1, 3],  steps: [1, 2, 3, 5, 7, 9, 12, 16, 20, 25] },
-  { name: 'Mythic', w: 2,  per: 0.15, color: '#c026d3', copies: [1, 1],  steps: [1, 1, 1, 1, 1, 2, 2, 2, 2, 2] },
+  { name: 'Common',    w: 62, per: 0.05, color: '#64748b', copies: [8, 16], pity: 0,   steps: [1, 10, 20, 35, 55, 80, 120, 170, 230, 300] },
+  { name: 'Rare',      w: 20, per: 0.10, color: '#0284c7', copies: [1, 3],  pity: 10,  steps: [1, 2, 3, 5, 7, 9, 12, 16, 20, 25] },
+  { name: 'Epic',      w: 12, per: 0.15, color: '#7c3aed', copies: [1, 2],  pity: 40,  steps: [1, 2, 3, 4, 6, 7, 9, 12, 15, 19] },
+  { name: 'Legendary', w: 5,  per: 0.20, color: '#ea580c', copies: [1, 1],  pity: 100, steps: [1, 1, 2, 2, 2, 3, 3, 4, 4, 5] },
+  { name: 'Mythic',    w: 1,  per: 0.25, color: '#c026d3', copies: [1, 1],  pity: 200, steps: [1, 1, 1, 1, 1, 2, 2, 2, 2, 2] },
 ];
-const cardRarity = lv => lv < 3 ? 0 : lv < 5 ? 1 : 2;     // Lv1-3 Common, Lv4-5 Rare, Lv6 Mythic
+const HERO_RARITY = [0, 0, 0, 1, 1, 1];                      // Lv1-3 Common, Lv4-6 Rare (no Epic+ heroes yet)
+const cardRarity = lv => HERO_RARITY[lv];
 
 // One entry per merge level. Colors feed both the sprite and its aura.
 const HEROES = [
