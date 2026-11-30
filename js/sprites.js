@@ -105,6 +105,6 @@ function drawSlime(x, kind, flash) {
 }
 
 const TOWER_SPR = TOWERS.map(h => sprite(56, x => drawHero(x, h)));
-const CARD_SPR = [...TOWER_SPR, ...SPECIALS.map(h => sprite(56, x => drawHero(x, h)))];
+const CARD_SPR = TOWER_SPR;
 // [normal, hit-flash] per enemy kind. 56px box leaves room for the boss crown.
 const ENEMY_SPR = Object.fromEntries(Object.keys(ENEMIES).map(k => [k, [false, true].map(f => sprite(56, x => drawSlime(x, k, f)))]));
