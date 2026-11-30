@@ -141,4 +141,10 @@ function draw(dt) {
   }
   drawBanner(g);
   if (over) { g.fillStyle = 'rgba(15,30,20,.55)'; g.fillRect(0, 0, W, H); }       // results card is HTML (#result)
+  else if (paused) {
+    g.fillStyle = 'rgba(15,30,20,.45)'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 34px system-ui'; g.fillText('Paused', W / 2, H / 2 - 10);
+    g.font = '600 14px system-ui'; g.fillText('Tap to resume', W / 2, H / 2 + 22);
+  }
 }
