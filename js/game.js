@@ -1,5 +1,5 @@
 // Game state and rules. Knows nothing about drawing beyond triggering fx.
-let grid, cd, pop, kick, sel, enemies, shots, gold, lives, wave, spawnQ, spawnT, pause, over, best = 1;
+let autoCd = 0, grid, cd, pop, kick, sel, enemies, shots, gold, lives, wave, spawnQ, spawnT, pause, over, best = 1;
 try { best = +localStorage.getItem('critBest') || 1 } catch (e) {}
 
 const SEG = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1]));
@@ -15,7 +15,7 @@ const center = i => [GX + (i % 4) * CELL + CELL / 2, GY + (i / 4 | 0) * CELL + C
 
 function start() {
   grid = Array(16).fill(-1); cd = Array(16).fill(0); pop = Array(16).fill(0); kick = Array(16).fill(0);
-  sel = -1; enemies = []; shots = []; gold = 30; lives = 10; wave = 1; over = false;
+  sel = -1; autoCd = 0; enemies = []; shots = []; gold = 30; lives = 10; wave = 1; over = false;
   resetFx(); newWave();
 }
 function newWave() {
@@ -46,9 +46,26 @@ function tap(i) {
   else sel = i;
 }
 
+// Merge every same-level pair on the board, lowest level first so results can cascade upward.
+const hasPair = () => HEROES.slice(0, -1).some((_, lv) => grid.filter(v => v === lv).length >= 2);
+const autoReady = () => !over && wave >= AUTO_UNLOCK_WAVE && autoCd <= 0 && hasPair();
+function autoMerge() {
+  if (!autoReady()) return;
+  for (let lv = 0; lv < HEROES.length - 1; lv++) {
+    const idx = grid.map((v, i) => v === lv ? i : -1).filter(i => i >= 0);
+    while (idx.length >= 2) {
+      const a = idx.shift(), b = idx.shift(), [x, y] = center(b), c = HEROES[lv + 1].aura;
+      grid[a] = -1; grid[b] = lv + 1; pop[b] = 1;
+      ring(x, y, c); burst(x, y, c, 10, 120);
+    }
+  }
+  sel = -1; autoCd = AUTO_CD; sfx('merge');
+}
+
 function update(dt) {
   updateFx(dt);
   if (over) return;
+  autoCd = Math.max(0, autoCd - dt);
   if (spawnQ.length) {
     if ((spawnT -= dt) <= 0) {
       const kind = spawnQ.shift(), T = ENEMIES[kind], hp = Math.round(18 * 1.22 ** (wave - 1) * T.hp);

@@ -20,7 +20,7 @@ canvas {
   border-radius: 18px; box-shadow: 0 6px 0 #5f9a52, 0 10px 24px rgba(0,0,0,.18);
   touch-action: none;
 }
-#btns { display: flex; gap: 10px; }
+#btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 420px; }
 button {
   font: 700 1.05rem system-ui, sans-serif; padding: 12px 22px; border: 0; border-radius: 14px; cursor: pointer;
   background: #fff; color: #1f3b2b; box-shadow: 0 4px 0 #9cc7a8;
@@ -36,3 +36,5 @@ p { margin: 0; font-size: .85rem; text-align: center; max-width: 380px; color: #
 #snd { padding: 12px 14px; }
 #snd .off, #snd.muted .on { display: none; }
 #snd.muted .off { display: inline; }
+#auto { background: #bae6fd; color: #0c4a6e; box-shadow: 0 4px 0 #38bdf8; }
+#auto:active:not(:disabled) { box-shadow: 0 1px 0 #38bdf8; }

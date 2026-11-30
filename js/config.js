@@ -3,6 +3,7 @@ const W = 360, H = 440, TAU = Math.PI * 2;
 const PATH = [[30, 400], [30, 90], [330, 90], [330, 400]];   // enemy path, walked in order
 const GX = 60, GY = 120, CELL = 60;                          // 4x4 hero board
 const RANGE = 160, COST = 10, FIRE_CD = 0.8, SHOT_SPEED = 520;
+const AUTO_UNLOCK_WAVE = 5, AUTO_CD = 30;                    // Auto Merge: unlocks at this wave, then cooldown in seconds
 
 // One entry per merge level. Colors feed both the sprite and its aura.
 const HEROES = [

@@ -10,6 +10,8 @@ fit(); addEventListener('resize', fit);
 function hud() {
   $('wave').textContent = wave; $('gold').textContent = gold; $('lives').textContent = lives;
   $('best').textContent = best; $('cost').textContent = COST; $('sum').disabled = over || gold < COST;
+  $('auto').disabled = !autoReady();
+  $('autoInfo').textContent = wave < AUTO_UNLOCK_WAVE ? 'Wave ' + AUTO_UNLOCK_WAVE : autoCd > 0 ? Math.ceil(autoCd) + 's' : 'Ready';
 }
 
 cv.addEventListener('pointerdown', ev => {
@@ -18,7 +20,7 @@ cv.addEventListener('pointerdown', ev => {
   const x = px / CELL | 0, y = py / CELL | 0;
   tap(px >= 0 && py >= 0 && x < 4 && y < 4 ? y * 4 + x : -1);
 });
-$('sum').onclick = summon; $('rst').onclick = start;
+$('sum').onclick = summon; $('auto').onclick = autoMerge; $('rst').onclick = start;
 addEventListener('pointerdown', unlockAudio);
 const sndBtn = $('snd');
 sndBtn.classList.toggle('muted', muted);
