@@ -25,20 +25,23 @@ const stars = lv => STAR_AT[cardRarity(lv)].filter(n => save.cards[lv] >= n).len
 const nextStarAt = lv => STAR_AT[cardRarity(lv)][stars(lv)];  // undefined once at MAX_STARS
 const cardBonus = lv => stars(lv) * RARITY[cardRarity(lv)].per;
 
-// Tiers that currently have heroes; only these are rolled.
-const ACTIVE = RARITY.map((_, r) => r).filter(r => HERO_RARITY.includes(r));
-const ACTIVE_W = ACTIVE.reduce((a, r) => a + RARITY[r].w, 0);
+// Cards of each rarity. Rates are fixed percentages, so every tier must have a hero and the weights must total 100.
+const POOLS = RARITY.map((_, r) => CARDS.map((_, i) => i).filter(i => cardRarity(i) === r));
+if (POOLS.some(p => !p.length) || RARITY.reduce((a, r) => a + r.w, 0) !== 100)
+  throw new Error('Gacha config: every rarity needs at least one hero and weights must sum to 100');
 
-// One gacha pull: roll a rarity among ACTIVE (highest due pity wins), pick a hero of it, add a stack of its cards.
+// One gacha pull, two steps: 1) roll the rarity at its fixed rate (a due pity can only raise it),
+// 2) pick one hero of that rarity, each equally likely.
 function pull() {
   if (save.gems < PULL_COST) return null;
   save.gems -= PULL_COST;
-  let x = Math.random() * ACTIVE_W, r = ACTIVE.find(q => (x -= RARITY[q].w) < 0) ?? ACTIVE[ACTIVE.length - 1];
+  let x = Math.random() * 100, r = RARITY.findIndex(t => (x -= t.w) < 0);
+  if (r < 0) r = 0;                                           // float edge at exactly 100
   save.pity = save.pity.map(n => n + 1);
-  const forced = [...ACTIVE].reverse().find(q => q > r && RARITY[q].pity && save.pity[q] >= RARITY[q].pity);
+  const forced = RARITY.map((_, q) => q).reverse().find(q => q > r && RARITY[q].pity && save.pity[q] >= RARITY[q].pity);
   if (forced !== undefined) r = forced;
   for (let q = 0; q <= r; q++) save.pity[q] = 0;
-  const pool = CARDS.map((_, i) => i).filter(i => cardRarity(i) === r), lv = pool[Math.random() * pool.length | 0];
+  const pool = POOLS[r], lv = pool[Math.random() * pool.length | 0];
   const [a, b] = RARITY[r].copies, got = a + (Math.random() * (b - a + 1) | 0), before = stars(lv);
   save.cards[lv] += got; persist();
   return { lv, got, isNew: before === 0, starUp: stars(lv) - before };

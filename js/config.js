@@ -15,8 +15,7 @@ const UPGRADES = [
 
 // Gacha: each pull grants a stack of cards (`copies` range) for one hero of the rolled rarity.
 // Cards raise stars: `steps[k]` = cards needed for star k+1 (star 1 = first copy). Each star adds `per` damage.
-// Only tiers that have heroes are rolled; their weights are renormalised
-// (today 75.6% / 24.4%; Rare pity lifts the observed Rare share to ~26%).
+// Rarity rates `w` are fixed percentages (must total 100); a hero is then picked evenly within the rolled rarity.
 // pity: a hero of this tier or better is guaranteed within that many pulls.
 // Simulated median pulls to 10 stars, ~5 pulls per run:
 //   pool 3/3/3/2/1: Common ~415, Rare ~735, Epic ~875, Legendary ~1070, Mythic ~1315
