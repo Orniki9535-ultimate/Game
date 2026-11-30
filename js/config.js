@@ -11,7 +11,16 @@ const UPGRADES = [
   { id: 'gold',  name: 'Starting gold', max: 10, base: 5, effect: n => '+' + n * 10 + ' gold' },
   { id: 'lives', name: 'Extra lives',   max: 5,  base: 8, effect: n => '+' + n + ' lives' },
   { id: 'dmg',   name: 'Hero damage',   max: 10, base: 6, effect: n => '+' + n * 10 + '%' },
-];                    // Auto Merge: unlocks at this wave, then cooldown in seconds
+];
+
+// Gacha: each pull grants a card of one of the 6 heroes. Lv1-3 are Common, Lv4-6 are Rare.
+// Every copy owned adds `per` damage to that hero level, counted up to CARD_MAX copies.
+const PULL_COST = 10, PITY = 10, CARD_MAX = 10;               // PITY: a Rare is guaranteed by this pull
+const RARITY = [
+  { name: 'Common', w: 80, per: 0.05, color: '#64748b' },
+  { name: 'Rare',   w: 20, per: 0.10, color: '#0284c7' },
+];
+const cardRarity = lv => lv < 3 ? 0 : 1;
 
 // One entry per merge level. Colors feed both the sprite and its aura.
 const HEROES = [

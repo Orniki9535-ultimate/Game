@@ -93,7 +93,7 @@ function update(dt) {
     let tgt = null;                                           // furthest-along enemy in range
     for (const e of enemies) { const [x, y] = pos(e.d); if (e.hp > 0 && Math.hypot(x - cx, y - cy) < RANGE && (!tgt || e.d > tgt.d)) tgt = e; }
     if (!tgt) return;
-    shots.push({ x: cx, y: cy - 6, tgt, dmg: Math.round(HEROES[lv].dmg * (1 + save.up.dmg * 0.1)), color: HEROES[lv].aura, size: 3 + lv * 0.6 });
+    shots.push({ x: cx, y: cy - 6, tgt, dmg: Math.round(HEROES[lv].dmg * (1 + save.up.dmg * 0.1 + cardBonus(lv))), color: HEROES[lv].aura, size: 3 + lv * 0.6 });
     cd[i] = FIRE_CD; kick[i] = 1; sfx('shoot');
   });
 
