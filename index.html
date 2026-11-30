@@ -7,24 +7,54 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="gem" viewBox="0 0 20 20"><path d="M5 3h10l4 5-9 10L1 8z" fill="#7dd3fc" stroke="#0369a1" stroke-width="1.5" stroke-linejoin="round"/><path d="M1 8h18M7 3l3 15 3-15" fill="none" stroke="#0369a1" stroke-width="1" opacity=".6"/></symbol>
+</svg>
+<section id="lobby" hidden>
+  <h1>Critter Defense</h1>
+  <div id="parade"></div>
+  <div class="row">
+    <div class="pill"><svg><use href="#gem"/></svg><b id="gems">0</b></div>
+    <div class="pill"><svg viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.4.6-4 3.7 1.1 5.4L10 14l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" fill="#f59e0b"/></svg><span>Best wave</span><b id="lobbyBest">1</b></div>
+  </div>
+  <button id="play" class="primary big">Play</button>
+  <h2>Upgrades</h2>
+  <div id="shop"></div>
+  <p>Earn gems when a run ends: 2 per wave cleared, 5 per boss defeated.</p>
+</section>
+<section id="game" hidden>
 <header id="hud">
   <div class="pill"><svg viewBox="0 0 20 20"><path d="M4 18V3h10l-2 3.5L14 10H6v8z" fill="#3b82f6"/></svg><span>Wave</span><b id="wave">1</b></div>
   <div class="pill"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="#facc15" stroke="#ca8a04" stroke-width="2"/><circle cx="10" cy="10" r="3.5" fill="none" stroke="#ca8a04" stroke-width="1.6"/></svg><b id="gold">0</b></div>
   <div class="pill"><svg viewBox="0 0 20 20"><path d="M10 17.5S2.5 13 2.5 7.5A4 4 0 0 1 10 5.3a4 4 0 0 1 7.5 2.2C17.5 13 10 17.5 10 17.5z" fill="#ef4444"/></svg><b id="lives">10</b></div>
   <div class="pill"><svg viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.4.6-4 3.7 1.1 5.4L10 14l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" fill="#f59e0b"/></svg><span>Best</span><b id="best">1</b></div>
 </header>
-<canvas id="cv"></canvas>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="result" hidden>
+    <div class="card">
+      <h2>Game over</h2>
+      <p>You reached wave <b id="rWave">1</b></p>
+      <div class="reward">+<b id="rGems">0</b><svg class="ic"><use href="#gem"/></svg></div>
+      <small id="rDetail"></small>
+      <small>Total: <b id="rTotal">0</b> gems</small>
+      <div class="row"><button id="again" class="primary">Play again</button><button id="toLobby">Lobby</button></div>
+    </div>
+  </div>
+</div>
 <div id="btns">
   <button id="sum" class="primary">Summon <span class="cost"><i class="coin"></i><span id="cost">10</span></span></button>
   <button id="auto">Auto Merge <span class="cost" id="autoInfo"></span></button>
-  <button id="rst">Restart</button>
+  <button id="quit">End run</button>
   <button id="snd" aria-label="Toggle sound"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
 </div>
 <p>Tap a critter, then another of the same level to merge — or tap an empty tile to move it.</p>
+</section>
 <script src="js/config.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/meta.js"></script>
 <script src="js/game.js"></script>
 <script src="js/render.js"></script>
 <script src="js/main.js"></script>

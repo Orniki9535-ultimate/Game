@@ -3,7 +3,15 @@ const W = 360, H = 440, TAU = Math.PI * 2;
 const PATH = [[30, 400], [30, 90], [330, 90], [330, 400]];   // enemy path, walked in order
 const GX = 60, GY = 120, CELL = 60;                          // 4x4 hero board
 const RANGE = 160, COST = 10, FIRE_CD = 0.8, SHOT_SPEED = 520;
-const AUTO_UNLOCK_WAVE = 5, AUTO_CD = 30;                    // Auto Merge: unlocks at this wave, then cooldown in seconds
+const AUTO_UNLOCK_WAVE = 5, AUTO_CD = 30;
+const GEMS_PER_WAVE = 2, GEMS_PER_BOSS = 5;                  // end-of-run reward: per wave cleared, per boss killed
+
+// Permanent upgrades bought with gems in the lobby. Cost of the next level = base * (level + 1).
+const UPGRADES = [
+  { id: 'gold',  name: 'Starting gold', max: 10, base: 5, effect: n => '+' + n * 10 + ' gold' },
+  { id: 'lives', name: 'Extra lives',   max: 5,  base: 8, effect: n => '+' + n + ' lives' },
+  { id: 'dmg',   name: 'Hero damage',   max: 10, base: 6, effect: n => '+' + n * 10 + '%' },
+];                    // Auto Merge: unlocks at this wave, then cooldown in seconds
 
 // One entry per merge level. Colors feed both the sprite and its aura.
 const HEROES = [
