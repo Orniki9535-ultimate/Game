@@ -31,9 +31,27 @@ $('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = endRun
 const gemIcon = '<svg class="ic"><use href="#gem"/></svg>';
 const TOWER_IMG = TOWER_SPR.map(c => c.toDataURL());
 const coin = n => `<span class="cost"><i class="coin"></i>${n}</span>`;
+document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gStar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+    <linearGradient id="gStar2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7ae"/><stop offset=".5" stop-color="#fde047"/><stop offset="1" stop-color="#f472b6"/></linearGradient>
+    <linearGradient id="gWing" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fde68a"/></linearGradient>
+  </defs>
+  <symbol id="star" viewBox="0 0 20 20"><path d="${STAR_D}" fill="url(#gStar)" stroke="#92400e" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+  <symbol id="star2" viewBox="0 0 20 20"><path d="${STAR_D}" fill="url(#gStar2)" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+  <symbol id="wingL" viewBox="0 0 24 16"><path d="${WING_D}" fill="url(#gWing)" stroke="#d97706"/></symbol>
+  <symbol id="wingR" viewBox="0 0 24 16"><path d="${WING_D}" transform="matrix(-1 0 0 1 24 0)" fill="url(#gWing)" stroke="#d97706"/></symbol>
+</svg>`);
+// Same rule as drawStars(): 1-5 plain stars; 6-10 show (n-5) glowing stars with wings either side.
+function starsHTML(n) {
+  if (!n) return '<span class="stars"></span>';
+  const f = n > 5, star = `<svg><use href="#${f ? 'star2' : 'star'}"/></svg>`.repeat(f ? n - 5 : n);
+  return f ? `<span class="stars fancy" aria-label="${n} stars"><svg class="wing l"><use href="#wingL"/></svg>${star}<svg class="wing r"><use href="#wingR"/></svg></span>`
+           : `<span class="stars" aria-label="${n} stars">${star}</span>`;
+}
 function show(screen) {                                       // 'lobby' | 'game'
   $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true;
-  if (screen === 'lobby') renderLobby(); else { start(); buildBar(); }
+  if (screen === 'lobby') { tab('home'); renderLobby(); } else { start(); buildBar(); }
 }
 function buildBar() {                                         // the 5 team towers; pick one, then tap grass to build it
   $('bar').replaceChildren(...teamTowers().map(k => {
@@ -46,15 +64,19 @@ function buildBar() {                                         // the 5 team towe
 }
 function renderTeam() {
   $('teamN').textContent = save.team.length; $('play').disabled = save.team.length !== TEAM_SIZE;
+  $('parade').replaceChildren(...teamTowers().map(k => Object.assign(new Image(), { src: TOWER_IMG[k], alt: TOWERS[k].name })));
   $('roster').replaceChildren(...TOWERS.map((T, k) => {
     const b = document.createElement('button');
     b.className = 'tcard' + (save.team.includes(T.id) ? ' on' : '');
     b.setAttribute('aria-pressed', save.team.includes(T.id));
-    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt=""><b>${T.name}</b><small>${T.desc}</small>${coin(T.cost)}`;
+    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt=""><b>${T.name}</b>${starsHTML(stars(k))}<small>${T.desc}</small>${coin(T.cost)}`;
     b.onclick = () => { if (toggleTeam(T.id)) { sfx('summon'); renderTeam(); } };
     return b;
   }));
 }
+const tab = t => ['home', 'teamPanel', 'upPanel', 'gachaPanel'].forEach(id => $(id).hidden = id !== t);
+$('toTeam').onclick = () => tab('teamPanel'); $('toUp').onclick = () => tab('upPanel'); $('toGacha').onclick = () => tab('gachaPanel');
+document.querySelectorAll('.back').forEach(b => b.onclick = () => tab('home'));
 function renderLobby() {
   renderTeam();
   $('gems').textContent = save.gems; $('lobbyBest').textContent = best;
@@ -66,7 +88,26 @@ function renderLobby() {
     el.querySelector('button').onclick = () => { if (buy(u)) { sfx('merge'); renderLobby(); } };
     return el;
   }));
+  $('pullCost').textContent = PULL_COST; $('pull').disabled = save.gems < PULL_COST;
+  $('pullInfo').textContent = RARITY.map(t => `${t.name} ${t.w}%`).join(' · ') + '\nGuaranteed: ' +
+    RARITY.map((_, r) => r).filter(r => RARITY[r].pity).map(r => `${RARITY[r].name}${r < RARITY.length - 1 ? '+' : ''} in ${RARITY[r].pity - save.pity[r]}`).join(' · ');
+  $('cards').replaceChildren(...CARDS.map((_, lv) => {
+    const n = save.cards[lv], R = RARITY[cardRarity(lv)], el = document.createElement('div');
+    el.className = 'cardSlot' + (n ? '' : ' locked') + ' r-' + R.name.toLowerCase(); el.style.borderColor = R.color;
+    el.innerHTML = `<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
+      ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · ${nextStarAt(lv) ? `${n}/${nextStarAt(lv)}` : 'MAX'}</small><small>${lv < TOWERS.length ? `+${Math.round(cardBonus(lv) * 100)}% dmg` : 'Battle: soon'}</small>`;
+    return el;
+  }));
 }
+$('pull').onclick = () => {
+  const res = pull(); if (!res) return;
+  const { lv, got, isNew, starUp } = res, R = RARITY[cardRarity(lv)], el = $('pullShow');
+  const tag = isNew ? 'NEW!' : starUp ? 'Star up!' : nextStarAt(lv) ? `${save.cards[lv]}/${nextStarAt(lv)}` : 'Max stars';
+  el.innerHTML = `<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}!</b>
+    ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · +${got} card${got > 1 ? 's' : ''} · ${tag}</small>`;
+  el.style.borderColor = R.color; el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal');
+  sfx(cardRarity(lv) >= 2 ? 'boss' : cardRarity(lv) ? 'merge' : 'summon'); renderLobby();
+};
 function onRunEnd(gems) {                                     // called by endRun() in game.js
   $('rWave').textContent = wave; $('rGems').textContent = gems; $('rTotal').textContent = save.gems;
   $('rDetail').textContent = `${wave - 1} waves × ${GEMS_PER_WAVE} + ${bossKills} bosses × ${GEMS_PER_BOSS}`;

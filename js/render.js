@@ -42,6 +42,31 @@ const BG = (() => {
 })();
 
 let now = 0;
+const STAR_P = new Path2D(STAR_D), WING_P = new Path2D(WING_D);
+
+// 1-5 stars: plain gold. 6-10: (n-5) glowing stars flanked by flapping wings.
+function drawStars(cx, y, n) {
+  if (!n) return;
+  const fancy = n > 5, k = fancy ? n - 5 : n, s = fancy ? 9 : 8, x0 = cx - k * s / 2;
+  g.lineJoin = 'round';
+  if (fancy) for (const d of [-1, 1]) {
+    const flap = Math.sin(now * 8) * 0.18;
+    g.save(); g.translate(d < 0 ? x0 : x0 + k * s, y);
+    g.rotate(d * flap); g.scale(-d * 0.5, 0.5); g.translate(-24, -8);
+    g.fillStyle = '#fffbeb'; g.strokeStyle = '#d97706'; g.lineWidth = 2;
+    g.fill(WING_P); g.stroke(WING_P); g.restore();
+  }
+  for (let i = 0; i < k; i++) {
+    g.save(); g.translate(x0 + i * s, y - s / 2); g.scale(s / 20, s / 20);
+    if (fancy) {
+      const gr = g.createLinearGradient(0, 0, 0, 20);
+      gr.addColorStop(0, '#fff7ae'); gr.addColorStop(0.5, '#fde047'); gr.addColorStop(1, '#f472b6');
+      g.fillStyle = gr; g.shadowColor = '#f472b6'; g.shadowBlur = 6 + Math.sin(now * 5 + i) * 3;
+      g.strokeStyle = '#be185d';
+    } else { g.fillStyle = '#fbbf24'; g.strokeStyle = '#92400e'; }
+    g.lineWidth = 2.4; g.fill(STAR_P); g.shadowBlur = 0; g.stroke(STAR_P); g.restore();
+  }
+}
 const cv = document.getElementById('cv'), g = cv.getContext('2d');
 
 function drawPortal() {
@@ -71,6 +96,7 @@ function drawBoard() {
     g.fillStyle = h.aura + '88'; g.beginPath(); g.ellipse(cx, cy + 14, 13, 4, 0, 0, TAU); g.fill();
     const sc = 1 + Math.sin(pop[i] * Math.PI) * 0.35, bob = Math.sin(now * 3 + i) * 1 - kick[i] * 2.5, s = 44 * sc;
     g.drawImage(TOWER_SPR[tw.t], cx - s / 2, cy - s / 2 - 2 + bob, s, s);
+    drawStars(cx, cy - 18, stars(tw.t));
     g.fillStyle = h.aura; g.strokeStyle = '#1f2937'; g.lineWidth = 2;
     g.beginPath(); g.arc(cx + 13, cy + 13, 7, 0, TAU); g.fill(); g.stroke();
     g.fillStyle = '#1f2937'; g.font = '800 10px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';

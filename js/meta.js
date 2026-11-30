@@ -1,5 +1,6 @@
 // Progress kept between runs: gem balance and upgrade levels, saved in this browser.
-let save = { gems: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), team: TOWERS.slice(0, TEAM_SIZE).map(t => t.id) };
+let save = { gems: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), team: TOWERS.slice(0, TEAM_SIZE).map(t => t.id),
+  cards: CARDS.map(() => 0), pity: RARITY.map(() => 0) };
 try {
   const s = JSON.parse(localStorage.getItem('critSave'));
   if (s) {
@@ -7,6 +8,8 @@ try {
     for (const u of UPGRADES) save.up[u.id] = Math.min(u.max, Math.max(0, (s.up || {})[u.id] | 0));
     const t = Array.isArray(s.team) ? [...new Set(s.team)].filter(id => TOWERS.some(T => T.id === id)) : [];
     if (t.length === TEAM_SIZE) save.team = t;
+    save.cards = save.cards.map((_, i) => Math.max(0, (s.cards || [])[i] | 0));
+    if (Array.isArray(s.pity)) save.pity = save.pity.map((_, i) => Math.max(0, s.pity[i] | 0));
   }
 } catch (e) {}
 function persist() { try { localStorage.setItem('critSave', JSON.stringify(save)) } catch (e) {} }
@@ -24,4 +27,32 @@ function toggleTeam(id) {                                     // add/remove a to
   const k = save.team.indexOf(id);
   if (k >= 0) save.team.splice(k, 1); else if (save.team.length < TEAM_SIZE) save.team.push(id); else return false;
   persist(); return true;
+}
+
+// Cards needed in total to reach each star, e.g. Common [1, 11, 31, ...].
+const STAR_AT = RARITY.map(r => r.steps.reduce((a, s) => [...a, (a[a.length - 1] || 0) + s], []));
+const stars = lv => STAR_AT[cardRarity(lv)].filter(n => save.cards[lv] >= n).length;
+const nextStarAt = lv => STAR_AT[cardRarity(lv)][stars(lv)];  // undefined once at MAX_STARS
+const cardBonus = lv => stars(lv) * RARITY[cardRarity(lv)].per;
+
+// Cards of each rarity. Rates are fixed percentages, so every tier must have a hero and the weights must total 100.
+const POOLS = RARITY.map((_, r) => CARDS.map((_, i) => i).filter(i => cardRarity(i) === r));
+if (POOLS.some(p => !p.length) || RARITY.reduce((a, r) => a + r.w, 0) !== 100)
+  throw new Error('Gacha config: every rarity needs at least one hero and weights must sum to 100');
+
+// One gacha pull, two steps: 1) roll the rarity at its fixed rate (a due pity can only raise it),
+// 2) pick one hero of that rarity, each equally likely.
+function pull() {
+  if (save.gems < PULL_COST) return null;
+  save.gems -= PULL_COST;
+  let x = Math.random() * 100, r = RARITY.findIndex(t => (x -= t.w) < 0);
+  if (r < 0) r = 0;                                           // float edge at exactly 100
+  save.pity = save.pity.map(n => n + 1);
+  const forced = RARITY.map((_, q) => q).reverse().find(q => q > r && RARITY[q].pity && save.pity[q] >= RARITY[q].pity);
+  if (forced !== undefined) r = forced;
+  for (let q = 0; q <= r; q++) save.pity[q] = 0;
+  const pool = POOLS[r], lv = pool[Math.random() * pool.length | 0];
+  const [a, b] = RARITY[r].copies, got = a + (Math.random() * (b - a + 1) | 0), before = stars(lv);
+  save.cards[lv] += got; persist();
+  return { lv, got, isNew: before === 0, starUp: stars(lv) - before };
 }
