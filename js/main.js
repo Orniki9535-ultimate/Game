@@ -28,6 +28,17 @@ cv.addEventListener('pointerdown', ev => {
 });
 $('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = endRun;
 
+// Game speed: Off (x1) -> x1.5 -> x2, remembered in this browser.
+const SPEEDS = [1, 1.5, 2];
+let speed = 1;
+try { speed = SPEEDS.includes(+localStorage.getItem('critSpeed')) ? +localStorage.getItem('critSpeed') : 1 } catch (e) {}
+const showSpeed = () => $('speedTxt').textContent = speed === 1 ? 'Off' : '×' + speed;
+$('speed').onclick = () => {
+  speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; showSpeed();
+  try { localStorage.setItem('critSpeed', speed) } catch (e) {}
+};
+showSpeed();
+
 const gemIcon = '<svg class="ic"><use href="#gem"/></svg>';
 const TOWER_IMG = TOWER_SPR.map(c => c.toDataURL());
 const coin = n => `<span class="cost"><i class="coin"></i>${n}</span>`;
@@ -125,6 +136,6 @@ start(); show('lobby');
 let last = performance.now();
 (function loop(t) {
   const dt = Math.min((t - last) / 1000, 0.1); last = t;
-  if (!$('game').hidden) { update(dt); draw(dt); hud(); }
+  if (!$('game').hidden) { update(dt * speed); draw(dt); hud(); }
   requestAnimationFrame(loop);
 })(last);
