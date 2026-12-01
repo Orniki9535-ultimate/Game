@@ -48,12 +48,13 @@ function toggleTeam(id) {                                     // add/remove a to
 // Cards needed in total to reach each star, e.g. Common [1, 11, 31, ...].
 const STAR_AT = RARITY.map(r => r.steps.reduce((a, s) => [...a, (a[a.length - 1] || 0) + s], []));
 // Old saves kept cards past max stars; cap them and refund gems once (no-op on later loads).
+let oldRefund = 0;                                            // shown once by main.js
 save.cards = save.cards.map((n, lv) => {
   const r = cardRarity(lv), max = STAR_AT[r].at(-1);
-  if (n > max) save.gems += Math.ceil((n - max) * RARITY[r].refund);
+  if (n > max) oldRefund += Math.ceil((n - max) * RARITY[r].refund);
   return Math.min(n, max);
 });
-persist();
+save.gems += oldRefund; persist();
 const stars = lv => STAR_AT[cardRarity(lv)].filter(n => save.cards[lv] >= n).length;
 const nextStarAt = lv => STAR_AT[cardRarity(lv)][stars(lv)];  // undefined once at MAX_STARS
 const cardBonus = lv => stars(lv) * RARITY[cardRarity(lv)].per;

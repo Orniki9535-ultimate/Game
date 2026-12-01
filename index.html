@@ -114,6 +114,14 @@
 <p>Pick a critter in the bar, then tap the grass to build it. Tap a tower to upgrade or sell it.</p>
 </section>
 <div id="pullFx" hidden></div>
+<dialog id="refundPop">
+  <form class="card" method="dialog">
+    <h2>คืนเพชรแล้ว!</h2>
+    <p>การ์ดที่เกิน 10 ดาวถูกแปลงเป็นเพชร</p>
+    <div class="reward">+<b id="refundGems">0</b><svg class="ic"><use href="#gem"/></svg></div>
+    <div class="row"><button class="primary">OK</button></div>
+  </form>
+</dialog>
 <script src="js/config.js"></script>
 <!-- One folder per unit / map. Unit order = save order: append new ones at the end. -->
 <script src="js/units/pup/unit.js"></script>

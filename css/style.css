@@ -80,14 +80,16 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 .up button { padding: 8px 14px; font-size: .95rem; gap: 4px; background: #e0f2fe; color: #0c4a6e; box-shadow: 0 3px 0 #7dd3fc; }
 
 #result, #confirmEnd { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }
-#result .card, #confirmEnd .card { background: #fff; border-radius: 20px; padding: 20px 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: pop .3s ease-out; }
-#result h2, #confirmEnd h2 { margin: 0; font-size: 1.8rem; }
-#result p, #confirmEnd p { font-size: 1rem; }
+#result .card, #confirmEnd .card, #refundPop .card { background: #fff; border-radius: 20px; padding: 20px 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: pop .3s ease-out; }
+#result h2, #confirmEnd h2, #refundPop h2 { margin: 0; font-size: 1.8rem; }
+#result p, #confirmEnd p, #refundPop p { font-size: 1rem; }
 #result small, #confirmEnd small { color: #5b7a66; }
 .reward { display: flex; align-items: center; gap: 4px; font-size: 2rem; font-weight: 900; color: #0369a1; }
 .reward .ic { width: 30px; height: 30px; }
-#result .row, #confirmEnd .row { margin-top: 8px; }
+#result .row, #confirmEnd .row, #refundPop .row { margin-top: 8px; }
 #confirmEnd { background: rgba(15,30,20,.45); border-radius: inherit; }
+#refundPop { border: 0; padding: 0; background: none; }
+#refundPop::backdrop { background: rgba(15,30,20,.45); }
 #bar[inert], #btns[inert] { opacity: .5; }
 #toast { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: #fff; color: #14532d; font-weight: 800; padding: 8px 16px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0,0,0,.25); pointer-events: none; white-space: nowrap; animation: pop .25s ease-out; }
 @keyframes pop { from { transform: scale(.7); opacity: 0; } }

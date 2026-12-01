@@ -363,6 +363,7 @@ sndBtn.classList.toggle('muted', muted);
 sndBtn.onclick = () => { setMuted(!muted); sndBtn.classList.toggle('muted', muted); };
 
 setMap(MAPS[0]); start(); show('lobby');
+if (oldRefund) { $('refundGems').textContent = oldRefund; $('refundPop').showModal(); }
 let last = performance.now();
 (function loop(t) {
   const dt = Math.min((t - last) / 1000, 0.1); last = t;
