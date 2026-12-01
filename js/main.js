@@ -59,6 +59,10 @@ document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style=
   <symbol id="wingL" viewBox="0 0 24 16"><path d="${WING_D}" fill="url(#gWing)" stroke="#d97706"/></symbol>
   <symbol id="wingR" viewBox="0 0 24 16"><path d="${WING_D}" transform="matrix(-1 0 0 1 24 0)" fill="url(#gWing)" stroke="#d97706"/></symbol>
 </svg>`);
+// Role badges derived from tower traits: single/AoE attack, slow (CC), gold farm.
+const TAGS = { single: 'Single target', aoe: 'Area damage (AoE)', cc: 'Slows enemies (CC)', gold: 'Makes gold' };
+const tagsOf = T => T.farm ? ['gold'] : [T.splash ? 'aoe' : 'single', ...(T.slow ? ['cc'] : [])];
+const tagsHTML = T => `<span class="tags">${tagsOf(T).map(t => `<svg aria-label="${TAGS[t]}"><title>${TAGS[t]}</title><use href="#t-${t}"/></svg>`).join('')}</span>`;
 // Same rule as drawStars(): 1-5 plain stars; 6-10 show (n-5) glowing stars with wings either side.
 function starsHTML(n) {
   if (!n) return '<span class="stars"></span>';
@@ -74,7 +78,7 @@ function buildBar() {                                         // the 5 team towe
   $('bar').replaceChildren(...teamTowers().map(k => {
     const b = document.createElement('button'), T = TOWERS[k];
     b.dataset.k = k; b.title = T.name + ': ' + T.desc;
-    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt="${T.name}">${coin(T.cost)}`;
+    b.innerHTML = `${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt="${T.name}">${coin(T.cost)}`;
     b.onclick = () => { pick = k; sel = -1; };
     return b;
   }));
@@ -86,7 +90,7 @@ function renderTeam() {
     const b = document.createElement('button'), lock = !owned(k);
     b.className = 'tcard' + (save.team.includes(T.id) ? ' on' : '') + (lock ? ' locked' : '');
     b.setAttribute('aria-pressed', save.team.includes(T.id));
-    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(k))}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc}</small>${coin(T.cost)}`;
+    b.innerHTML = `${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(k))}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc}</small>${coin(T.cost)}`;
     b.onclick = () => { if (toggleTeam(T.id)) { sfx('summon'); renderTeam(); } };
     return b;
   }));
