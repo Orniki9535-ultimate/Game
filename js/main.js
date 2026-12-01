@@ -164,7 +164,7 @@ const sortUnits = (list, key) => list.sort((a, b) => !owned(a) - !owned(b) || (S
 $('sortBy').onchange = () => renderTeam(); $('traitSort').onchange = () => renderTraits();
 let showAll = false;                                          // roster lists only owned units unless toggled
 $('showAll').onclick = () => { showAll = !showAll; $('showAll').setAttribute('aria-pressed', showAll); $('showAll').textContent = showAll ? 'Owned only' : 'Show all'; renderTeam(); };
-function showUnit(k) {                                        // roster card tap: stats, skills and the add/remove button
+function showUnit(k, teamBtn = true) {   // roster card tap: stats, skills and the add/remove button
   const T = TOWERS[k], R = RARITY[T.rarity], lock = !owned(k), inTeam = save.team.includes(T.id), full = save.team.length >= TEAM_SIZE;
   const stat = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`, ab = abilityLines(k, 0);
   $('unitBody').innerHTML = `<i class="rtag" style="background:${R.color}">${R.name}</i><img src="${TOWER_IMG[k]}" alt=""${lock ? ' class="locked"' : ''}>
@@ -172,7 +172,7 @@ function showUnit(k) {                                        // roster card tap
     <div class="stats">${T.farm ? stat('Gold', '+' + Math.round(T.farm * (trait(k).farm || 1))) : stat('Damage', T.buff || T.walls ? '–' : dmgOf({ t: k, lv: 0 }))}
       ${stat('Every', +cdOf({ t: k }).toFixed(2) + 's')}${stat('Range', Math.round(rangeOf({ t: k })) || '–')}${stat('Cost', coin(T.cost))}</div>
     ${lock ? '<div class="abil"><b>Skills</b><p>???</p></div>' : ab.length ? `<div class="abil"><b>Skills</b>${ab.map(l => `<p>${l}</p>`).join('')}</div>` : ''}`;
-  const btn = $('unitAct');
+  const btn = $('unitAct'); btn.hidden = !teamBtn;             // the Gacha page shows info only
   btn.textContent = lock ? 'Pull it in the Gacha' : inTeam ? 'Remove from team' : full ? 'Team is full' : 'Add to team';
   btn.disabled = lock || (!inTeam && full); btn.classList.toggle('primary', !inTeam);
   btn.onclick = () => { $('unitPop').close(); teamTap(T.id); };
@@ -404,7 +404,7 @@ function pullFx(r, lv, more, sound) {
 }
 
 for (const b of document.querySelectorAll('.pullBtn')) b.onclick = () => pullMany(+b.dataset.n);
-$('rates').onclick = e => { const b = e.target.closest('[data-k]'); if (b) showUnit(+b.dataset.k); };
+$('rates').onclick = e => { const b = e.target.closest('[data-k]'); if (b) showUnit(+b.dataset.k, false); };
 function onRunEnd(r) {                                        // called by endRun() in game.js
   $('rTitle').textContent = r.won ? 'Stage clear!' : 'Game over';
   $('rStars').innerHTML = r.won ? starRow(r.stars) : '';
