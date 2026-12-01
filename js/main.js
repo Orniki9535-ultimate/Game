@@ -296,17 +296,21 @@ $('stages').addEventListener('scroll', () => {
 });
 $('prevMap').onclick = () => goStage(cur - 1, true);
 $('nextMap').onclick = () => goStage(cur + 1, true);
+let justBought = null;                                        // upgrade id that pops on the next render
 function renderLobby() {
   renderTeam(); renderStages();
   $('gems').textContent = save.gems; $('lobbyBest').textContent = best;
   $('shop').replaceChildren(...UPGRADES.map(u => {
     const n = save.up[u.id], maxed = n >= u.max, el = document.createElement('div');
-    el.className = 'up';
-    el.innerHTML = `<div><b>${u.name}</b><small>Lv ${n}/${u.max} · ${u.effect(n)}</small></div>
-      <button ${maxed || save.gems < upCost(u) ? 'disabled' : ''}>${maxed ? 'Max' : gemIcon + upCost(u)}</button>`;
-    el.querySelector('button').onclick = () => { if (buy(u)) { sfx('merge'); renderLobby(); } };
+    el.className = 'up' + (u.id === justBought ? ' bought' : ''); el.style.setProperty('--uc', u.color);
+    const pips = Array.from({ length: u.max }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === n - 1 && u.id === justBought ? ' new' : ''}"></i>`).join('');
+    el.innerHTML = `<span class="upIc">${u.icon}</span><div class="upInfo"><b>${u.name}</b><span class="pips">${pips}</span>
+      <small>${maxed ? u.effect(n) : `${u.effect(n)} → <b>${u.effect(n + 1)}</b>`}</small></div>
+      ${maxed ? '<span class="maxTag">MAX</span>' : `<button ${save.gems < upCost(u) ? 'disabled' : ''}>${gemIcon + upCost(u)}</button>`}`;
+    if (!maxed) el.querySelector('button').onclick = () => { if (buy(u)) { justBought = u.id; sfx('merge'); renderLobby(); } };
     return el;
   }));
+  justBought = null;
   for (const b of document.querySelectorAll('.pullBtn')) {
     const cost = PULL_COST * b.dataset.n; b.querySelector('.cost span').textContent = cost; b.disabled = save.gems < cost;
   }

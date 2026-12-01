@@ -6,9 +6,9 @@ const GEMS_PER_WAVE = 2, GEMS_PER_BOSS = 5;                  // end-of-run rewar
 
 // Permanent upgrades bought with gems in the lobby. Cost of the next level = base * (level + 1).
 const UPGRADES = [
-  { id: 'gold',  name: 'Starting gold', max: 10, base: 5, effect: n => '+' + n * 10 + ' gold' },
-  { id: 'lives', name: 'Extra lives',   max: 5,  base: 8, effect: n => '+' + n + ' lives' },
-  { id: 'dmg',   name: 'Hero damage',   max: 10, base: 6, effect: n => '+' + n * 10 + '%' },
+  { id: 'gold',  name: 'Starting gold', icon: '🪙', color: '#eab308', max: 10, base: 5, effect: n => '+' + n * 10 + ' gold' },
+  { id: 'lives', name: 'Extra lives',   icon: '❤️', color: '#ef4444', max: 5,  base: 8, effect: n => '+' + n + ' lives' },
+  { id: 'dmg',   name: 'Hero damage',   icon: '⚔️', color: '#f97316', max: 10, base: 6, effect: n => '+' + n * 10 + '%' },
 ];
 
 // Gacha: each pull grants a stack of cards (`copies` range) for one hero of the rolled rarity.
