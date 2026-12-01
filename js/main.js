@@ -28,7 +28,7 @@ cv.addEventListener('pointerdown', ev => {
   const x = px / CELL | 0, y = py / CELL | 0;
   tap(px >= 0 && py >= 0 && x < COLS && y < ROWS ? y * COLS + x : -1);
 });
-$('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = endRun;
+$('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = () => confirm('ต้องการจบรอบนี้ใช่ไหม?') && endRun();  // guard the run-ending button
 
 // Pause: freezes the simulation (game.js's `pause` is the between-waves timer, unrelated).
 let paused = false, toastT;
