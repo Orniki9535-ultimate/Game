@@ -34,6 +34,9 @@ function newWave() {
   spawnQ = q.map(pickKind); spawnT = 0; pause = 0;
   const boss = spawnQ.find(k => roleOf(k) === 'boss');
   fx.banner = last ? { text: 'Final Wave!', t: 0, color: '#fca5a5' } : boss ? { text: ENEMIES[boss].name + '!', t: 0, color: '#fca5a5' } : { text: 'Wave ' + wave, t: 0 };
+  if (map.rotate && (wave - 1) % map.rotate.every === 0) {   // Infinity: a new stage's enemies take over
+    const { src, loop } = stageOf(wave); fx.banner = { text: src.name + (loop ? ' +' + loop : ''), t: 0, color: src.color === '#7c3aed' ? '#c4b5fd' : '#fde047' };
+  }
   sfx(boss ? 'boss' : 'wave');
 }
 
@@ -76,12 +79,22 @@ function endRun(won = false) {
   r.gems = runReward(cleared, bossKills) + r.bonus; grantReward(r.gems); onRunEnd(r);
 }
 
-// A role ('tank') -> an enemy key of this map; on Infinity a random stage's enemy of that role.
-const pickKind = role => { if (ENEMIES[role]) return role; const ks = Object.keys(ENEMIES).filter(k => roleOf(k) === role); return ks[Math.random() * ks.length | 0]; };
+// Infinity: which stage's enemies wave w uses, and how many times the stages have looped.
+function stageOf(w) {
+  const src = MAPS.filter(m => !m.rotate), k = (w - 1) / map.rotate.every | 0;
+  return { src: src[k % src.length], loop: k / src.length | 0 };
+}
+// Enemy stat multipliers for wave w: the map's own, or on Infinity the current stage's grown by loop.
+function waveK(w) {
+  if (!map.rotate) return { hp: map.hp, speed: map.speed };
+  const { src, loop } = stageOf(w);
+  return { hp: map.hp * src.hp * map.rotate.hp ** loop, speed: map.speed * src.speed * (1 + map.rotate.speed * loop) };
+}
+const pickKind = role => ENEMIES[role] ? role : stageOf(wave).src.id + '.' + role;   // role -> enemy key
 // mini = split-off or summoned: drawn smaller, worth 1 gold, never splits again.
 function spawn(kind, d = 0, hpK = 1, mini = false) {
-  const T = ENEMIES[kind], hp = Math.max(1, Math.round(18 * 1.22 ** (wave - 1) * T.hp * map.hp * hpK));
-  enemies.push({ kind, d: Math.max(0, d), hp, max: hp, v: (38 + wave) * T.speed * map.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU, t: 0, mini, mad: false });
+  const T = ENEMIES[kind], K = waveK(wave), hp = Math.max(1, Math.round(18 * 1.22 ** (wave - 1) * T.hp * K.hp * hpK));
+  enemies.push({ kind, d: Math.max(0, d), hp, max: hp, v: (38 + wave) * T.speed * K.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU, t: 0, mini, mad: false });
 }
 function freezeAt(x, y, r, t) {                               // towers within r stop for t seconds
   ring(x, y, '#7dd3fc'); burst(x, y, '#e0f2fe', 14, 120);

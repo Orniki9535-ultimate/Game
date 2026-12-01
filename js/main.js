@@ -194,6 +194,10 @@ function abilities(E, m) {
 }
 function showEnemies(m) {
   $('enemyTitle').textContent = m.name + ' enemies';
+  const R = m.rotate, src = MAPS.filter(n => !n.rotate);
+  $('enemyNote').hidden = !R;
+  if (R) $('enemyNote').textContent = src.map((n, i) => `Waves ${i * R.every + 1}–${(i + 1) * R.every}: ${n.name}`).join(' · ') +
+    ` · then it loops: each loop enemies get ×${R.hp} HP and +${R.speed * 100}% speed.`;
   $('enemyList').replaceChildren(...Object.entries(m.enemies).map(([k, E]) => {
     const el = document.createElement('div'); el.className = 'foe';
     el.innerHTML = `<img src="${m.spr[k][0].toDataURL()}" alt=""><div><b>${E.name} <span class="tag" style="background:${roleOf(k) === 'boss' ? '#dc2626' : m.color}">${ROLES[roleOf(k)]}</span></b>
