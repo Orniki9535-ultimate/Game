@@ -52,6 +52,7 @@ function drawHero(x, h) {
   shape(x, oval(0, 2, 17, 15.5), h.body);
   if (h.horns) for (const s of S) shape(x, poly([s*4, -11], [s*9, -24], [s*11, -9]), h.horns);
   if (h.ear === 'floppy') for (const s of S) shape(x, oval(s*14.5, 0, 5.5, 10.5, -s * 0.35), h.earCol);
+  if (h.crown) shape(x, poly([-8, -12], [-9, -25], [-4, -19], [0, -27], [4, -19], [9, -25], [8, -12]), h.crown);
   shape(x, oval(0, 8, 9, 6.5), h.belly, false);
   if (h.patches) for (const s of S) {
     shape(x, oval(s*6.5, 1.5, 4.6, 5.6, -s * 0.5), h.patches, false);

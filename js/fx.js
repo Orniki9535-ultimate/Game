@@ -1,7 +1,26 @@
 // Purely cosmetic effects: particles, floating text, rings, screen shake, wave banner.
-const fx = { parts: [], texts: [], rings: [], shake: 0, hurt: 0, banner: null };
+const fx = { parts: [], texts: [], rings: [], sk: [], shake: 0, hurt: 0, dim: 0, banner: null };
 
-function resetFx() { Object.assign(fx, { parts: [], texts: [], rings: [], shake: 0, hurt: 0, banner: null }); }
+function resetFx() { Object.assign(fx, { parts: [], texts: [], rings: [], sk: [], shake: 0, hurt: 0, dim: 0, banner: null }); }
+// Skill looks, one per skill so they read apart: nova ring, beam, chain lightning, light pillars,
+// petals, eclipse (board dims + gold rings), slash, aurora bands, sparks (wisps / timber).
+function skillFx(k, x, y, r, pts, color) {
+  if (k === 'wisps' || k === 'timber') { for (const [px, py] of pts) burst(px, py, color, 8, 70); return; }
+  if (k === 'petals') {
+    for (let n = 0; n < 24; n++) {
+      const a = Math.random() * TAU, d = Math.random() * r;
+      fx.parts.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d - 20, vx: (Math.random() - 0.5) * 40, vy: -70, t: 0, life: 0.9, r: 2.6, color });
+    }
+    return;
+  }
+  if (k === 'eclipse') fx.dim = 0.7;
+  if (k === 'chain') {                                         // jagged path tower -> each target in turn
+    const p = [[x, y]];
+    for (const q of pts) { const [a, b] = p[p.length - 1]; for (const t of [0.33, 0.66]) p.push([a + (q[0] - a) * t + Math.random() * 16 - 8, b + (q[1] - b) * t + Math.random() * 16 - 8]); p.push(q); }
+    pts = p;
+  }
+  fx.sk.push({ k, x, y, r, pts, color, t: 0, life: k === 'eclipse' ? 0.7 : 0.5 });
+}
 function burst(x, y, color, n = 10, speed = 110) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU, s = speed * (0.4 + Math.random() * 0.8);
@@ -18,12 +37,30 @@ function updateFx(dt) {
   fx.parts = fx.parts.filter(p => p.t < p.life);
   fx.texts = fx.texts.filter(t => t.t < t.life);
   fx.rings = fx.rings.filter(r => r.t < r.life);
+  for (const s of fx.sk) s.t += dt;
+  fx.sk = fx.sk.filter(s => s.t < s.life);
+  fx.dim = Math.max(0, fx.dim - dt);
   fx.shake = Math.max(0, fx.shake - dt);
   fx.hurt = Math.max(0, fx.hurt - dt);
   if (fx.banner && (fx.banner.t += dt) > 1.6) fx.banner = null;
 }
 
 function drawFx(g) {
+  g.lineCap = 'round';
+  for (const s of fx.sk) {
+    const k = s.t / s.life;
+    g.globalAlpha = 1 - k; g.strokeStyle = g.fillStyle = s.color;
+    if (s.k === 'nova') { g.lineWidth = 10 * (1 - k) + 2; g.beginPath(); g.arc(s.x, s.y, s.r * Math.min(1, k * 1.6), 0, TAU); g.stroke(); }
+    if (s.k === 'beam') for (const [px, py] of s.pts) { g.lineWidth = 7 * (1 - k) + 1; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(px, py); g.stroke(); }
+    if (s.k === 'chain') { g.lineWidth = 3; g.beginPath(); s.pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); }
+    for (const [px, py] of s.pts) {
+      if (s.k === 'pillar') { const w = 10 * (1 - k) + 2; g.fillRect(px - w / 2, py - 200 * (1 - k * 0.5), w, 200 * (1 - k * 0.5)); }
+      if (s.k === 'eclipse') { g.lineWidth = 3; g.beginPath(); g.arc(px, py, 8 + 10 * k, 0, TAU); g.stroke(); }
+      if (s.k === 'slash') { g.lineWidth = 3; for (const o of [-6, 0, 6]) { g.beginPath(); g.moveTo(px - 10 + o, py - 12); g.lineTo(px + 6 + o, py + 10); g.stroke(); } }
+      if (s.k === 'aurora') ['#86efac', '#a5f3fc', '#f0abfc'].forEach((c, n) => {
+        g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); g.arc(px, py - 14 - k * 10 + n * 4, 14 - n * 2, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); });
+    }
+  }
   for (const r of fx.rings) {
     const k = r.t / r.life;
     g.globalAlpha = 1 - k; g.strokeStyle = r.color; g.lineWidth = 4 * (1 - k) + 1;
