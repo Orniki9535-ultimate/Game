@@ -119,5 +119,6 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 @keyframes shine { 50% { filter: drop-shadow(0 0 4px #f472b6) drop-shadow(0 0 7px #fde047); transform: scale(1.12); } }
 .cardSlot.r-epic { box-shadow: 0 0 10px #a78bfa; }
 .cardSlot.r-legendary { box-shadow: 0 0 12px #fb923c; background: linear-gradient(180deg, #fff, #fff7ed); }
+.cardSlot.r-secret { box-shadow: 0 0 0 2px #fde047, 0 0 14px #22d3ee, 0 0 22px #f472b6; background: linear-gradient(180deg, #fff, #ecfeff, #fdf2f8); }
 .cardSlot.r-mythic { box-shadow: 0 0 0 2px #f5d0fe, 0 0 14px #e879f9; background: linear-gradient(180deg, #fff, #fdf4ff); }
 #pullInfo { white-space: pre-line; text-align: center; }

@@ -1,5 +1,5 @@
 // Game state and rules. Knows nothing about drawing beyond triggering fx.
-let grid, cd, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, pause, over, bossKills, best = 1;
+let grid, cd, pop, kick, sel, pick, enemies, shots, walls, gold, lives, wave, spawnQ, spawnT, pause, over, bossKills, best = 1;
 try { best = +localStorage.getItem('critBest') || 1 } catch (e) {}
 
 const SEG = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1]));
@@ -19,11 +19,15 @@ const segDist = (x, y, [ax, ay], [bx, by]) => {
 const ROAD = Array.from({ length: N }, (_, i) => PATH.slice(1).some((b, k) => segDist(...center(i), PATH[k], b) < 28)); // unbuildable cells
 const spent = tw => TOWERS[tw.t].cost * 2 ** tw.lv;        // gold sunk into a tower = price of its next upgrade
 const refund = tw => Math.floor(spent(tw) * 0.7);
-const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)));
+const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)) * (1 + (tw.bf ? tw.bf.dmg : 0)));
+const rangeOf = tw => TOWERS[tw.t].range * (TOWERS[tw.t].buff || !tw.bf ? 1 : 1 + tw.bf.rng);   // a support's aura radius is never buffed
+const cdOf = tw => TOWERS[tw.t].cd / (1 + (tw.bf ? tw.bf.spd : 0)) / (tw.haste > 0 ? 2 : 1);
+const baseHp = () => 18 * 1.22 ** (wave - 1);
+const near = (i, x, y, r) => { const [a, b] = center(i); return Math.hypot(a - x, b - y) <= r; };
 
 function start() {
   grid = Array(N).fill(null); cd = Array(N).fill(0); pop = Array(N).fill(0); kick = Array(N).fill(0);
-  sel = -1; pick = teamTowers()[0]; enemies = []; shots = []; gold = 30 + save.up.gold * 10; lives = 10 + save.up.lives; wave = 1; over = false; bossKills = 0;
+  sel = -1; pick = teamTowers()[0]; enemies = []; shots = []; walls = []; gold = 30 + save.up.gold * 10; lives = 10 + save.up.lives; wave = 1; over = false; bossKills = 0;
   resetFx(); newWave();
 }
 function newWave() {
@@ -54,6 +58,7 @@ function upgrade() {
 function sell() {
   if (over || sel < 0) return;
   const n = refund(grid[sel]), [x, y] = center(sel);
+  walls = walls.filter(w => w.owner !== grid[sel]);
   gold += n; grid[sel] = null; sel = -1;
   floatText(x, y - 20, '+' + n, '#fde047', 15); burst(x, y, '#fef3c7', 8, 80); sfx('kill');
 }
@@ -76,26 +81,101 @@ function hit(e, s) {
   if (e.kind === 'boss') { bossKills++; fx.shake = 0.4; ring(x, y, '#facc15'); }
 }
 
+// Legendary+ skill. Returns false (keeps charging) while no enemy qualifies.
+function cast(tw, i) {
+  const T = TOWERS[tw.t], S = T.skill, [cx, cy] = center(i);
+  let es = enemies.filter(e => e.hp > 0 && (!S.r || Math.hypot(pos(e.d)[0] - cx, pos(e.d)[1] - cy) < S.r));
+  if (S.top) es = es.sort((a, b) => b.hp - a.hp).slice(0, S.top);
+  if (!es.length) return false;
+  let pts = es.map(e => pos(e.d));
+  if (S.mult) { const s = { dmg: Math.round(dmgOf(tw) * S.mult), T: { slow: S.slow }, color: T.aura }; for (const e of es) hit(e, s); }
+  if (S.gold) { const n = S.gold * (tw.lv + 1); gold += n; floatText(cx, cy - 34, '+' + n, '#fde047', 15); }
+  if (S.haste) {
+    pts = [];
+    grid.forEach((o, j) => { if (o && j !== i && near(j, cx, cy, T.range)) { o.haste = S.haste; pts.push(center(j)); } });
+  }
+  if (S.wisps) { pts = [[cx, cy]]; for (let k = 0; k < S.wisps; k++) tw.wisps.push({ x: cx, y: cy, cd: 0, life: S.wispT, ph: k * 2 }); }
+  if (S.walls) {
+    for (const w of walls) if (w.owner === tw) w.hp = w.max;
+    while (walls.filter(w => w.owner === tw).length < T.walls && placeWall(tw, i));
+    pts = walls.filter(w => w.owner === tw).map(w => pos(w.d));
+  }
+  skillFx(S.fx, cx, cy, S.r, pts, S.col || T.aura); sfx('summon');
+  return true;
+}
+
+// Summoner: a wall on the road spot in range closest to the castle, not on top of another wall.
+function placeWall(tw, i) {
+  const [cx, cy] = center(i);
+  for (let d = LEN - 20; d > 20; d -= 4) {
+    const [x, y] = pos(d);
+    if (Math.hypot(x - cx, y - cy) < rangeOf(tw) && walls.every(w => Math.abs(w.d - d) > 30)) {
+      const hp = baseHp() * 4 * (tw.lv + 1);
+      walls.push({ d, hp, max: hp, owner: tw }); burst(x, y, '#a16207', 8, 80); return true;
+    }
+  }
+  return false;
+}
+
+// Summoner: wisps fly to the furthest enemy in range and strike it, otherwise orbit their owner.
+function updateWisps(tw, i, dt) {
+  const T = TOWERS[tw.t], [cx, cy] = center(i);
+  tw.wisps = (tw.wisps || []).filter(w => (w.life -= dt) > 0);
+  while (tw.wisps.filter(w => w.life === Infinity).length < T.wisps) tw.wisps.push({ x: cx, y: cy, cd: 0, life: Infinity, ph: Math.random() * TAU });
+  let tgt = null;
+  for (const e of enemies) if (e.hp > 0 && (!tgt || e.d > tgt.d) && Math.hypot(pos(e.d)[0] - cx, pos(e.d)[1] - cy) < rangeOf(tw)) tgt = e;
+  for (const w of tw.wisps) {
+    w.cd -= dt; w.ph += dt * 3;
+    const [tx, ty] = tgt ? pos(tgt.d) : [cx + Math.cos(w.ph) * 18, cy - 10 + Math.sin(w.ph) * 8];
+    const dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), step = 200 * dt;
+    if (dist > step) { w.x += dx / dist * step; w.y += dy / dist * step; } else { w.x = tx; w.y = ty; }
+    if (tgt && tgt.hp > 0 && dist < 12 && w.cd <= 0) { hit(tgt, { dmg: dmgOf(tw), T: {}, color: T.aura }); w.cd = cdOf(tw); }
+  }
+}
+
+// Support auras: each tower takes the strongest of each buff kind from supports in range (no stacking).
+function applyBuffs() {
+  grid.forEach(tw => { if (tw) tw.bf = { dmg: 0, spd: 0, rng: 0 }; });
+  grid.forEach((s, j) => {
+    const B = s && TOWERS[s.t].buff; if (!B) return;
+    const [sx, sy] = center(j), k = 1 + s.lv * 0.25;
+    grid.forEach((tw, i) => { if (tw && i !== j && near(i, sx, sy, TOWERS[s.t].range)) for (const b in B) tw.bf[b] = Math.max(tw.bf[b], B[b] * k); });
+  });
+}
+
 function update(dt) {
   updateFx(dt);
   if (over) return;
   if (spawnQ.length) {
     if ((spawnT -= dt) <= 0) {
-      const kind = spawnQ.shift(), T = ENEMIES[kind], hp = Math.round(18 * 1.22 ** (wave - 1) * T.hp);
+      const kind = spawnQ.shift(), T = ENEMIES[kind], hp = Math.round(baseHp() * T.hp);
       enemies.push({ kind, d: 0, hp, max: hp, v: (38 + wave) * T.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU });
       spawnT = kind === 'runner' ? 0.5 : 0.8;
     }
   } else if (!enemies.length && (pause += dt) > 2) { wave++; newWave(); }
 
-  for (const e of enemies) { e.d += e.v * (e.slowT > 0 ? e.slowK : 1) * dt; e.flash -= dt; e.slowT -= dt; }
+  for (const e of enemies) {                                 // the nearest wall ahead stops the enemy, which bites it
+    const step = e.v * (e.slowT > 0 ? e.slowK : 1) * dt;
+    const w = walls.reduce((b, w) => w.d - 14 >= e.d - 0.5 && w.d - 14 <= e.d + step && (!b || w.d < b.d) ? w : b, null);
+    if (w) { e.d = Math.max(e.d, w.d - 14); w.hp -= ENEMIES[e.kind].bite * baseHp() * dt; } else e.d += step;
+    e.flash -= dt; e.slowT -= dt;
+  }
+  for (const w of walls) if (w.hp <= 0) { const [x, y] = pos(w.d); burst(x, y, '#a16207', 12, 120); sfx('hit'); }
+  walls = walls.filter(w => w.hp > 0);
   for (const e of enemies) if (e.d >= LEN && e.hp > 0) {
     const n = ENEMIES[e.kind].leak; lives -= n; e.hp = 0; fx.shake = 0.25 + n * 0.1; fx.hurt = 0.4; sfx('leak');
     const [x, y] = PATH[PATH.length - 1]; floatText(x, y - 30, '-' + n, '#f87171', 18); burst(x, y, '#ef4444', 12);
   }
 
+  applyBuffs();
   grid.forEach((tw, i) => {
-    if (!tw || (cd[i] -= dt) > 0) return;
+    if (!tw) return;
     const T = TOWERS[tw.t], [cx, cy] = center(i);
+    tw.haste = (tw.haste || 0) - dt;
+    if (T.wisps) updateWisps(tw, i, dt);
+    if (T.skill && (tw.sk = (tw.sk || 0) + dt) >= T.skill.cd && cast(tw, i)) tw.sk = 0;
+    if (T.buff || T.wisps || (cd[i] -= dt) > 0) return;
+    if (T.walls) { if (walls.filter(w => w.owner === tw).length < T.walls) placeWall(tw, i); cd[i] = T.cd; return; }
     if (T.farm) {
       const n = T.farm * (tw.lv + 1); gold += n; cd[i] = T.cd; kick[i] = 1;
       floatText(cx, cy - 22, '+' + n, '#fde047', 14); sfx('kill'); return;
@@ -103,11 +183,11 @@ function update(dt) {
     let tgt = null, top = -1;                                // furthest along, or most hp for 'strong'
     for (const e of enemies) {
       const [x, y] = pos(e.d), score = T.target === 'strong' ? e.hp : e.d;
-      if (e.hp > 0 && Math.hypot(x - cx, y - cy) < T.range && score > top) { top = score; tgt = e; }
+      if (e.hp > 0 && Math.hypot(x - cx, y - cy) < rangeOf(tw) && score > top) { top = score; tgt = e; }
     }
     if (!tgt) return;
     shots.push({ x: cx, y: cy - 6, tgt, T, dmg: dmgOf(tw), color: T.aura, size: 3 + tw.lv * 0.6 + (T.splash ? 2 : 0) });
-    cd[i] = T.cd; kick[i] = 1; sfx('shoot');
+    cd[i] = cdOf(tw); kick[i] = 1; sfx('shoot');
   });
 
   // ponytail: damage lands when the shot arrives, so a shot at an already-dead target fizzles (tiny overkill loss vs. instant hits)

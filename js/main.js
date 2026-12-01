@@ -73,7 +73,7 @@ function show(screen) {                                       // 'lobby' | 'game
 function buildBar() {                                         // the 5 team towers; pick one, then tap grass to build it
   $('bar').replaceChildren(...teamTowers().map(k => {
     const b = document.createElement('button'), T = TOWERS[k];
-    b.dataset.k = k; b.title = T.name + ': ' + T.desc;
+    b.dataset.k = k; b.title = T.name + ': ' + T.desc + skillTxt(T);
     b.innerHTML = `<img src="${TOWER_IMG[k]}" alt="${T.name}">${coin(T.cost)}`;
     b.onclick = () => { pick = k; sel = -1; };
     return b;
@@ -86,7 +86,7 @@ function renderTeam() {
     const b = document.createElement('button'), lock = !owned(k);
     b.className = 'tcard' + (save.team.includes(T.id) ? ' on' : '') + (lock ? ' locked' : '');
     b.setAttribute('aria-pressed', save.team.includes(T.id));
-    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(k))}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc}</small>${coin(T.cost)}`;
+    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(k))}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc + skillTxt(T)}</small>${coin(T.cost)}`;
     b.onclick = () => { if (toggleTeam(T.id)) { sfx('summon'); renderTeam(); } };
     return b;
   }));
