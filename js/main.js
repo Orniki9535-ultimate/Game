@@ -8,7 +8,7 @@ function fit() {                                              // crisp canvas on
 fit(); addEventListener('resize', fit);
 
 function hud() {
-  $('wave').textContent = wave; $('gold').textContent = gold; $('lives').textContent = lives;
+  $('wave').textContent = map.waves ? wave + '/' + map.waves : wave; $('bestPill').hidden = !!map.waves; $('gold').textContent = gold; $('lives').textContent = lives;
   $('best').textContent = best; $('quit').disabled = over;
   const tw = sel >= 0 ? grid[sel] : null;
   $('upCost').textContent = !tw ? '-' : tw.lv >= MAX_LV ? 'Max' : spent(tw);
@@ -27,7 +27,7 @@ cv.addEventListener('pointerdown', ev => {
   const x = px / CELL | 0, y = py / CELL | 0;
   tap(px >= 0 && py >= 0 && x < COLS && y < ROWS ? y * COLS + x : -1);
 });
-$('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = endRun;
+$('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = () => endRun();
 
 // Pause: freezes the simulation (game.js's `pause` is the between-waves timer, unrelated).
 let paused = false;
@@ -91,11 +91,24 @@ function renderTeam() {
     return b;
   }));
 }
-const tab = t => ['home', 'teamPanel', 'upPanel', 'gachaPanel'].forEach(id => $(id).hidden = id !== t);
+const tab = t => ['home', 'stagePanel', 'teamPanel', 'upPanel', 'gachaPanel'].forEach(id => $(id).hidden = id !== t);
 $('toTeam').onclick = () => tab('teamPanel'); $('toUp').onclick = () => tab('upPanel'); $('toGacha').onclick = () => tab('gachaPanel');
 document.querySelectorAll('.back').forEach(b => b.onclick = () => tab('home'));
+const starRow = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}">★</i>`).join('');
+function renderStages() {
+  $('stages').replaceChildren(...MAPS.map(m => {
+    const b = document.createElement('button'), lock = !unlocked(m);
+    b.className = 'stage' + (lock ? ' locked' : ''); b.disabled = lock;
+    b.innerHTML = `<img src="${m.thumb ||= m.bg.toDataURL()}" alt=""><div><b>${m.name}</b><span class="tag" style="background:${m.color}">${m.label}</span>
+      <small>${lock ? '🔒 Clear ' + MAPS.find(n => n.id === m.needs).name + ' first'
+        : m.waves ? `${m.waves} waves · ${m.lives} lives · clear +${m.clear * (save.stars[m.id] ? 1 : 2)} gems` : `Never ends · best wave ${best}`}</small>
+      ${m.waves ? `<span class="srow">${starRow(save.stars[m.id] || 0)}</span>` : ''}</div>`;
+    b.onclick = () => { setMap(m); show('game'); };
+    return b;
+  }));
+}
 function renderLobby() {
-  renderTeam();
+  renderTeam(); renderStages();
   $('gems').textContent = save.gems; $('lobbyBest').textContent = best;
   $('shop').replaceChildren(...UPGRADES.map(u => {
     const n = save.up[u.id], maxed = n >= u.max, el = document.createElement('div');
@@ -140,12 +153,15 @@ function pullMany(n) {
   sfx(top >= 2 ? 'boss' : top ? 'merge' : 'summon'); renderLobby();
 }
 for (const b of document.querySelectorAll('.pullBtn')) b.onclick = () => pullMany(+b.dataset.n);
-function onRunEnd(gems) {                                     // called by endRun() in game.js
-  $('rWave').textContent = wave; $('rGems').textContent = gems; $('rTotal').textContent = save.gems;
-  $('rDetail').textContent = `${wave - 1} waves × ${GEMS_PER_WAVE} + ${bossKills} bosses × ${GEMS_PER_BOSS}`;
+function onRunEnd(r) {                                        // called by endRun() in game.js
+  $('rTitle').textContent = r.won ? 'Stage clear!' : 'Game over';
+  $('rStars').innerHTML = r.won ? starRow(r.stars) : '';
+  $('rMsg').innerHTML = r.won ? `${map.name} cleared with <b>${lives}</b> lives left` : `You reached wave <b>${wave}</b>`;
+  $('rGems').textContent = r.gems; $('rTotal').textContent = save.gems;
+  $('rDetail').textContent = `${r.cleared} waves × ${GEMS_PER_WAVE} + ${bossKills} bosses × ${GEMS_PER_BOSS}` + (r.bonus ? ` + clear bonus ${r.bonus}` : '');
   $('result').hidden = false;
 }
-$('play').onclick = () => show('game');
+$('play').onclick = () => tab('stagePanel');
 $('again').onclick = () => show('game');
 $('toLobby').onclick = () => show('lobby');
 addEventListener('pointerdown', unlockAudio);
@@ -153,7 +169,7 @@ const sndBtn = $('snd');
 sndBtn.classList.toggle('muted', muted);
 sndBtn.onclick = () => { setMuted(!muted); sndBtn.classList.toggle('muted', muted); };
 
-start(); show('lobby');
+setMap(MAPS[0]); start(); show('lobby');
 let last = performance.now();
 (function loop(t) {
   const dt = Math.min((t - last) / 1000, 0.1); last = t;

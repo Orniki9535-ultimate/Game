@@ -1,35 +1,25 @@
-// Everything drawn on the canvas. Static scenery is baked once into BG.
-const BG = (() => {
+// Everything drawn on the canvas. Each map's static scenery is baked once into m.bg.
+function buildBG(m) {
   const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
   const g = c.getContext('2d'); g.scale(2, 2);
   const grad = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 300);
-  grad.addColorStop(0, '#9ad46a'); grad.addColorStop(1, '#6fae4f'); g.fillStyle = grad; g.fillRect(0, 0, W, H);
-
+  grad.addColorStop(0, m.ground[0]); grad.addColorStop(1, m.ground[1]); g.fillStyle = grad; g.fillRect(0, 0, W, H);
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  g.strokeStyle = 'rgba(40,90,30,.35)'; g.lineWidth = 1.4; g.lineCap = 'round';
-  for (let i = 0; i < 140; i++) {
-    const x = rnd() * W, y = rnd() * H;
-    g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x - 4, y - 5); g.moveTo(x, y); g.lineTo(x, y - 7); g.moveTo(x + 3, y); g.lineTo(x + 4, y - 5); g.stroke();
-  }
-  for (let i = 0; i < 26; i++) {
-    const x = rnd() * W, y = rnd() * H;
-    g.fillStyle = ['#fff', '#fde68a', '#f9a8d4'][i % 3];
-    for (let a = 0; a < 5; a++) { g.beginPath(); g.arc(x + Math.cos(a * 1.26) * 2.4, y + Math.sin(a * 1.26) * 2.4, 1.7, 0, TAU); g.fill(); }
-    g.fillStyle = '#f59e0b'; g.beginPath(); g.arc(x, y, 1.3, 0, TAU); g.fill();
-  }
+  g.save(); m.decor(g, rnd); g.restore();
 
   const road = (w, col, dash) => {
     g.lineWidth = w; g.strokeStyle = col; g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash(dash || []);
-    g.beginPath(); PATH.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.setLineDash([]);
+    g.beginPath(); m.path.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.setLineDash([]);
   };
-  for (let i = 0; i < N; i++) if (!ROAD[i]) {               // faint build spots; road is drawn over their edges
+  const blocked = roadOf(m.path);
+  for (let i = 0; i < N; i++) if (!blocked[i]) {            // faint build spots; road is drawn over their edges
     const [cx, cy] = center(i);
-    g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.roundRect(cx - 16, cy - 16, 32, 32, 8); g.fill();
+    g.fillStyle = m.spot; g.beginPath(); g.roundRect(cx - 16, cy - 16, 32, 32, 8); g.fill();
   }
   g.save(); g.translate(0, 4); road(36, 'rgba(0,0,0,.15)'); g.restore();
-  road(36, '#9a6a3a'); road(28, '#efd29c'); road(2, '#d9b277', [6, 10]);
+  road(36, m.road[0]); road(28, m.road[1]); road(2, m.road[2], [6, 10]);
 
-  const [bx, by] = PATH[PATH.length - 1];                    // little castle at the goal
+  const [bx, by] = m.path[m.path.length - 1];                    // little castle at the goal
   g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(bx, by + 18, 22, 6, 0, 0, TAU); g.fill();
   g.fillStyle = '#cbd5e1'; g.strokeStyle = '#475569'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(bx - 18, by + 18); g.lineTo(bx - 18, by - 10);
@@ -39,7 +29,8 @@ const BG = (() => {
   g.beginPath(); g.moveTo(bx, by - 16); g.lineTo(bx, by - 32); g.stroke();
   g.fillStyle = '#ef4444'; g.beginPath(); g.moveTo(bx, by - 32); g.lineTo(bx + 12, by - 28); g.lineTo(bx, by - 24); g.fill();
   return c;
-})();
+}
+for (const m of MAPS) m.bg = buildBG(m);
 
 let now = 0;
 const STAR_P = new Path2D(STAR_D), WING_P = new Path2D(WING_D);
@@ -118,6 +109,18 @@ function drawEnemies() {
   }
 }
 
+// Theme particles (petals, sand, embers, snow). Stateless: each one's position is a function of time.
+function drawAir() {
+  const a = map.air, mod = (v, n) => (v % n + n) % n;
+  g.fillStyle = a.color;
+  for (let i = 0; i < a.n; i++) {
+    const h1 = (i * 0.618) % 1, h2 = (i * 0.377 + 0.13) % 1;
+    const x = mod(h1 * W + now * a.vx * (0.7 + h2 * 0.6) + Math.sin(now * 1.3 + i) * 6, W), y = mod(h2 * H + now * a.vy * (0.7 + h1 * 0.6), H);
+    g.globalAlpha = 0.5 + 0.4 * Math.sin(now * 2 + i); g.beginPath(); g.arc(x, y, a.r, 0, TAU); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
 function drawShots() {
   for (const s of shots) {
     g.fillStyle = s.color; g.globalAlpha = 0.35; g.beginPath(); g.arc(s.x, s.y, s.size * 2, 0, TAU); g.fill();
@@ -131,8 +134,8 @@ function draw(dt) {
   const dpr = cv.width / W, sh = fx.shake * 16;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
-  g.drawImage(BG, 0, 0, W, H);
-  drawPortal(); drawBoard(); drawEnemies(); drawShots(); drawFx(g);
+  g.drawImage(map.bg, 0, 0, W, H);
+  drawPortal(); drawBoard(); drawEnemies(); drawShots(); drawAir(); drawFx(g);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (fx.hurt > 0) {
     const v = g.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, 300);

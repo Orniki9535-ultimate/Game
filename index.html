@@ -14,12 +14,17 @@
   <h1>Critter Defense</h1>
   <div class="row">
     <div class="pill"><svg><use href="#gem"/></svg><b id="gems">0</b></div>
-    <div class="pill"><svg viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.4.6-4 3.7 1.1 5.4L10 14l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" fill="#f59e0b"/></svg><span>Best wave</span><b id="lobbyBest">1</b></div>
+    <div class="pill"><svg viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.4.6-4 3.7 1.1 5.4L10 14l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" fill="#f59e0b"/></svg><span>Endless best</span><b id="lobbyBest">1</b></div>
   </div>
   <div id="home" class="panel">
     <div id="parade"></div>
     <button id="play" class="primary huge">Play</button>
     <div class="row"><button id="toTeam" class="small">Team</button><button id="toUp" class="small">Upgrade</button><button id="toGacha" class="small">Gacha</button></div>
+  </div>
+  <div id="stagePanel" class="panel" hidden>
+    <div class="head"><button class="back small">‹ Back</button><h2>Choose a stage</h2></div>
+    <div id="stages"></div>
+    <p>Clear a stage to unlock the next. Keep more lives for more stars; the first clear pays double.</p>
   </div>
   <div id="teamPanel" class="panel" hidden>
     <div class="head"><button class="back small">‹ Back</button><h2>Team <b id="teamN">5</b>/5</h2></div>
@@ -50,14 +55,15 @@
   <div class="pill"><svg viewBox="0 0 20 20"><path d="M4 18V3h10l-2 3.5L14 10H6v8z" fill="#3b82f6"/></svg><span>Wave</span><b id="wave">1</b></div>
   <div class="pill"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="#facc15" stroke="#ca8a04" stroke-width="2"/><circle cx="10" cy="10" r="3.5" fill="none" stroke="#ca8a04" stroke-width="1.6"/></svg><b id="gold">0</b></div>
   <div class="pill"><svg viewBox="0 0 20 20"><path d="M10 17.5S2.5 13 2.5 7.5A4 4 0 0 1 10 5.3a4 4 0 0 1 7.5 2.2C17.5 13 10 17.5 10 17.5z" fill="#ef4444"/></svg><b id="lives">10</b></div>
-  <div class="pill"><svg viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.4.6-4 3.7 1.1 5.4L10 14l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" fill="#f59e0b"/></svg><span>Best</span><b id="best">1</b></div>
+  <div class="pill" id="bestPill"><svg viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.4.6-4 3.7 1.1 5.4L10 14l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" fill="#f59e0b"/></svg><span>Best</span><b id="best">1</b></div>
 </header>
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="result" hidden>
     <div class="card">
-      <h2>Game over</h2>
-      <p>You reached wave <b id="rWave">1</b></p>
+      <h2 id="rTitle">Game over</h2>
+      <div id="rStars" class="bigStars"></div>
+      <p id="rMsg"></p>
       <div class="reward">+<b id="rGems">0</b><svg class="ic"><use href="#gem"/></svg></div>
       <small id="rDetail"></small>
       <small>Total: <b id="rTotal">0</b> gems</small>
@@ -77,6 +83,25 @@
 <p>Pick a critter in the bar, then tap the grass to build it. Tap a tower to upgrade or sell it.</p>
 </section>
 <script src="js/config.js"></script>
+<!-- One folder per unit / map. Unit order = save order: append new ones at the end. -->
+<script src="js/units/pup/unit.js"></script>
+<script src="js/units/fox/unit.js"></script>
+<script src="js/units/hound/unit.js"></script>
+<script src="js/units/cat/unit.js"></script>
+<script src="js/units/lion/unit.js"></script>
+<script src="js/units/bear/unit.js"></script>
+<script src="js/units/piggy/unit.js"></script>
+<script src="js/units/dragon/unit.js"></script>
+<script src="js/units/bunny/unit.js"></script>
+<script src="js/units/thunder/unit.js"></script>
+<script src="js/units/panda/unit.js"></script>
+<script src="js/units/phoenix/unit.js"></script>
+<script src="js/units/kitsune/unit.js"></script>
+<script src="js/units/qilin/unit.js"></script>
+<script src="js/maps/meadow/map.js"></script>
+<script src="js/maps/desert/map.js"></script>
+<script src="js/maps/volcano/map.js"></script>
+<script src="js/maps/snow/map.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/audio.js"></script>

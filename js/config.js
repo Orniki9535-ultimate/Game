@@ -1,6 +1,5 @@
 // Tunables shared by every other script.
 const W = 360, H = 440, TAU = Math.PI * 2;
-const PATH = [[30, 400], [30, 90], [330, 90], [330, 400]];   // enemy path, walked in order
 const CELL = 40, COLS = W / CELL, ROWS = H / CELL, N = COLS * ROWS;  // build grid covers the whole map
 const SHOT_SPEED = 520;
 const GEMS_PER_WAVE = 2, GEMS_PER_BOSS = 5;                  // end-of-run reward: per wave cleared, per boss killed
@@ -30,37 +29,14 @@ const RARITY = [
 // Tower roster. The lobby picks TEAM_SIZE of these. Damage grows x2.3 per level, upgrade price = cost * 2^level.
 // rarity = gacha tier (see RARITY). Optional traits: target 'strong' (most hp instead of furthest along), splash radius, slow factor, farm (gold per tick, no attack).
 const TEAM_SIZE = 5, MAX_LV = 5, DMG_GROWTH = 2.3, SLOW_TIME = 1.5;
-const TOWERS = [
-  { id: 'pup',    name: 'Pup',        desc: 'Steady all-rounder',        cost: 10, rarity: 0, dmg: 6,  cd: 0.8, range: 110,
-    aura: '#a3e635', body: '#f3dcb2', belly: '#fff8ea', ear: 'floppy', earCol: '#c8996a' },
-  { id: 'fox',    name: 'Fox',        desc: 'Rapid fire, short range',   cost: 15, rarity: 0, dmg: 3,  cd: 0.3, range: 90,
-    aura: '#fb923c', body: '#f28c28', belly: '#fff4e6', ear: 'pointy', earCol: '#3b2416' },
-  { id: 'hound',  name: 'Hound',      desc: 'Bites the toughest enemy',  cost: 20, rarity: 0, dmg: 14, cd: 1.1, range: 115, target: 'strong',
-    aura: '#38bdf8', body: '#b7794a', belly: '#f3d9b8', ear: 'floppy', earCol: '#7a4a2a', collar: '#ef4444' },
-  { id: 'cat',    name: 'Frost Cat',  desc: 'Slows what it hits',        cost: 20, rarity: 0, dmg: 3,  cd: 1,   range: 100, slow: 0.5,
-    aura: '#67e8f9', body: '#7c8aa5', belly: '#e2e8f0', ear: 'pointy', earCol: '#475569' },
-  { id: 'lion',   name: 'Lion',       desc: 'Roar hits a whole group',   cost: 30, rarity: 1, dmg: 10, cd: 1.6, range: 100, splash: 45,
-    aura: '#facc15', body: '#f2c14e', belly: '#fff3c4', ear: 'round',  earCol: '#d99a2b', mane: '#b45309' },
-  { id: 'bear',   name: 'Bear',       desc: 'Long-range heavy shots',    cost: 30, rarity: 1, dmg: 28, cd: 2.2, range: 190,
-    aura: '#a3a3a3', body: '#a16207', belly: '#fde68a', ear: 'round',  earCol: '#713f12' },
-  { id: 'piggy',  name: 'Piggy Bank', desc: 'Makes gold, never attacks', cost: 25, rarity: 1, dmg: 0,  cd: 6,   range: 0,   farm: 5,
-    aura: '#f472b6', body: '#f9a8d4', belly: '#fce7f3', ear: 'round',  earCol: '#ec4899' },
-  { id: 'dragon', name: 'Dragon',     desc: 'Huge splash, pricey',       cost: 60, rarity: 1, dmg: 40, cd: 2,   range: 130, splash: 60,
-    aura: '#c084fc', body: '#8b5cf6', belly: '#ddd6fe', ear: 'none',   horns: '#fde68a', wings: '#6d28d9' },
-  // Gacha-only (Epic+): must be pulled at least once before joining a team. Drawn with drawHero()'s extra features.
-  { id: 'bunny',   name: 'Frost Bunny',     rarity: 2, desc: 'Freezing splash',            cost: 35, dmg: 5,  cd: 1.2, range: 110, splash: 40, slow: 0.4,
-    aura: '#7dd3fc', body: '#e0f2fe', belly: '#ffffff', ear: 'long',   earCol: '#93c5fd', mark: 'snow',  markCol: '#38bdf8', collar: '#60a5fa' },
-  { id: 'thunder', name: 'Thunder Cat',     rarity: 2, desc: 'Rapid strikes on the toughest', cost: 40, dmg: 8, cd: 0.45, range: 110, target: 'strong',
-    aura: '#fde047', body: '#fde047', belly: '#fffbeb', ear: 'pointy', earCol: '#a16207', mark: 'bolt',  markCol: '#7c3aed' },
-  { id: 'panda',   name: 'Ember Panda',     rarity: 2, desc: 'Fiery splash',               cost: 40, dmg: 18, cd: 1.4, range: 110, splash: 50,
-    aura: '#f97316', body: '#fafafa', belly: '#ffffff', ear: 'round',  earCol: '#f97316', earBody: '#27272a', patches: '#27272a', collar: '#f97316' },
-  { id: 'phoenix', name: 'Phoenix Fox',     rarity: 3, desc: 'Fast, wide fire splash',     cost: 60, dmg: 30, cd: 1,   range: 140, splash: 50,
-    aura: '#ef4444', body: '#fb923c', belly: '#fef3c7', ear: 'pointy', earCol: '#7c2d12', crest: '#ef4444', wings: '#dc2626' },
-  { id: 'kitsune', name: 'Moon Kitsune',    rarity: 3, desc: 'Far sniper that slows',      cost: 60, dmg: 60, cd: 1.8, range: 200, target: 'strong', slow: 0.6,
-    aura: '#c4b5fd', body: '#f8fafc', belly: '#ffffff', ear: 'pointy', earCol: '#f9a8d4', tails: '#e9d5ff', mark: 'moon', markCol: '#8b5cf6' },
-  { id: 'qilin',   name: 'Celestial Qilin', rarity: 4, desc: 'Huge slowing blast',         cost: 90, dmg: 70, cd: 1.5, range: 160, splash: 70, slow: 0.5,
-    aura: '#facc15', body: '#fde68a', belly: '#fffbeb', ear: 'none',   mane: '#60a5fa', horns: '#e0f2fe', wings: '#fbbf24', halo: '#facc15', mark: 'star', markCol: '#f472b6' },
-];
+// Filled by js/units/<id>/unit.js. Saves index cards by position, so keep the <script> order in index.html
+// and add new units at the end.
+const TOWERS = [];
+
+// Stages, filled by js/maps/<id>/map.js in lobby order. Each map carries its road, theme and difficulty:
+// waves (0 = endless), hp/speed (enemy multipliers), lives, goldK (starting gold multiplier), clear (gem bonus,
+// doubled on first clear), needs (map id that must be cleared first), finalBosses (bosses in the last wave).
+const MAPS = [];
 
 const CARDS = TOWERS;                                         // every tower is also a gacha card (same index)
 const cardRarity = i => CARDS[i].rarity;

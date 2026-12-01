@@ -1,9 +1,7 @@
 // Game state and rules. Knows nothing about drawing beyond triggering fx.
-let grid, cd, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, pause, over, bossKills, best = 1;
+let map, PATH, SEG, LEN, ROAD, startLives, grid, cd, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, pause, over, bossKills, best = 1;
 try { best = +localStorage.getItem('critBest') || 1 } catch (e) {}
 
-const SEG = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1]));
-const LEN = SEG.reduce((a, b) => a + b);
 const pos = d => {                                            // distance along path -> [x, y]
   for (let i = 0; i < SEG.length; i++) {
     if (d <= SEG[i]) { const t = d / SEG[i]; return [PATH[i][0] + (PATH[i+1][0] - PATH[i][0]) * t, PATH[i][1] + (PATH[i+1][1] - PATH[i][1]) * t]; }
@@ -16,20 +14,25 @@ const segDist = (x, y, [ax, ay], [bx, by]) => {
   const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
   return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay));
 };
-const ROAD = Array.from({ length: N }, (_, i) => PATH.slice(1).some((b, k) => segDist(...center(i), PATH[k], b) < 28)); // unbuildable cells
+const roadOf = P => Array.from({ length: N }, (_, i) => P.slice(1).some((b, k) => segDist(...center(i), P[k], b) < 28)); // unbuildable cells
+function setMap(m) {                                          // pick the stage; start() then plays it
+  map = m; PATH = m.path; ROAD = roadOf(PATH);
+  SEG = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1])); LEN = SEG.reduce((a, b) => a + b);
+}
 const spent = tw => TOWERS[tw.t].cost * 2 ** tw.lv;        // gold sunk into a tower = price of its next upgrade
 const refund = tw => Math.floor(spent(tw) * 0.7);
 const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)));
 
 function start() {
   grid = Array(N).fill(null); cd = Array(N).fill(0); pop = Array(N).fill(0); kick = Array(N).fill(0);
-  sel = -1; pick = teamTowers()[0]; enemies = []; shots = []; gold = 30 + save.up.gold * 10; lives = 10 + save.up.lives; wave = 1; over = false; bossKills = 0;
+  sel = -1; pick = teamTowers()[0]; enemies = []; shots = []; gold = Math.round((30 + save.up.gold * 10) * map.goldK); startLives = lives = map.lives + save.up.lives; wave = 1; over = false; bossKills = 0;
   resetFx(); newWave();
 }
 function newWave() {
   spawnQ = waveList(wave); spawnT = 0; pause = 0;
-  const boss = spawnQ.includes('boss');
-  fx.banner = boss ? { text: 'Boss Wave ' + wave + '!', t: 0, color: '#fca5a5' } : { text: 'Wave ' + wave, t: 0 };
+  const last = wave === map.waves, boss = spawnQ.includes('boss');
+  if (last && map.finalBosses) spawnQ.push(...Array(map.finalBosses - 1).fill('boss'));
+  fx.banner = last ? { text: 'Final Wave!', t: 0, color: '#fca5a5' } : boss ? { text: 'Boss Wave ' + wave + '!', t: 0, color: '#fca5a5' } : { text: 'Wave ' + wave, t: 0 };
   sfx(boss ? 'boss' : 'wave');
 }
 
@@ -58,11 +61,18 @@ function sell() {
   floatText(x, y - 20, '+' + n, '#fde047', 15); burst(x, y, '#fef3c7', 8, 80); sfx('kill');
 }
 
-// Ends the run (death or quitting), pays out gems, and hands off to the results screen.
-function endRun() {
+// Ends the run (death, quitting, or clearing the stage), pays out gems, and hands off to the results screen.
+// Clearing gives 1-3 stars by lives kept, plus the map's clear bonus (doubled the first time).
+function endRun(won = false) {
   if (over) return;
-  over = true; lives = Math.max(0, lives); sel = -1; fx.banner = null; sfx('over');
-  const gems = runReward(wave, bossKills); grantReward(gems); onRunEnd(gems);
+  over = true; lives = Math.max(0, lives); sel = -1; fx.banner = null; sfx(won ? 'boss' : 'over');
+  const cleared = won ? wave : wave - 1, r = { won, cleared, bonus: 0, stars: 0 };
+  if (won) {
+    r.stars = lives >= startLives ? 3 : lives * 2 >= startLives ? 2 : 1;
+    r.bonus = map.clear * (save.stars[map.id] ? 1 : 2);
+    save.stars[map.id] = Math.max(save.stars[map.id] || 0, r.stars);
+  }
+  r.gems = runReward(cleared, bossKills) + r.bonus; grantReward(r.gems); onRunEnd(r);
 }
 
 function hit(e, s) {
@@ -81,11 +91,11 @@ function update(dt) {
   if (over) return;
   if (spawnQ.length) {
     if ((spawnT -= dt) <= 0) {
-      const kind = spawnQ.shift(), T = ENEMIES[kind], hp = Math.round(18 * 1.22 ** (wave - 1) * T.hp);
-      enemies.push({ kind, d: 0, hp, max: hp, v: (38 + wave) * T.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU });
+      const kind = spawnQ.shift(), T = ENEMIES[kind], hp = Math.round(18 * 1.22 ** (wave - 1) * T.hp * map.hp);
+      enemies.push({ kind, d: 0, hp, max: hp, v: (38 + wave) * T.speed * map.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU });
       spawnT = kind === 'runner' ? 0.5 : 0.8;
     }
-  } else if (!enemies.length && (pause += dt) > 2) { wave++; newWave(); }
+  } else if (!enemies.length && (pause += dt) > 2) { if (wave === map.waves) return endRun(true); wave++; newWave(); }
 
   for (const e of enemies) { e.d += e.v * (e.slowT > 0 ? e.slowK : 1) * dt; e.flash -= dt; e.slowT -= dt; }
   for (const e of enemies) if (e.d >= LEN && e.hp > 0) {
@@ -125,5 +135,5 @@ function update(dt) {
   for (let i = 0; i < N; i++) { pop[i] = Math.max(0, pop[i] - dt * 2.5); kick[i] = Math.max(0, kick[i] - dt * 6); }
 
   if (lives <= 0) endRun();
-  if (wave > best) { best = wave; try { localStorage.setItem('critBest', best) } catch (e) {} }
+  if (!map.waves && wave > best) { best = wave; try { localStorage.setItem('critBest', best) } catch (e) {} }
 }

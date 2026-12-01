@@ -121,3 +121,15 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 .cardSlot.r-legendary { box-shadow: 0 0 12px #fb923c; background: linear-gradient(180deg, #fff, #fff7ed); }
 .cardSlot.r-mythic { box-shadow: 0 0 0 2px #f5d0fe, 0 0 14px #e879f9; background: linear-gradient(180deg, #fff, #fdf4ff); }
 #pullInfo { white-space: pre-line; text-align: center; }
+
+#stages { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.stage { width: 100%; padding: 8px; gap: 12px; text-align: left; justify-content: flex-start; }
+.stage img { width: 72px; height: 88px; border-radius: 10px; flex: none; }
+.stage div { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.stage small { font-size: .78rem; font-weight: 500; color: #5b7a66; }
+.stage.locked img { filter: grayscale(1) brightness(.6); }
+.tag { color: #fff; font-size: .72rem; padding: 1px 8px; border-radius: 999px; }
+.srow i, .bigStars i { font-style: normal; color: #d1d5db; }
+.srow i.got, .bigStars i.got { color: #f59e0b; }
+.srow { font-size: 1.1rem; }
+.bigStars { font-size: 2.2rem; line-height: 1; text-shadow: 0 2px 0 #92400e33; }
