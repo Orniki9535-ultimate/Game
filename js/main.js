@@ -154,7 +154,7 @@ function renderTeam() {
     return b;
   }));
 }
-const tab = t => { ['home', 'teamPanel', 'upPanel', 'gachaPanel'].forEach(id => $(id).hidden = id !== t); if (t === 'home') goStage(cur); };
+const tab = t => { ['home', 'enemyPanel', 'teamPanel', 'upPanel', 'gachaPanel'].forEach(id => $(id).hidden = id !== t); if (t === 'home') goStage(cur); };
 $('toTeam').onclick = () => tab('teamPanel'); $('toUp').onclick = () => tab('upPanel'); $('toGacha').onclick = () => tab('gachaPanel');
 document.querySelectorAll('.back').forEach(b => b.onclick = () => tab('home'));
 const starRow = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}">★</i>`).join('');
@@ -165,15 +165,44 @@ function renderStages() {
   $('stages').replaceChildren(...MAPS.map(m => {
     const el = document.createElement('div'), lock = !unlocked(m);
     el.className = 'stage' + (lock ? ' locked' : '');
-    el.innerHTML = `<div class="shot"><img src="${m.thumb ||= m.bg.toDataURL()}" alt="">${lock ? '<span class="lock">🔒</span>' : ''}</div>
+    el.innerHTML = `<div class="shot"><img src="${m.thumb ||= m.bg.toDataURL()}" alt="">${lock ? '<span class="lock">🔒</span>' : ''}<button class="info" aria-label="Enemies in ${m.name}">?</button></div>
       <b>${m.name} <span class="tag" style="background:${m.color}">${m.label}</span></b>
       <small>${lock ? 'Clear ' + MAPS.find(n => n.id === m.needs).name + ' to unlock'
         : m.waves ? `${m.waves} waves · ${m.lives} lives · clear +${m.clear * (save.stars[m.id] ? 1 : 2)} gems` : `Never ends · best wave ${best}`}</small>
       <span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span>`;
+    el.querySelector('.info').onclick = () => showEnemies(m);
     return el;
   }));
   $('dots').innerHTML = MAPS.map(() => '<i></i>').join('');
   goStage(cur);
+}
+// "?" on a stage card: that map's four enemies with stats and abilities (text built from the same data the game uses).
+const ROLES = { slime: 'Normal', runner: 'Fast', tank: 'Tank', boss: 'Boss' };
+function abilities(E, m) {
+  const pc = v => Math.round(v * 100) + '%', nm = k => m.enemies[k].name, s = [];
+  if (E.split) s.push(`Splits into ${E.split.n} small ${nm(E.split.kind)}s when defeated`);
+  if (E.summon) s.push(`Summons ${E.summon.n} small ${nm(E.summon.kind)}s every ${E.summon.every}s`);
+  if (E.dash) s.push(`Dashes at ×${E.dash.k} speed every ${E.dash.every}s`);
+  if (E.regen) s.push(`Regenerates ${pc(E.regen)} HP per second`);
+  if (E.dodge) s.push(`Dodges ${pc(E.dodge)} of shots`);
+  if (E.armor) s.push(`Armor: takes ${pc(E.armor)} less damage`);
+  if (E.enrage) s.push(`Below ${pc(E.enrage.below)} HP it enrages: ×${E.enrage.speed} speed`);
+  if (E.freeze) s.push(`Freezes nearby critters for ${E.freeze.t}s when defeated`);
+  if (E.freezeAura) s.push(`Freezes nearby critters for ${E.freezeAura.t}s every ${E.freezeAura.every}s`);
+  if (E.noSlow) s.push(`Can't be slowed`);
+  return s.length ? s.map(t => `<li>${t}</li>`).join('') : '<li class="none">No special ability</li>';
+}
+function showEnemies(m) {
+  $('enemyTitle').textContent = m.name + ' enemies';
+  $('enemyList').replaceChildren(...Object.entries(m.enemies).map(([k, E]) => {
+    const el = document.createElement('div'); el.className = 'foe';
+    el.innerHTML = `<img src="${m.spr[k][0].toDataURL()}" alt=""><div><b>${E.name} <span class="tag" style="background:${k === 'boss' ? '#dc2626' : m.color}">${ROLES[k]}</span></b>
+      <small>HP ×${E.hp} · Speed ×${E.speed} · Leak −${E.leak}❤ · +${E.gold} gold</small><ul>${abilities(E, m)}</ul></div>`;
+    return el;
+  }));
+  $('enemyPlay').disabled = save.team.length !== TEAM_SIZE || !unlocked(m);
+  $('enemyPlay').onclick = () => { setMap(m); show('game'); };
+  tab('enemyPanel');
 }
 function goStage(i, smooth) {
   cur = Math.max(0, Math.min(MAPS.length - 1, i)); const s = $('stages');
