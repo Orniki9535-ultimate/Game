@@ -93,7 +93,7 @@
   </div>
   <div id="gachaPanel" class="panel" hidden>
     <div class="head"><button class="back small">‹ Back</button><h2>Gacha</h2></div>
-    <div id="bannerTabs" class="seg" aria-label="Gacha banner"><button type="button" class="on" aria-pressed="true" data-banner="gacha">Standard</button><button type="button" aria-pressed="false" data-banner="moonBanner">Moon Shadow</button></div>
+    <div id="bannerTabs" class="seg" aria-label="Gacha banner"><button type="button" class="on" aria-pressed="true" data-banner="gacha">Standard</button><button type="button" aria-pressed="false" data-banner="moon">Moon Shadow</button></div>
     <div id="gacha">
       <div id="banner">
         <div id="featured"></div>
@@ -105,15 +105,9 @@
         <button class="primary pullBtn" data-n="100">×100 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span></span></span></button>
       </div>
       <div id="pity"></div>
+      <small id="noPity" hidden>Fixed rates · No pity or guaranteed pull</small>
       <div id="rates"></div>
     </div>
-    <section id="moonBanner" hidden>
-      <h3>Moon Shadow</h3>
-      <div id="moonResult" aria-live="polite"></div>
-      <button id="moonPull" class="primary" type="button">Pull ×1 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span id="moonCost"></span></span></button>
-      <small>Fixed rates · No pity or guaranteed pull</small>
-      <div id="moonRates"></div>
-    </section>
   </div>
   <nav id="tabs">
     <button id="toTeam" data-tab="teamPanel"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><circle cx="16.5" cy="9" r="2.8"/><path d="M2.5 19a6.5 6.5 0 0 1 13 0zM14 19a5 5 0 0 1 8 -3.8V19z"/></svg>Team<i class="dot"></i></button>
