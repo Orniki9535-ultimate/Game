@@ -94,7 +94,7 @@ function drawBoard() {
       g.strokeStyle = k >= 1 ? '#fff' : h.aura; g.lineWidth = 2.5;
       g.beginPath(); g.arc(cx, cy, 21, -Math.PI / 2, -Math.PI / 2 + k * TAU); g.stroke();
     }
-    if (tw.bf) [['dmg', '#f87171'], ['spd', '#facc15'], ['rng', '#60a5fa']].filter(([b]) => tw.bf[b]).forEach(([, c], n) => {
+    if (tw.bf) [['dmg', '#f87171'], ['spd', '#facc15'], ['rng', '#60a5fa'], ['gold', '#fde047']].filter(([b]) => tw.bf[b]).forEach(([, c], n) => {
       g.fillStyle = c; g.strokeStyle = '#1f2937'; g.lineWidth = 1.2;                    // buff dots, top-left
       g.beginPath(); g.arc(cx - 15, cy - 8 + n * 6, 2.6, 0, TAU); g.fill(); g.stroke();
     });

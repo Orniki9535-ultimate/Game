@@ -34,7 +34,8 @@ const traitHTML = k => {
 };
 // Tooltip: a bar unit (mouse hover / touch long-press) or the clicked tower on the board.
 // On the board `tw` is the placed tower, so stats include support buffs (tw.bf) and haste.
-const BUFF_NAMES = { dmg: 'damage', spd: 'attack speed', rng: 'range' };
+const BUFF_NAMES = { dmg: 'damage', spd: 'attack speed', rng: 'range', gold: 'gold per kill' };
+const buffText = (b, v) => (b === 'gold' ? '+' + Math.round(v) : `+${Math.round(v * 100)}%`) + ' ' + BUFF_NAMES[b];
 function tipHTML(k, lv, tw = { t: k, lv }) {
   const T = TOWERS[k], R = RARITY[T.rarity], s = [], bf = tw.bf || {};
   const tr = trait(k), every = +cdOf(tw).toFixed(2), up = b => bf[b] ? `<em class="bup">+${Math.round(bf[b] * 100)}%</em>` : '';
@@ -43,7 +44,7 @@ function tipHTML(k, lv, tw = { t: k, lv }) {
   if (T.farm) s.push(`Makes <b>+${farmOf(tw)}</b> gold every ${every}s`);
   else stats = `<div class="tstats">${stat('Damage', T.buff || T.walls ? '–' : dmgOf(tw), 'dmg')}${stat('Every', every + 's', 'spd')}${stat('Range', Math.round(rangeOf(tw)) || '–', !T.buff && 'rng')}</div>`;
   const buffs = Object.keys(BUFF_NAMES).filter(b => bf[b]);
-  if (buffs.length) s.push(`<span class="bup">▲ Support buff: ${buffs.map(b => `+${Math.round(bf[b] * 100)}% ${BUFF_NAMES[b]}`).join(', ')}</span>`);
+  if (buffs.length) s.push(`<span class="bup">▲ Support buff: ${buffs.map(b => buffText(b, bf[b])).join(', ')}</span>`);
   s.push(...abilityLines(k, lv));
   return `<b style="color:${R.color}">${T.name}</b> <small>${R.name} · Lv ${lv + 1}</small><br><i>${T.desc}</i>${save.traits[k] ? '<br>' + traitHTML(k) : ''}${stats}${stats ? '' : '<br>'}${s.join('<br>')}`;
 }
@@ -64,7 +65,7 @@ function abilityLines(k, lv) {                                // special abiliti
   if (T.splash) s.push(`Splash: hits all within ${T.splash}`);
   if (T.slow) s.push(`Slow: ${Math.round((1 - T.slow) * 100)}% for ${SLOW_TIME}s`);
   if (T.target === 'strong') s.push('Targets the enemy with most HP');
-  if (T.buff) s.push('Support: ' + Object.entries(T.buff).map(([b, v]) => `+${Math.round(v * (1 + lv * 0.25) * 100)}% ${BUFF_NAMES[b]}`).join(', ') + ` to allies within ${Math.round(rangeOf({ t: k, lv }))}`);
+  if (T.buff) s.push('Support: ' + Object.entries(T.buff).map(([b, v]) => buffText(b, v * (1 + lv * 0.25))).join(', ') + ` to allies within ${Math.round(rangeOf({ t: k, lv }))}`);
   if (T.walls) s.push(`Summoner: up to ${T.walls} road walls, a new one every ${T.cd}s`);
   if (T.wisps) s.push(`Summoner: ${T.wisps} wisps strike for the damage above`);
   if (T.skill) s.push(`<svg class="sic" viewBox="0 0 24 24" fill="currentColor" style="color:${T.skill.col || T.aura}">${SIC[T.skill.fx]}</svg><b>${T.skill.name}</b>: ${T.skill.desc} (every ${T.skill.cd}s)`);

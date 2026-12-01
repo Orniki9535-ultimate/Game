@@ -27,6 +27,7 @@ const rangeOf = tw => TOWERS[tw.t].range * (TOWERS[tw.t].buff ? 1 + (tw.lv || 0)
 const farmOf = tw => Math.round(TOWERS[tw.t].farm * ((tw.lv || 0) + 1) * (1 + cardBonus(tw.t)) * (trait(tw.t).farm || 1));   // gold per tick; card stars add gold like they add damage
 const cdOf = tw => TOWERS[tw.t].cd * (trait(tw.t).cd || 1) / (1 + (tw.bf ? tw.bf.spd : 0)) / (tw.haste > 0 ? 2 : 1);
 const baseHp = () => 18 * 1.22 ** (wave - 1) * waveK(wave).hp;   // a plain enemy's hp this wave
+const killGold = tw => (trait(tw.t).gold || 0) + Math.round(tw.bf ? tw.bf.gold : 0);   // extra gold per kill: Greedy trait + gold support
 const near = (i, x, y, r) => { const [a, b] = center(i); return Math.hypot(a - x, b - y) <= r; };
 
 function start() {
@@ -131,7 +132,7 @@ function cast(tw, i) {
   if (S.top) es = es.sort((a, b) => b.hp - a.hp).slice(0, S.top);
   if (!es.length) return false;
   let pts = es.map(e => pos(e.d));
-  if (S.mult) { const s = { dmg: Math.round(dmgOf(tw) * S.mult), T: { slow: S.slow }, color: T.aura }; for (const e of es) hit(e, s); }
+  if (S.mult) { const s = { dmg: Math.round(dmgOf(tw) * S.mult), T: { slow: S.slow }, gold: killGold(tw), color: T.aura }; for (const e of es) hit(e, s); }
   if (S.gold) { const n = S.gold * (tw.lv + 1); gold += n; floatText(cx, cy - 34, '+' + n, '#fde047', 15); }
   if (S.haste) {
     pts = [];
@@ -172,13 +173,13 @@ function updateWisps(tw, i, dt) {
     const [tx, ty] = tgt ? pos(tgt.d) : [cx + Math.cos(w.ph) * 18, cy - 10 + Math.sin(w.ph) * 8];
     const dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), step = 200 * dt;
     if (dist > step) { w.x += dx / dist * step; w.y += dy / dist * step; } else { w.x = tx; w.y = ty; }
-    if (tgt && tgt.hp > 0 && dist < 12 && w.cd <= 0) { hit(tgt, { dmg: dmgOf(tw), T: {}, color: T.aura }); w.cd = cdOf(tw); }
+    if (tgt && tgt.hp > 0 && dist < 12 && w.cd <= 0) { hit(tgt, { dmg: dmgOf(tw), T: {}, gold: killGold(tw), color: T.aura }); w.cd = cdOf(tw); }
   }
 }
 
-// Support auras: each tower takes the strongest of each buff kind from supports in range (no stacking).
+// Support auras (gold = flat extra gold per kill, the rest are fractions): each tower takes the strongest of each buff kind from supports in range (no stacking).
 function applyBuffs() {
-  grid.forEach(tw => { if (tw) tw.bf = { dmg: 0, spd: 0, rng: 0 }; });
+  grid.forEach(tw => { if (tw) tw.bf = { dmg: 0, spd: 0, rng: 0, gold: 0 }; });
   grid.forEach((s, j) => {
     const B = s && TOWERS[s.t].buff; if (!B) return;
     const [sx, sy] = center(j), k = 1 + s.lv * 0.25;
@@ -240,7 +241,7 @@ function update(dt) {
     }
     if (!tgt) return;
     const crit = Math.random() < (tr.crit || 0);
-    shots.push({ x: cx, y: cy - 6, tgt, T, dmg: dmgOf(tw) * (crit ? 2 : 1), crit, gold: tr.gold || 0, color: T.aura, size: 3 + tw.lv * 0.6 + (T.splash ? 2 : 0) });
+    shots.push({ x: cx, y: cy - 6, tgt, T, dmg: dmgOf(tw) * (crit ? 2 : 1), crit, gold: killGold(tw), color: T.aura, size: 3 + tw.lv * 0.6 + (T.splash ? 2 : 0) });
     cd[i] = cdOf(tw); kick[i] = 1; sfx('shoot');
   });
 
