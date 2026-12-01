@@ -288,14 +288,46 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 
 .info { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; font-size: 1.1rem; font-weight: 900; }
 .info.gift { right: 48px; font-size: 1rem; }
-.ricon { font-size: 1.8rem; width: 44px; text-align: center; flex: none; }
 #enemyList { width: 100%; display: flex; flex-direction: column; gap: 8px; }
-.foe { display: flex; gap: 10px; align-items: flex-start; background: #fff; padding: 10px; border-radius: 14px; box-shadow: 0 2px 0 #9cc7a8; }
-.foe img { width: 60px; height: 60px; flex: none; }
+#stageHead { width: 100%; display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; background: #fff; border: 3px solid var(--mc); box-shadow: 0 3px 0 #9cc7a8; }
+#stageHead img { width: 64px; aspect-ratio: 360 / 440; border-radius: 10px; flex: none; }
+#stageHead div { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+#stageHead b { font-size: 1.15rem; } #stageHead small { color: #5b7a66; }
+.seg { width: 100%; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; border-radius: 14px; background: #1f3b2b; }
+.seg button { justify-content: center; padding: 8px; font-size: .95rem; background: none; color: #a7c4b2; box-shadow: none; border-radius: 10px; }
+.seg button.on { background: #fcd34d; color: #713f12; box-shadow: 0 3px 0 #d49b0b; }
+.foe { display: flex; gap: 10px; align-items: flex-start; background: #fff; padding: 10px; border-radius: 16px; border: 3px solid var(--fc); box-shadow: 0 3px 0 #9cc7a8; }
+.foe.boss { box-shadow: 0 3px 0 #9cc7a8, 0 0 14px rgba(220,38,38,.55); background: linear-gradient(180deg, #fff 60%, #fee2e2); }
+.fimg { flex: none; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--fc) 18%, #fff); box-shadow: inset 0 0 0 3px var(--fc); }
+.foe.boss .fimg { width: 76px; height: 76px; }
+.fimg img { width: 54px; height: 54px; } .foe.boss .fimg img { width: 66px; height: 66px; }
+.fbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .foe b { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.foe small { display: block; color: #5b7a66; margin: 2px 0 4px; font-size: .78rem; }
-.foe ul { margin: 0; padding-left: 18px; font-size: .85rem; }
-.foe li.none { color: #94a3b8; list-style: none; margin-left: -18px; }
+.foe small { color: #5b7a66; font-size: .75rem; }
+.sbar { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 6px; }
+.sbar > i { height: 8px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+.sbar > i i { display: block; height: 100%; background: var(--fc); border-radius: inherit; }
+.sbar b { font-size: .75rem; justify-content: flex-end; font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 800; background: #f1f5f9; color: #334155; box-shadow: none; }
+.chip svg { width: 13px; height: 13px; } .chip .coin { width: 10px; height: 10px; }
+.chip.leak { background: #fee2e2; color: #b91c1c; } .chip.gold { background: #fef9c3; color: #854d0e; }
+.chip.ab { background: color-mix(in srgb, var(--fc) 15%, #fff); color: #1f2937; border: 1.5px solid var(--fc); }
+.chip.ab.on { background: var(--fc); color: #fff; }
+.adesc { font-style: italic; }
+.rtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.rtile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px 10px; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 #9cc7a8; }
+.rtile svg { width: 38px; height: 38px; }
+.rtile b { font-size: 1.4rem; color: #0369a1; } .rtile small { color: #5b7a66; font-size: .75rem; }
+.first { position: absolute; top: -9px; right: -4px; padding: 2px 6px; border-radius: 8px; background: #db2777; color: #fff; font: 900 .6rem system-ui, sans-serif; font-style: normal; animation: bump .6s ease-in-out infinite alternate; }
+.starRules { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 #9cc7a8; }
+.starRules div { display: flex; align-items: center; gap: 10px; font-size: .9rem; color: #94a3b8; }
+.starRules .srow { width: 64px; font-size: 1.1rem; }
+.starRules .srow i.got { color: #cbd5e1; }
+.starRules .got { color: #1f3b2b; font-weight: 700; } .starRules .got .srow i.got { color: #f59e0b; }
+.playDock { position: sticky; bottom: 84px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 4px; }
+#enemyPlay { width: min(100%, 300px); justify-content: center; box-shadow: 0 4px 0 #d49b0b, 0 6px 16px rgba(0,0,0,.2); }
+#playWhy { color: #b91c1c; font-weight: 700; }
 
 /* Gacha rate table: one native dropdown per rarity. */
 #rates { width: 100%; display: flex; flex-direction: column; gap: 5px; }
