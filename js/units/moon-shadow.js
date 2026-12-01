@@ -1,9 +1,9 @@
 // Banner weights are tenths of a percent. These units are appended to keep old card indexes stable.
 TOWERS.push(
-  { id: 'moon-fox', name: 'Moonseal Fox', moonWeight: 1, rarity: 5, cost: 100, dmg: 95, cd: .95, range: 160, target: 'strong',
+  { id: 'moon-fox', name: 'Moonseal Fox', moonWeight: 1, rarity: 5, cost: 100, dmg: 125, cd: .9, range: 160, target: 'strong',
     inspiration: 'Naruto Uzumaki · Rasengan and Nine-Tails cloak', desc: 'An orange-clad fox who drives a spinning sphere of chakra into the strongest enemy.', body: '#f6bc59', belly: '#fff2c7', ear: 'pointy', earCol: '#df762f', aura: '#38bdf8', tails: '#fb7f35', crest: '#facc15', coat: '#f97316', trim: '#272938',
     skill: { name: 'Nine-Tails Rasengan', icon: 'seal', desc: 'Marks the strongest enemy to take 30% more damage for 6s, then strikes it for ×5.5 attack damage. Defeating it releases a ×2.5 chakra burst', cd: 10, r: 185, top: 1, expose: .30, duration: 6, mult: 5.5, sealBurst: { radius: 50, mult: 2.5 }, fx: 'rasengan', col: '#7dd3fc' } },
-  { id: 'fog-crow', name: 'Mistseal Crow', moonWeight: 4, rarity: 5, cost: 95, dmg: 72, cd: .85, range: 150,
+  { id: 'fog-crow', name: 'Mistseal Crow', moonWeight: 4, rarity: 5, cost: 95, dmg: 90, cd: .85, range: 150,
     inspiration: 'Itachi Uchiha · Sharingan and crow genjutsu', desc: 'A black-cloaked crow with red eyes that traps enemies in a flock of illusions.', body: '#333748', belly: '#9697a8', aura: '#e65265', wings: '#171926', crest: '#252735', coat: '#20212c', trim: '#a5233d',
     skill: { name: 'Sharingan Crow Genjutsu', icon: 'clone', desc: 'Hits and stops up to 7 enemies for 2.4s (1.2s on bosses), then slows susceptible targets by 40% for 1.5s', cd: 10, r: 170, top: 7, mult: 2, stun: 2.4, afterSlow: .60, fx: 'crows', col: '#e65265' } },
   { id: 'volt-cat', name: 'Voltstep Cat', moonWeight: 15, rarity: 4, cost: 85, dmg: 65, cd: .85, range: 160,
