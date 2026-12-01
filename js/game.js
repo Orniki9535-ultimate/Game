@@ -184,6 +184,11 @@ function enemyStatus(e, key, duration, power) {
   if (!active || power >= active.power) e[key] = { ...active, remaining: Math.max(duration, active?.remaining || 0), power, tick: active?.tick ?? 1 };
 }
 
+function stunEnemy(e, seconds, afterSlow) {
+  enemyStatus(e, 'stun', seconds * (roleOf(e.kind) === 'boss' ? .5 : 1), 1);
+  if (afterSlow) e.stun.afterSlow = Math.min(e.stun.afterSlow || 1, afterSlow);
+}
+
 function advanceEnemyStatuses(e, dt) {
   if (e.poison) {
     e.poison.tick -= Math.min(dt, e.poison.remaining);
@@ -227,20 +232,19 @@ function castMoonSkill(tw, [cx, cy], candidates) {
   if (S.trap) {
     if (roadTraps.some(trap => trap.owner === tw)) return false;
     const route = lead.route ?? 0, d = Math.min(routes[route].length - 1, lead.d + 24);
-    roadTraps.push({ owner: tw, d, route, radius: S.trap, shot, remaining: 7, fx: S.fx });
+    roadTraps.push({ owner: tw, d, route, radius: S.trap, shot, remaining: 7, fx: S.fx, stun: S.stun });
     ring(...pos(d, route), T.aura);
     return true;
   }
   for (const e of targets) {
     if (S.expose) {
       enemyStatus(e, 'expose', S.duration, S.expose);
-      const damage = Math.round(shot.dmg * 1.8);
-      if (S.sealBurst && damage >= (e.expose.burst?.damage || 0)) e.expose.burst = { radius: S.sealBurst, damage };
+      if (S.sealBurst) {
+        const damage = Math.round(dmgOf(tw) * S.sealBurst.mult);
+        if (damage >= (e.expose.burst?.damage || 0)) e.expose.burst = { radius: S.sealBurst.radius, damage };
+      }
     }
-    if (S.stun) {
-      enemyStatus(e, 'stun', S.stun * (roleOf(e.kind) === 'boss' ? .5 : 1), 1);
-      if (S.afterSlow) e.stun.afterSlow = S.afterSlow;
-    }
+    if (S.stun) stunEnemy(e, S.stun, S.afterSlow);
     if (S.poison) enemyStatus(e, 'poison', S.duration, Math.max(1, Math.round(dmgOf(tw) * S.poison)));
     if (S.bounty) enemyStatus(e, 'bounty', S.duration, S.bounty);
     if (S.mult) hit(e, shot);
@@ -298,7 +302,7 @@ function placeWall(tw, i) {
   for (const route of order) for (let d = routes[route].length - 20; d > 20; d -= 4) {
     const [x, y] = pos(d, route);
     if (Math.hypot(x - cx, y - cy) >= range || walls.some(w => w.route === route && Math.abs(w.d - d) <= 30)) continue;
-    const hp = baseHp() * 4 * (tw.lv + 1);
+    const hp = baseHp() * 4 * (tw.lv + 1) * (TOWERS[tw.t].wallHp || 1);
     walls.push({ d, route, hp, max: hp, owner: tw }); burst(x, y, '#a16207', 8, 80); return true;
   }
   return false;
@@ -379,7 +383,9 @@ function update(dt) {
       skillFx(trap.fx, tx, ty, trap.radius, [[tx, ty]], trap.shot.color);
       for (const other of enemies) {
         const [ox, oy] = enemyPos(other);
-        if (Math.hypot(ox - tx, oy - ty) <= trap.radius) hit(other, trap.shot);
+        if (other.hp <= 0 || Math.hypot(ox - tx, oy - ty) > trap.radius) continue;
+        if (trap.stun) stunEnemy(other, trap.stun);
+        hit(other, trap.shot);
       }
     }
     e.flash -= dt; e.slowT -= dt;
