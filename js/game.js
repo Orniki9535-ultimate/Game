@@ -44,11 +44,10 @@ function newWave() {
   sfx(boss ? 'boss' : 'wave');
 }
 
-// Tap: a tower selects it (upgrade/sell), empty grass builds the tower picked in the bar, anything else deselects.
+// Tap: a tower selects it (upgrade/sell), empty grass builds the tower picked in the bar; while one is selected, any tap closes it.
 function tap(i) {
-  if (over || i < 0 || ROAD[i]) { sel = -1; return; }
-  if (grid[i]) { sel = sel === i ? -1 : i; return; }
-  if (sel >= 0) { sel = -1; return; }                         // first tap off a selected tower just closes it
+  if (over || i < 0 || ROAD[i] || sel >= 0) { sel = -1; return; }   // any tap while a tower is selected just closes it
+  if (grid[i]) { sel = i; return; }
   const T = TOWERS[pick], [x, y] = center(i);
   if (gold < T.cost) { floatText(x, y, 'Need ' + T.cost, '#fca5a5', 13); return; }
   gold -= T.cost; grid[i] = { t: pick, lv: 0 }; cd[i] = 0; pop[i] = 1;
