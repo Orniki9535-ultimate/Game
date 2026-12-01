@@ -1,6 +1,6 @@
 // Lobby pages: Upgrade and Gacha (renderLobby), Traits, pulls and the pull reveal.
 let justBought = null;                                        // upgrade id that pops on the next render
-function renderLobby() {
+function renderLobby(rolledTrait) {
   renderTeam(); renderStages();
   $('gems').textContent = save.gems; $('lobbyBest').textContent = best; $('lobbyScrolls').textContent = save.scrolls; badges();
   $('shop').replaceChildren(...UPGRADES.map(u => {
@@ -36,14 +36,19 @@ function renderLobby() {
   }));
   $('featured').innerHTML = [...POOLS[RARITY.length - 1], ...POOLS[RARITY.length - 2]]
     .map(lv => `<img src="${TOWER_IMG[lv]}" alt=""${owned(lv) ? '' : ' class="locked"'}>`).join('');
-  renderTraits();
+  renderTraits(rolledTrait === true);
 }
-// Traits page: pick an owned hero, spend a scroll to roll its trait. Odds come straight from TRAITS / TRAIT_TIERS.
+// Traits page: pick an owned hero and roll with a Scroll or gems.
 let traitK = 0;
+const traitPayments = [['rollBtn', 'scrolls', 1], ['rollGemBtn', 'gems', GEM_TRAIT_COST]];
+$('traitGemCost').textContent = GEM_TRAIT_COST.toLocaleString('en-US');
 function renderTraits(rolled) {
   const T = TOWERS[traitK], el = $('traitShow');
-  $('scrolls').textContent = save.scrolls; $('rollBtn').disabled = !save.scrolls;
-  $('rollBtn').firstChild.textContent = save.traits[traitK] ? 'Reroll trait ' : 'Roll trait ';
+  $('scrolls').textContent = save.scrolls;
+  for (const [id, currency, cost] of traitPayments) {
+    $(id).disabled = !owned(traitK) || save[currency] < cost;
+    $(id).firstChild.textContent = save.traits[traitK] ? 'Reroll trait ' : 'Roll trait ';
+  }
   el.innerHTML = `<img src="${TOWER_IMG[traitK]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(traitK))}${traitHTML(traitK)}`;
   el.style.setProperty('--rc', RARITY[T.rarity].color);
   if (rolled) { el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal'); }
@@ -55,11 +60,19 @@ function renderTraits(rolled) {
     b.onclick = () => { traitK = k; renderTraits(); };
     return b;
   }));
-  const tw = TRAITS.reduce((a, t) => a + t.w, 0), rw = TRAIT_TIERS.reduce((a, t) => a + t.w, 0), p = (w, s) => +(w / s * 100).toFixed(1) + '%';
-  $('traitOdds').lastChild.innerHTML = '<p>' + TRAIT_TIERS.map(r => `<b style="color:${r.color}">${r.name}</b> ${p(r.w, rw)}`).join(' · ') + '</p><ul>' +
-    TRAITS.map(t => `<li><b>${t.name}</b> ${p(t.w, tw)} — ${t.all ? t.desc() : t.v.map((v, i) => TRAIT_TIERS[i].name + ' ' + t.desc(v)).join(' / ')}</li>`).join('') + '</ul>';
+  const weight = pool => pool.reduce((a, t) => a + t.w, 0), scrollWeight = weight(TRAITS), gemWeight = weight(GEM_TRAITS);
+  const percent = (value, total) => +(value / total * 100).toFixed(2) + '%';
+  const tiers = pool => TRAIT_TIERS.map((r, i) => `<b style="color:${r.color}">${r.name}</b> ${percent(pool[i].w, weight(pool))}`).join(' · ');
+  $('traitOdds').lastChild.innerHTML = `<p>Tier chances for tiered traits</p><p>Scroll · ${tiers(TRAIT_TIERS)}</p><p>Gems · ${tiers(GEM_TRAIT_TIERS)}</p><ul>` +
+    TRAITS.map(t => `<li><b>${t.name}</b> · ${t.all ? `${percent(t.w, scrollWeight)} Scroll only — ${t.desc()}`
+      : `${percent(t.w, scrollWeight)} Scroll / ${percent(t.w, gemWeight)} gems — ${t.v.map((v, i) => TRAIT_TIERS[i].name + ' ' + t.desc(v)).join(' / ')}`}</li>`).join('') + '</ul>';
 }
-$('rollBtn').onclick = () => { if (rollTrait(traitK)) { sfx(TRAITS[save.traits[traitK][0]].all || save.traits[traitK][1] ? 'boss' : 'merge'); renderTraits(true); } };
+for (const [id, currency] of traitPayments) $(id).onclick = () => {
+  if (!rollTrait(traitK, currency)) return;
+  const [t, tier] = save.traits[traitK];
+  sfx(TRAITS[t].all || tier ? 'boss' : 'merge');
+  renderLobby(true);
+};
 
 // Pull n times. One pull shows the card; several show one tile per hero gained, rarest first.
 function pullMany(n) {

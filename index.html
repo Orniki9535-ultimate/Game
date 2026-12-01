@@ -57,8 +57,11 @@
     <div class="head"><button class="back small">‹ Back</button><h2>Traits</h2></div>
     <div id="traitBox">
       <div id="traitShow"></div>
-      <button id="rollBtn" class="primary">Roll trait <span class="cost">📜 1</span></button>
-      <small>📜 Trait Scrolls: <b id="scrolls">0</b> · bosses in Infinity drop them</small>
+      <div class="traitActions">
+        <button id="rollBtn" class="primary">Roll trait <span class="cost">📜 1</span></button>
+        <button id="rollGemBtn" class="primary">Roll trait <span class="cost"><svg class="ic"><use href="#gem"/></svg><span id="traitGemCost"></span></span></button>
+      </div>
+      <small>📜 Trait Scrolls: <b id="scrolls">0</b> · first 3-star clears and Infinity bosses</small>
     </div>
     <div class="sortRow"><span></span><label class="sort">Sort <select id="traitSort">
       <option value="rarity">Rarity</option><option value="stars">Stars</option><option value="cost">Cost</option><option value="name">Name</option><option value="">Default</option>

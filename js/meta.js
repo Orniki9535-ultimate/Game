@@ -29,13 +29,18 @@ const runReward = (cleared, bosses) => cleared * GEMS_PER_WAVE + bosses * GEMS_P
 const unlocked = m => !m.needs || save.stars[m.needs] > 0;
 const hasStageMultipliers = m => Boolean(m.waves && (!m.difficultyAfterClear || save.stars[m.id] > 0));
 function grantReward(n, scrolls = 0) { save.gems += n; save.scrolls += scrolls; persist(); }
-// Traits: a scroll rerolls an owned hero's trait and tier (the old one can come back).
+// Trait rerolls spend either one Scroll or gems. Single-tier traits are Scroll-only.
 const pickW = list => { let x = Math.random() * list.reduce((a, t) => a + t.w, 0); return Math.max(0, list.findIndex(t => (x -= t.w) < 0)); };
 const trait = k => { const t = save.traits[k], T = t && TRAITS[t[0]]; return !T ? {} : T.all || { [T.stat]: T.v[t[1]] }; };  // e.g. { dmg: 1.1 }; {} = none
-function rollTrait(k) {
-  if (!owned(k) || save.scrolls < 1) return false;
-  const t = pickW(TRAITS); save.traits[k] = [t, TRAITS[t].all ? 0 : pickW(TRAIT_TIERS)];
-  save.scrolls--; persist(); return true;
+function rollTrait(k, currency = 'scrolls') {
+  if (!Number.isInteger(k) || !TOWERS[k] || !owned(k)) return false;
+  if (currency !== 'gems' && currency !== 'scrolls') return false;
+  const gems = currency === 'gems', cost = gems ? GEM_TRAIT_COST : 1;
+  if (save[currency] < cost) return false;
+  const pool = gems ? GEM_TRAITS : TRAITS, T = pool[pickW(pool)];
+  save.traits[k] = [TRAITS.indexOf(T), T.all ? 0 : pickW(gems ? GEM_TRAIT_TIERS : TRAIT_TIERS)];
+  save[currency] -= cost;
+  persist(); return true;
 }
 
 const teamTowers = () => save.team.map(id => TOWERS.findIndex(T => T.id === id));   // indexes into TOWERS

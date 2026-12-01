@@ -47,7 +47,8 @@
 .pullGrid img { width: 40px; height: 40px; }
 .pullGrid small { font-weight: 700; color: #1f3b2b; }
 .pullGrid .ptag { font-style: normal; font-size: .65rem; font-weight: 800; color: #db2777; }
-.pullBtn, #rollBtn { padding: 10px 14px; gap: 5px; }
+.traitActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pullBtn, .traitActions button { padding: 10px 14px; gap: 5px; }
 #traitShow { min-height: 96px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 3px solid var(--rc, #cbd5e1); border-radius: 14px; padding: 8px 6px; background: linear-gradient(180deg, #fff 45%, color-mix(in srgb, var(--rc, #cbd5e1) 22%, #fff)); }
 #traitShow img { width: 72px; height: 72px; animation: hop 1.4s ease-in-out infinite; }
 #traitShow b { font-size: 1.15rem; }

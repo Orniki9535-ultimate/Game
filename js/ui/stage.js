@@ -103,7 +103,8 @@ function showInfo(m, view) {
     const gem = '<svg><use href="#gem"/></svg>';
     $('enemyList').innerHTML = `<div class="rtiles">${tile(gem, '+' + GEMS_PER_WAVE * difficulty, 'per wave')}${tile(RIC.crown, '+' + GEMS_PER_BOSS * difficulty, 'per boss')}` +
       (m.waves ? tile(RIC.trophy, '+' + m.clear * (got ? 1 : 2) * difficulty, 'clear bonus', got ? '' : '<i class="first">FIRST CLEAR ×2</i>') : '') +
-      (m.scrollsPerBoss ? tile(RIC.scroll, '+' + m.scrollsPerBoss * difficulty, 'scroll per boss') : '') + '</div>' +
+      (m.waves && got < 3 ? tile(RIC.scroll, '+1', 'first 3-star clear') : '') +
+      (!m.waves && m.scrollsPerBoss ? tile(RIC.scroll, '+' + m.scrollsPerBoss, 'scroll per boss') : '') + '</div>' +
       (m.waves ? `<div class="starRules">${[[1, 'Clear the stage'], [2, 'Half or more lives left'], [3, 'No lives lost']].map(([n, t]) =>
         `<div class="${got >= n ? 'got' : ''}"><span class="srow">${starRow(n)}</span>${t}</div>`).join('')}</div>`
         : `<p>Endless: earn gems for every wave and boss. Best wave so far: <b>${best}</b>.</p>`);
