@@ -55,6 +55,14 @@
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="toast" role="status" hidden></div>
+  <div id="confirmEnd" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="ceTitle">
+      <h2 id="ceTitle">End this run?</h2>
+      <p>ต้องการจบรอบนี้ใช่ไหม?</p>
+      <small>You'll still get gems for the waves you reached.</small>
+      <div class="row"><button id="ceYes" class="primary">End run</button><button id="ceNo">Keep playing</button></div>
+    </div>
+  </div>
   <div id="result" hidden>
     <div class="card">
       <h2>Game over</h2>
