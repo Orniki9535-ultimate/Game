@@ -8,7 +8,8 @@ function fit() {                                              // crisp canvas on
 fit(); addEventListener('resize', fit);
 
 function hud() {
-  $('wave').textContent = wave; $('gold').textContent = gold; $('lives').textContent = lives;
+  if (over) { if (!$('confirmEnd').hidden) askEnd(false); if (paused) { paused = false; $('toast').hidden = true; } }  // run ended while paused: drop the sticky popup
+  $('wave').textContent = map.waves ? wave + '/' + map.waves : wave; $('bestPill').hidden = !!map.waves; $('gold').textContent = gold; $('lives').textContent = lives;
   $('best').textContent = best; $('quit').disabled = over;
   const tw = sel >= 0 ? grid[sel] : null;
   $('upCost').textContent = !tw ? '-' : tw.lv >= MAX_LV ? 'Max' : spent(tw);
@@ -27,11 +28,21 @@ cv.addEventListener('pointerdown', ev => {
   const x = px / CELL | 0, y = py / CELL | 0;
   tap(px >= 0 && py >= 0 && x < COLS && y < ROWS ? y * COLS + x : -1);
 });
-$('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = endRun;
+$('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = () => { askEnd(true); $('ceNo').focus(); };  // guard the run-ending button
+$('ceNo').onclick = () => askEnd(false);
+$('ceYes').onclick = () => { askEnd(false); endRun(); };
+function askEnd(open) { $('confirmEnd').hidden = !open; $('bar').inert = $('btns').inert = open; }  // inert locks the bottom buttons
 
 // Pause: freezes the simulation (game.js's `pause` is the between-waves timer, unrelated).
-let paused = false;
-function setPaused(p) { paused = p && !over; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; }
+let paused = false, toastT;
+function toast(msg, stay) {                                         // short popup over the board
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  t.style.animation = 'none'; t.offsetWidth; t.style.animation = '';  // replay pop on rapid toggles
+  clearTimeout(toastT); if (!stay) toastT = setTimeout(() => t.hidden = true, 1500);
+}
+function setPaused(p) {
+  p = p && !over; if (p !== paused) { sfx(p ? 'pause' : 'resume'); toast(p ? '⏸ หยุดเกมชั่วคราว' : '▶ เล่นต่อแล้ว', p); }
+  paused = p; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; }
 $('pauseBtn').onclick = () => setPaused(!paused);
 
 // Game speed: Off (x1) -> x1.5 -> x2, remembered in this browser.
@@ -59,6 +70,10 @@ document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style=
   <symbol id="wingL" viewBox="0 0 24 16"><path d="${WING_D}" fill="url(#gWing)" stroke="#d97706"/></symbol>
   <symbol id="wingR" viewBox="0 0 24 16"><path d="${WING_D}" transform="matrix(-1 0 0 1 24 0)" fill="url(#gWing)" stroke="#d97706"/></symbol>
 </svg>`);
+// Role badges derived from tower traits: single/AoE attack, slow (CC), gold farm.
+const TAGS = { single: 'Single target', aoe: 'Area damage (AoE)', cc: 'Slows enemies (CC)', gold: 'Makes gold' };
+const tagsOf = T => T.farm ? ['gold'] : T.buff ? [] : T.walls ? ['cc'] : [T.splash ? 'aoe' : 'single', ...(T.slow ? ['cc'] : [])];
+const tagsHTML = T => `<span class="tags">${tagsOf(T).map(t => `<svg aria-label="${TAGS[t]}"><title>${TAGS[t]}</title><use href="#t-${t}"/></svg>`).join('')}</span>`;
 // Same rule as drawStars(): 1-5 plain stars; 6-10 show (n-5) glowing stars with wings either side.
 function starsHTML(n) {
   if (!n) return '<span class="stars"></span>';
@@ -67,35 +82,152 @@ function starsHTML(n) {
            : `<span class="stars" aria-label="${n} stars">${star}</span>`;
 }
 function show(screen) {                                       // 'lobby' | 'game'
-  $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true;
+  $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true; askEnd(false);
   if (screen === 'lobby') { tab('home'); renderLobby(); } else { start(); buildBar(); setPaused(false); }
 }
 function buildBar() {                                         // the 5 team towers; pick one, then tap grass to build it
   $('bar').replaceChildren(...teamTowers().map(k => {
     const b = document.createElement('button'), T = TOWERS[k];
-    b.dataset.k = k; b.title = T.name + ': ' + T.desc + skillTxt(T);
-    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt="${T.name}">${coin(T.cost)}`;
-    b.onclick = () => { pick = k; sel = -1; };
+    b.dataset.k = k;
+    b.innerHTML = `${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt="${T.name}">${coin(T.cost)}`;
+    b.onclick = () => { if (!longPressed) { pick = k; sel = -1; } };   // a long-press only shows the tooltip
     return b;
   }));
 }
+// Tooltip: a bar unit (mouse hover / touch long-press) or the clicked tower on the board.
+function tipHTML(k, lv) {
+  const T = TOWERS[k], R = RARITY[T.rarity], s = [];
+  if (T.farm) s.push(`Makes <b>+${T.farm * (lv + 1)}</b> gold every ${T.cd}s`);
+  else if (!T.buff && !T.walls) s.push(`Damage <b>${dmgOf({ t: k, lv })}</b> · every ${T.cd}s · range ${T.range}`);
+  if (T.splash) s.push(`Splash: hits all within ${T.splash}`);
+  if (T.slow) s.push(`Slow: ${Math.round((1 - T.slow) * 100)}% for ${SLOW_TIME}s`);
+  if (T.target === 'strong') s.push('Targets the enemy with most HP');
+  if (T.buff) s.push('Support: ' + Object.entries(T.buff).map(([b, v]) => `+${Math.round(v * (1 + lv * 0.25) * 100)}% ${{ dmg: 'damage', spd: 'attack speed', rng: 'range' }[b]}`).join(', ') + ` to allies within ${T.range}`);
+  if (T.walls) s.push(`Summoner: up to ${T.walls} road walls, a new one every ${T.cd}s`);
+  if (T.wisps) s.push(`Summoner: ${T.wisps} wisps strike for the damage above`);
+  if (T.skill) s.push(`✦ <b>${T.skill.name}</b>: ${T.skill.desc} (every ${T.skill.cd}s)`);
+  return `<b style="color:${R.color}">${T.name}</b> <small>${R.name} · Lv ${lv + 1}</small><br><i>${T.desc}</i><br>${s.join('<br>')}`;
+}
+const tip = document.body.appendChild(document.createElement('div')); tip.id = 'tip'; tip.hidden = true;
+let barK = -1, tipHtml = '';                                  // bar unit under mouse/long-press
+const focusCell = () => sel;                                  // board tooltip + range spotlight only for the clicked tower (render.js)
+addEventListener('pointermove', ev => {
+  if (ev.pointerType !== 'mouse') return;                     // touch: long-press the bar
+  const b = ev.target.closest('#bar button'); barK = b ? +b.dataset.k : -1;
+});
+function updateTip() {                                        // every frame: place the tip above its unit, or below if no room
+  let html = '', r, top, bottom;
+  const f = focusCell();
+  if (barK >= 0 && !$('game').hidden) {
+    r = [...$('bar').children].find(b => +b.dataset.k === barK).getBoundingClientRect();
+    html = tipHTML(barK, 0); top = r.top - 8; bottom = r.bottom + 8;
+  } else if (f >= 0 && grid[f] && !$('game').hidden && !paused && !over) {
+    const c = cv.getBoundingClientRect(), s = c.width / W, [cx, cy] = center(f);
+    r = { left: c.left + (cx - 20) * s, width: 40 * s };
+    html = tipHTML(grid[f].t, grid[f].lv); top = c.top + (cy - 26) * s; bottom = c.top + (cy + 22) * s;
+  }
+  tip.hidden = !html; if (!html) return;
+  if (html !== tipHtml) tip.innerHTML = tipHtml = html;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8)) + 'px';
+  tip.style.top = (top - h >= 8 ? top - h : bottom) + 'px';
+}
+// Touch: long-press a bar button to show its tooltip; lifting the finger hides it.
+let pressT, longPressed = false;
+$('bar').addEventListener('pointerdown', ev => {
+  longPressed = false;
+  const b = ev.target.closest('button');
+  if (!b || ev.pointerType === 'mouse') return;
+  pressT = setTimeout(() => { longPressed = true; barK = +b.dataset.k; }, 450);
+});
+for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('bar').addEventListener(e, ev => { if (ev.pointerType !== 'mouse') { clearTimeout(pressT); barK = -1; } });
+$('bar').addEventListener('contextmenu', ev => ev.preventDefault());   // no browser menu on long-press
 function renderTeam() {
-  $('teamN').textContent = save.team.length; $('play').disabled = save.team.length !== TEAM_SIZE;
+  $('teamN').textContent = save.team.length; updatePlay();
   $('parade').replaceChildren(...teamTowers().map(k => Object.assign(new Image(), { src: TOWER_IMG[k], alt: TOWERS[k].name })));
   $('roster').replaceChildren(...TOWERS.map((T, k) => {
     const b = document.createElement('button'), lock = !owned(k);
     b.className = 'tcard' + (save.team.includes(T.id) ? ' on' : '') + (lock ? ' locked' : '');
     b.setAttribute('aria-pressed', save.team.includes(T.id));
-    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(k))}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc + skillTxt(T)}</small>${coin(T.cost)}`;
+    b.innerHTML = `${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(k))}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc}</small>${coin(T.cost)}`;
     b.onclick = () => { if (toggleTeam(T.id)) { sfx('summon'); renderTeam(); } };
     return b;
   }));
 }
-const tab = t => ['home', 'teamPanel', 'upPanel', 'gachaPanel'].forEach(id => $(id).hidden = id !== t);
+const tab = t => { ['home', 'enemyPanel', 'teamPanel', 'upPanel', 'gachaPanel'].forEach(id => $(id).hidden = id !== t); if (t === 'home') goStage(cur); };
 $('toTeam').onclick = () => tab('teamPanel'); $('toUp').onclick = () => tab('upPanel'); $('toGacha').onclick = () => tab('gachaPanel');
 document.querySelectorAll('.back').forEach(b => b.onclick = () => tab('home'));
+const starRow = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}">★</i>`).join('');
+// Stage carousel on the home screen: swipe (native scroll-snap) or use the arrows; Play starts the one in view.
+let cur = 0;
+try { cur = Math.max(0, MAPS.findIndex(m => m.id === localStorage.getItem('critMap'))) } catch (e) {}
+function renderStages() {
+  $('stages').replaceChildren(...MAPS.map(m => {
+    const el = document.createElement('div'), lock = !unlocked(m);
+    el.className = 'stage' + (lock ? ' locked' : '');
+    el.innerHTML = `<div class="shot"><img src="${m.thumb ||= m.bg.toDataURL()}" alt="">${lock ? '<span class="lock">🔒</span>' : ''}<button class="info" aria-label="Enemies in ${m.name}">?</button></div>
+      <b>${m.name} <span class="tag" style="background:${m.color}">${m.label}</span></b>
+      <small>${lock ? 'Clear ' + MAPS.find(n => n.id === m.needs).name + ' to unlock'
+        : m.waves ? `${m.waves} waves · ${m.lives} lives · clear +${m.clear * (save.stars[m.id] ? 1 : 2)} gems` : `Never ends · best wave ${best}`}</small>
+      <span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span>`;
+    el.querySelector('.info').onclick = () => showEnemies(m);
+    return el;
+  }));
+  $('dots').innerHTML = MAPS.map(() => '<i></i>').join('');
+  goStage(cur);
+}
+// "?" on a stage card: that map's four enemies with stats and abilities (text built from the same data the game uses).
+const ROLES = { slime: 'Normal', runner: 'Fast', tank: 'Tank', boss: 'Boss' };
+function abilities(E, m) {
+  const pc = v => Math.round(v * 100) + '%', nm = k => m.enemies[k].name, s = [];
+  if (E.split) s.push(`Splits into ${E.split.n} small ${nm(E.split.kind)}s when defeated`);
+  if (E.summon) s.push(`Summons ${E.summon.n} small ${nm(E.summon.kind)}s every ${E.summon.every}s`);
+  if (E.dash) s.push(`Dashes at ×${E.dash.k} speed every ${E.dash.every}s`);
+  if (E.regen) s.push(`Regenerates ${pc(E.regen)} HP per second`);
+  if (E.dodge) s.push(`Dodges ${pc(E.dodge)} of shots`);
+  if (E.armor) s.push(`Armor: takes ${pc(E.armor)} less damage`);
+  if (E.enrage) s.push(`Below ${pc(E.enrage.below)} HP it enrages: ×${E.enrage.speed} speed`);
+  if (E.freeze) s.push(`Freezes nearby critters for ${E.freeze.t}s when defeated`);
+  if (E.freezeAura) s.push(`Freezes nearby critters for ${E.freezeAura.t}s every ${E.freezeAura.every}s`);
+  if (E.noSlow) s.push(`Can't be slowed`);
+  return s.length ? s.map(t => `<li>${t}</li>`).join('') : '<li class="none">No special ability</li>';
+}
+function showEnemies(m) {
+  $('enemyTitle').textContent = m.name + ' enemies';
+  const R = m.rotate, src = MAPS.filter(n => !n.rotate);
+  $('enemyNote').hidden = !R;
+  if (R) $('enemyNote').textContent = src.map((n, i) => `Waves ${i * R.every + 1}–${(i + 1) * R.every}: ${n.name}`).join(' · ') +
+    ` · then it loops: each loop enemies get ×${R.hp} HP and +${R.speed * 100}% speed.`;
+  $('enemyList').replaceChildren(...Object.entries(m.enemies).map(([k, E]) => {
+    const el = document.createElement('div'); el.className = 'foe';
+    el.innerHTML = `<img src="${m.spr[k][0].toDataURL()}" alt=""><div><b>${E.name} <span class="tag" style="background:${roleOf(k) === 'boss' ? '#dc2626' : m.color}">${ROLES[roleOf(k)]}</span></b>
+      <small>${k.includes('.') ? 'From ' + mapById(k.split('.')[0]).name + ' · ' : ''}HP ×${E.hp} · Speed ×${E.speed} · Leak −${E.leak}❤ · +${E.gold} gold</small><ul>${abilities(E, m)}</ul></div>`;
+    return el;
+  }));
+  $('enemyPlay').disabled = save.team.length !== TEAM_SIZE || !unlocked(m);
+  $('enemyPlay').onclick = () => { setMap(m); show('game'); };
+  tab('enemyPanel');
+}
+function goStage(i, smooth) {
+  cur = Math.max(0, Math.min(MAPS.length - 1, i)); const s = $('stages');
+  s.scrollTo({ left: cur * s.clientWidth, behavior: smooth ? 'smooth' : 'instant' });
+  showStage();
+}
+function showStage() {
+  [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === cur));
+  $('prevMap').disabled = cur === 0; $('nextMap').disabled = cur === MAPS.length - 1;
+  try { localStorage.setItem('critMap', MAPS[cur].id) } catch (e) {}
+  updatePlay();
+}
+const updatePlay = () => $('play').disabled = save.team.length !== TEAM_SIZE || !unlocked(MAPS[cur]);
+$('stages').addEventListener('scroll', () => {
+  const s = $('stages'), i = Math.round(s.scrollLeft / s.clientWidth);
+  if (s.clientWidth && i !== cur) { cur = i; showStage(); }
+});
+$('prevMap').onclick = () => goStage(cur - 1, true);
+$('nextMap').onclick = () => goStage(cur + 1, true);
 function renderLobby() {
-  renderTeam();
+  renderTeam(); renderStages();
   $('gems').textContent = save.gems; $('lobbyBest').textContent = best;
   $('shop').replaceChildren(...UPGRADES.map(u => {
     const n = save.up[u.id], maxed = n >= u.max, el = document.createElement('div');
@@ -123,7 +255,7 @@ function renderLobby() {
   $('cards').replaceChildren(...CARDS.map((_, lv) => {
     const n = save.cards[lv], R = RARITY[cardRarity(lv)], el = document.createElement('div');
     el.className = 'cardSlot' + (n ? '' : ' locked') + ' r-' + R.name.toLowerCase(); el.style.borderColor = R.color;
-    el.innerHTML = `<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
+    el.innerHTML = `${tagsHTML(CARDS[lv])}<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
       ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · ${nextStarAt(lv) ? `${n}/${nextStarAt(lv)}` : 'MAX'}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>`;
     return el;
   }));
@@ -136,14 +268,14 @@ function pullMany(n) {
   const tag = r => r.isNew ? 'NEW!' : r.starUp ? 'Star up!' : '';
   if (n === 1) {
     const { lv, got } = res[0];
-    el.innerHTML = `<img src="${TOWER_IMG[lv]}" alt=""><b style="color:${R.color}">${R.name}!</b>
+    el.innerHTML = `${tagsHTML(CARDS[lv])}<img src="${TOWER_IMG[lv]}" alt=""><b style="color:${R.color}">${R.name}!</b>
       ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · +${got} card${got > 1 ? 's' : ''} · ${tag(res[0]) || (nextStarAt(lv) ? `${save.cards[lv]}/${nextStarAt(lv)}` : 'Max stars')}</small>`;
   } else {
     const by = new Map();                                     // hero -> merged result of all its pulls
     for (const r of res) { const a = by.get(r.lv) || { lv: r.lv, got: 0, isNew: false, starUp: 0 }; a.got += r.got; a.isNew ||= r.isNew; a.starUp += r.starUp; by.set(r.lv, a); }
     const list = [...by.values()].sort((a, b) => cardRarity(b.lv) - cardRarity(a.lv) || b.got - a.got);
     el.innerHTML = `<b style="color:${R.color}">${n} pulls · best: ${R.name}!</b><div class="pullGrid">${list.map(r =>
-      `<div style="border-color:${RARITY[cardRarity(r.lv)].color}"><img src="${TOWER_IMG[r.lv]}" alt="${CARDS[r.lv].name}"><small>+${r.got}</small>${tag(r) ? `<i>${tag(r)}</i>` : ''}</div>`).join('')}</div>`;
+      `<div style="border-color:${RARITY[cardRarity(r.lv)].color}">${tagsHTML(CARDS[r.lv])}<img src="${TOWER_IMG[r.lv]}" alt="${CARDS[r.lv].name}"><small>+${r.got}</small>${tag(r) ? `<i>${tag(r)}</i>` : ''}</div>`).join('')}</div>`;
   }
   el.classList.toggle('multi', n > 1);
   el.style.borderColor = R.color; el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal');
@@ -175,13 +307,17 @@ function pullFx(r, lv, more, sound) {
   function close() { el.hidden = true; clearTimeout(t1); clearTimeout(t2); if (!flipped) sound(); el.onclick = null; }
   el.onclick = e => { if (e.target.id === 'skipFx' || flipped) close(); };
 }
+
 for (const b of document.querySelectorAll('.pullBtn')) b.onclick = () => pullMany(+b.dataset.n);
-function onRunEnd(gems) {                                     // called by endRun() in game.js
-  $('rWave').textContent = wave; $('rGems').textContent = gems; $('rTotal').textContent = save.gems;
-  $('rDetail').textContent = `${wave - 1} waves × ${GEMS_PER_WAVE} + ${bossKills} bosses × ${GEMS_PER_BOSS}`;
+function onRunEnd(r) {                                        // called by endRun() in game.js
+  $('rTitle').textContent = r.won ? 'Stage clear!' : 'Game over';
+  $('rStars').innerHTML = r.won ? starRow(r.stars) : '';
+  $('rMsg').innerHTML = r.won ? `${map.name} cleared with <b>${lives}</b> lives left` : `You reached wave <b>${wave}</b>`;
+  $('rGems').textContent = r.gems; $('rTotal').textContent = save.gems;
+  $('rDetail').textContent = `${r.cleared} waves × ${GEMS_PER_WAVE} + ${bossKills} bosses × ${GEMS_PER_BOSS}` + (r.bonus ? ` + clear bonus ${r.bonus}` : '');
   $('result').hidden = false;
 }
-$('play').onclick = () => show('game');
+$('play').onclick = () => { setMap(MAPS[cur]); show('game'); };
 $('again').onclick = () => show('game');
 $('toLobby').onclick = () => show('lobby');
 addEventListener('pointerdown', unlockAudio);
@@ -189,10 +325,11 @@ const sndBtn = $('snd');
 sndBtn.classList.toggle('muted', muted);
 sndBtn.onclick = () => { setMuted(!muted); sndBtn.classList.toggle('muted', muted); };
 
-start(); show('lobby');
+setMap(MAPS[0]); start(); show('lobby');
 let last = performance.now();
 (function loop(t) {
   const dt = Math.min((t - last) / 1000, 0.1); last = t;
-  if (!$('game').hidden) { if (!paused) update(dt * speed); draw(paused ? 0 : dt); hud(); }
+  if (!$('game').hidden) { const frozen = paused || !$('confirmEnd').hidden; if (!frozen) update(dt * speed); draw(frozen ? 0 : dt); hud(); }
+  updateTip();
   requestAnimationFrame(loop);
 })(last);

@@ -1,9 +1,7 @@
 // Game state and rules. Knows nothing about drawing beyond triggering fx.
-let grid, cd, pop, kick, sel, pick, enemies, shots, walls, gold, lives, wave, spawnQ, spawnT, pause, over, bossKills, best = 1;
+let map, PATH, SEG, LEN, ROAD, startLives, walls, grid, cd, frost, born, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, pause, over, bossKills, best = 1;
 try { best = +localStorage.getItem('critBest') || 1 } catch (e) {}
 
-const SEG = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1]));
-const LEN = SEG.reduce((a, b) => a + b);
 const pos = d => {                                            // distance along path -> [x, y]
   for (let i = 0; i < SEG.length; i++) {
     if (d <= SEG[i]) { const t = d / SEG[i]; return [PATH[i][0] + (PATH[i+1][0] - PATH[i][0]) * t, PATH[i][1] + (PATH[i+1][1] - PATH[i][1]) * t]; }
@@ -16,24 +14,33 @@ const segDist = (x, y, [ax, ay], [bx, by]) => {
   const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
   return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay));
 };
-const ROAD = Array.from({ length: N }, (_, i) => PATH.slice(1).some((b, k) => segDist(...center(i), PATH[k], b) < 28)); // unbuildable cells
+const roadOf = P => Array.from({ length: N }, (_, i) => P.slice(1).some((b, k) => segDist(...center(i), P[k], b) < 28)); // unbuildable cells
+function setMap(m) {                                          // pick the stage; start() then plays it
+  map = m; PATH = m.path; ROAD = roadOf(PATH); ENEMIES = m.enemies; ENEMY_SPR = m.spr;
+  SEG = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1])); LEN = SEG.reduce((a, b) => a + b);
+}
 const spent = tw => TOWERS[tw.t].cost * 2 ** tw.lv;        // gold sunk into a tower = price of its next upgrade
 const refund = tw => Math.floor(spent(tw) * 0.7);
 const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)) * (1 + (tw.bf ? tw.bf.dmg : 0)));
 const rangeOf = tw => TOWERS[tw.t].range * (TOWERS[tw.t].buff || !tw.bf ? 1 : 1 + tw.bf.rng);   // a support's aura radius is never buffed
 const cdOf = tw => TOWERS[tw.t].cd / (1 + (tw.bf ? tw.bf.spd : 0)) / (tw.haste > 0 ? 2 : 1);
-const baseHp = () => 18 * 1.22 ** (wave - 1);
+const baseHp = () => 18 * 1.22 ** (wave - 1) * waveK(wave).hp;   // a plain enemy's hp this wave
 const near = (i, x, y, r) => { const [a, b] = center(i); return Math.hypot(a - x, b - y) <= r; };
 
 function start() {
-  grid = Array(N).fill(null); cd = Array(N).fill(0); pop = Array(N).fill(0); kick = Array(N).fill(0);
-  sel = -1; pick = teamTowers()[0]; enemies = []; shots = []; walls = []; gold = 30 + save.up.gold * 10; lives = 10 + save.up.lives; wave = 1; over = false; bossKills = 0;
+  grid = Array(N).fill(null); cd = Array(N).fill(0); frost = Array(N).fill(0); born = []; pop = Array(N).fill(0); kick = Array(N).fill(0);
+  sel = -1; pick = teamTowers()[0]; enemies = []; shots = []; walls = []; gold = Math.round((30 + save.up.gold * 10) * map.goldK); startLives = lives = map.lives + save.up.lives; wave = 1; over = false; bossKills = 0;
   resetFx(); newWave();
 }
 function newWave() {
-  spawnQ = waveList(wave); spawnT = 0; pause = 0;
-  const boss = spawnQ.includes('boss');
-  fx.banner = boss ? { text: 'Boss Wave ' + wave + '!', t: 0, color: '#fca5a5' } : { text: 'Wave ' + wave, t: 0 };
+  const last = wave === map.waves, q = waveList(wave);
+  if (last && map.finalBosses) q.push(...Array(map.finalBosses - 1).fill('boss'));
+  spawnQ = q.map(pickKind); spawnT = 0; pause = 0;
+  const boss = spawnQ.find(k => roleOf(k) === 'boss');
+  fx.banner = last ? { text: 'Final Wave!', t: 0, color: '#fca5a5' } : boss ? { text: ENEMIES[boss].name + '!', t: 0, color: '#fca5a5' } : { text: 'Wave ' + wave, t: 0 };
+  if (map.rotate && (wave - 1) % map.rotate.every === 0) {   // Infinity: a new stage's enemies take over
+    const { src, loop } = stageOf(wave); fx.banner = { text: src.name + (loop ? ' +' + loop : ''), t: 0, color: src.color === '#7c3aed' ? '#c4b5fd' : '#fde047' };
+  }
   sfx(boss ? 'boss' : 'wave');
 }
 
@@ -63,22 +70,57 @@ function sell() {
   floatText(x, y - 20, '+' + n, '#fde047', 15); burst(x, y, '#fef3c7', 8, 80); sfx('kill');
 }
 
-// Ends the run (death or quitting), pays out gems, and hands off to the results screen.
-function endRun() {
+// Ends the run (death, quitting, or clearing the stage), pays out gems, and hands off to the results screen.
+// Clearing gives 1-3 stars by lives kept, plus the map's clear bonus (doubled the first time).
+function endRun(won = false) {
   if (over) return;
-  over = true; lives = Math.max(0, lives); sel = -1; fx.banner = null; sfx('over');
-  const gems = runReward(wave, bossKills); grantReward(gems); onRunEnd(gems);
+  over = true; lives = Math.max(0, lives); sel = -1; fx.banner = null; sfx(won ? 'boss' : 'over');
+  const cleared = won ? wave : wave - 1, r = { won, cleared, bonus: 0, stars: 0 };
+  if (won) {
+    r.stars = lives >= startLives ? 3 : lives * 2 >= startLives ? 2 : 1;
+    r.bonus = map.clear * (save.stars[map.id] ? 1 : 2);
+    save.stars[map.id] = Math.max(save.stars[map.id] || 0, r.stars);
+  }
+  r.gems = runReward(cleared, bossKills) + r.bonus; grantReward(r.gems); onRunEnd(r);
 }
 
+// Infinity: which stage's enemies wave w uses, and how many times the stages have looped.
+function stageOf(w) {
+  const src = MAPS.filter(m => !m.rotate), k = (w - 1) / map.rotate.every | 0;
+  return { src: src[k % src.length], loop: k / src.length | 0 };
+}
+// Enemy stat multipliers for wave w: the map's own, or on Infinity the current stage's grown by loop.
+function waveK(w) {
+  if (!map.rotate) return { hp: map.hp, speed: map.speed };
+  const { src, loop } = stageOf(w);
+  return { hp: map.hp * src.hp * map.rotate.hp ** loop, speed: map.speed * src.speed * (1 + map.rotate.speed * loop) };
+}
+const pickKind = role => ENEMIES[role] ? role : stageOf(wave).src.id + '.' + role;   // role -> enemy key
+// mini = split-off or summoned: drawn smaller, worth 1 gold, never splits again.
+function spawn(kind, d = 0, hpK = 1, mini = false) {
+  const T = ENEMIES[kind], K = waveK(wave), hp = Math.max(1, Math.round(18 * 1.22 ** (wave - 1) * T.hp * K.hp * hpK));
+  enemies.push({ kind, d: Math.max(0, d), hp, max: hp, v: (38 + wave) * T.speed * K.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU, t: 0, mini, mad: false });
+}
+function freezeAt(x, y, r, t) {                               // towers within r stop for t seconds
+  ring(x, y, '#7dd3fc'); burst(x, y, '#e0f2fe', 14, 120);
+  grid.forEach((tw, i) => { if (tw && Math.hypot(center(i)[0] - x, center(i)[1] - y) < r) { cd[i] = Math.max(cd[i], t); frost[i] = t; } });
+}
+
+// Enemy abilities (set per enemy in js/maps/<id>/enemies.js): dodge, armor, noSlow, regen, dash, enrage,
+// summon, freezeAura, plus on death: split, freeze. Kids from split/summon go to `born` and join next frame.
 function hit(e, s) {
-  const [x, y] = pos(e.d);
-  e.hp -= s.dmg; e.flash = 0.1;
-  if (s.T.slow) { e.slowT = SLOW_TIME; e.slowK = s.T.slow; }
-  burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, s.dmg, '#fff', 12); sfx('hit');
+  const [x, y] = pos(e.d), T = ENEMIES[e.kind];
+  if (T.dodge && Math.random() < T.dodge) { floatText(x, y - 14, 'Miss', '#e5e7eb', 12); return; }
+  const dmg = Math.max(1, Math.round(s.dmg * (1 - (T.armor || 0))));
+  e.hp -= dmg; e.flash = 0.1;
+  if (s.T.slow && !T.noSlow) { e.slowT = SLOW_TIME; e.slowK = s.T.slow; }
+  burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, dmg, T.armor ? '#cbd5e1' : '#fff', 12); sfx('hit');
   if (e.hp > 0) return;
-  const T = ENEMIES[e.kind]; gold += T.gold; sfx('kill');
-  burst(x, y, T.body, T.size / 3, 130 + T.size); floatText(x, y - 30, '+' + T.gold, '#fde047', 15);
-  if (e.kind === 'boss') { bossKills++; fx.shake = 0.4; ring(x, y, '#facc15'); }
+  const g = e.mini ? 1 : T.gold; gold += g; sfx('kill');
+  burst(x, y, T.body, T.size / 3, 130 + T.size); floatText(x, y - 30, '+' + g, '#fde047', 15);
+  if (roleOf(e.kind) === 'boss') { bossKills++; fx.shake = 0.4; ring(x, y, '#facc15'); }
+  if (T.split && !e.mini) for (let k = 0; k < T.split.n; k++) born.push([T.split.kind, e.d - k * 12, T.split.hp, true]);
+  if (T.freeze) freezeAt(x, y, T.freeze.r, T.freeze.t);
 }
 
 // Legendary+ skill. Returns false (keeps charging) while no enemy qualifies.
@@ -148,16 +190,24 @@ function update(dt) {
   if (over) return;
   if (spawnQ.length) {
     if ((spawnT -= dt) <= 0) {
-      const kind = spawnQ.shift(), T = ENEMIES[kind], hp = Math.round(baseHp() * T.hp);
-      enemies.push({ kind, d: 0, hp, max: hp, v: (38 + wave) * T.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU });
-      spawnT = kind === 'runner' ? 0.5 : 0.8;
+      const kind = spawnQ.shift(); spawn(kind);
+      spawnT = roleOf(kind) === 'runner' ? 0.5 : 0.8;
     }
-  } else if (!enemies.length && (pause += dt) > 2) { wave++; newWave(); }
+  } else if (!enemies.length && (pause += dt) > 2) { if (wave === map.waves) return endRun(true); wave++; newWave(); }
 
-  for (const e of enemies) {                                 // the nearest wall ahead stops the enemy, which bites it
-    const step = e.v * (e.slowT > 0 ? e.slowK : 1) * dt;
+  for (const e of enemies) {
+    const T = ENEMIES[e.kind], [x, y] = pos(e.d); e.t += dt;
+    if (T.regen && e.hp < e.max) e.hp = Math.min(e.max, e.hp + e.max * T.regen * dt);
+    if (T.enrage && !e.mad && e.hp < e.max * T.enrage.below) { e.mad = true; e.v *= T.enrage.speed; floatText(x, y - 40, 'Enraged!', '#f87171', 16); fx.shake = 0.2; }
+    if (T.summon && e.t >= T.summon.every) {
+      e.t = 0; ring(x, y, T.body); floatText(x, y - 40, 'Summon!', '#fde68a', 14);
+      for (let k = 0; k < T.summon.n; k++) born.push([T.summon.kind, e.d - 14 - k * 14, T.summon.hp, true]);
+    }
+    if (T.freezeAura && e.t >= T.freezeAura.every) { e.t = 0; freezeAt(x, y, T.freezeAura.r, T.freezeAura.t); }
+    const dash = T.dash && e.t % T.dash.every < T.dash.time ? T.dash.k : 1;
+    const step = e.v * (e.slowT > 0 ? e.slowK : 1) * dash * dt;  // the nearest wall ahead stops the enemy, which bites it
     const w = walls.reduce((b, w) => w.d - 14 >= e.d - 0.5 && w.d - 14 <= e.d + step && (!b || w.d < b.d) ? w : b, null);
-    if (w) { e.d = Math.max(e.d, w.d - 14); w.hp -= ENEMIES[e.kind].bite * baseHp() * dt; } else e.d += step;
+    if (w) { e.d = Math.max(e.d, w.d - 14); w.hp -= BITE[roleOf(e.kind)] * baseHp() * dt; } else e.d += step;
     e.flash -= dt; e.slowT -= dt;
   }
   for (const w of walls) if (w.hp <= 0) { const [x, y] = pos(w.d); burst(x, y, '#a16207', 12, 120); sfx('hit'); }
@@ -172,8 +222,10 @@ function update(dt) {
     if (!tw) return;
     const T = TOWERS[tw.t], [cx, cy] = center(i);
     tw.haste = (tw.haste || 0) - dt;
-    if (T.wisps) updateWisps(tw, i, dt);
-    if (T.skill && (tw.sk = (tw.sk || 0) + dt) >= T.skill.cd && cast(tw, i)) tw.sk = 0;
+    if (frost[i] <= 0) {                                       // frozen towers' wisps and skills wait too
+      if (T.wisps) updateWisps(tw, i, dt);
+      if (T.skill && (tw.sk = (tw.sk || 0) + dt) >= T.skill.cd && cast(tw, i)) tw.sk = 0;
+    }
     if (T.buff || T.wisps || (cd[i] -= dt) > 0) return;
     if (T.walls) { if (walls.filter(w => w.owner === tw).length < T.walls) placeWall(tw, i); cd[i] = T.cd; return; }
     if (T.farm) {
@@ -202,8 +254,9 @@ function update(dt) {
   }
   shots = shots.filter(s => !s.done);
   enemies = enemies.filter(e => e.hp > 0);
-  for (let i = 0; i < N; i++) { pop[i] = Math.max(0, pop[i] - dt * 2.5); kick[i] = Math.max(0, kick[i] - dt * 6); }
+  for (const b of born.splice(0)) spawn(...b);
+  for (let i = 0; i < N; i++) { frost[i] = Math.max(0, frost[i] - dt); pop[i] = Math.max(0, pop[i] - dt * 2.5); kick[i] = Math.max(0, kick[i] - dt * 6); }
 
   if (lives <= 0) endRun();
-  if (wave > best) { best = wave; try { localStorage.setItem('critBest', best) } catch (e) {} }
+  if (!map.waves && wave > best) { best = wave; try { localStorage.setItem('critBest', best) } catch (e) {} }
 }

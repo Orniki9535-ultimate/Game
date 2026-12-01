@@ -77,24 +77,16 @@ function drawHero(x, h) {
   if (h.collar) { shape(x, oval(0, 16.5, 11, 3.2), h.collar); shape(x, circ(0, 20, 2.6), '#facc15'); }
 }
 
-function drawSlime(x, kind, flash) {
-  shape(x, x => {
-    x.moveTo(-16, 12); x.bezierCurveTo(-18, -6, -8, -17, 0, -17);
-    x.bezierCurveTo(8, -17, 18, -6, 16, 12); x.quadraticCurveTo(0, 17, -16, 12);
-  }, ENEMIES[kind].body);
+// Shared slime body; each enemy adds its own look with back(x) (behind the body) and deco(x) (on top, under the eyes).
+const slimeBody = x => {
+  x.moveTo(-16, 12); x.bezierCurveTo(-18, -6, -8, -17, 0, -17);
+  x.bezierCurveTo(8, -17, 18, -6, 16, 12); x.quadraticCurveTo(0, 17, -16, 12);
+};
+function drawSlime(x, E, flash) {
+  if (E.back) E.back(x);
+  shape(x, slimeBody, E.body);
   shape(x, oval(-7, -8, 3, 5, 0.5), 'rgba(255,255,255,.55)', false);
-  if (kind === 'runner') {                                    // headband with fluttering tails
-    shape(x, x => { x.moveTo(-14.5, -6); x.quadraticCurveTo(0, -11, 14.5, -6); x.lineTo(15.5, -2); x.quadraticCurveTo(0, -7, -15.5, -2); x.closePath(); }, '#ef4444');
-    shape(x, poly([-15, -4], [-25, -9], [-23, -3]), '#ef4444');
-    shape(x, poly([-15, -3], [-24, 0], [-20, 3]), '#ef4444');
-  }
-  if (kind === 'tank') {                                      // iron helmet with rivets
-    shape(x, x => { x.moveTo(-15, -4); x.bezierCurveTo(-15, -20, 15, -20, 15, -4); x.closePath(); }, '#94a3b8');
-    shape(x, x => x.rect(-17, -6, 34, 4), '#64748b');
-    for (const rx of [-10, 0, 10]) shape(x, circ(rx, -4, 1.2), '#e2e8f0', false);
-  }
-  if (kind === 'boss')                                        // crown
-    shape(x, poly([-11, -14], [-13, -27], [-6, -20], [0, -28], [6, -20], [13, -27], [11, -14]), '#facc15');
+  if (E.deco) E.deco(x);
   for (const s of [-1, 1]) {
     shape(x, oval(s*6, -1, 4, 4.5), '#fff');
     shape(x, circ(s*5, 0, 2), OUTLINE, false);
@@ -107,5 +99,6 @@ function drawSlime(x, kind, flash) {
 
 const TOWER_SPR = TOWERS.map(h => sprite(56, x => drawHero(x, h)));
 const CARD_SPR = TOWER_SPR;
-// [normal, hit-flash] per enemy kind. 56px box leaves room for the boss crown.
-const ENEMY_SPR = Object.fromEntries(Object.keys(ENEMIES).map(k => [k, [false, true].map(f => sprite(56, x => drawSlime(x, k, f)))]));
+// Per map: [normal, hit-flash] per enemy kind. 56px box leaves room for the boss crown.
+let ENEMY_SPR;
+for (const m of MAPS) m.spr = Object.fromEntries(Object.entries(m.enemies).map(([k, E]) => [k, [false, true].map(f => sprite(56, x => drawSlime(x, E, f)))]));
