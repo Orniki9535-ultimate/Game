@@ -7,6 +7,7 @@ function fit() {                                              // crisp canvas on
 }
 fit(); addEventListener('resize', fit);
 
+let waveSeen = 0, waveTotal = 0, waveBoss = false;            // wave progress bar: enemies at wave start (splits can add more)
 function hud() {
   if (over) { if (!$('confirmEnd').hidden) askEnd(false); if (paused) { paused = false; $('toast').hidden = true; } }  // run ended while paused: drop the sticky popup
   $('wave').textContent = map.waves ? wave + '/' + map.waves : wave; $('bestPill').hidden = !!map.waves; $('gold').textContent = gold; $('lives').textContent = lives;
@@ -14,7 +15,12 @@ function hud() {
   const tw = sel >= 0 ? grid[sel] : null;
   $('upCost').textContent = !tw ? '-' : tw.lv >= MAX_LV ? 'Max' : spent(tw);
   $('sellVal').textContent = !tw ? '-' : refund(tw);
-  $('upg').disabled = paused || !canUpgrade(); $('sell').disabled = paused || over || !tw; $('pauseBtn').disabled = over;
+  $('upg').disabled = !canUpgrade(); $('pauseBtn').disabled = over;
+  if (wave !== waveSeen) { waveSeen = wave; waveTotal = spawnQ.length + enemies.length; waveBoss = spawnQ.some(k => roleOf(k) === 'boss'); }
+  const left = spawnQ.length + enemies.length;
+  $('waveBar').classList.toggle('boss', waveBoss);
+  $('waveBar').firstChild.style.width = (waveTotal ? Math.min(1, 1 - left / waveTotal) * 100 : 0) + '%';
+  $('waveLeft').textContent = (waveBoss ? '👑 ' : '') + (left ? left + ' left' : 'Clear!');
   for (const b of $('bar').children) {
     b.classList.toggle('on', +b.dataset.k === pick);
     b.classList.toggle('poor', gold < TOWERS[b.dataset.k].cost);
@@ -31,25 +37,25 @@ cv.addEventListener('pointerdown', ev => {
 $('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = () => { askEnd(true); $('ceNo').focus(); };  // guard the run-ending button
 $('ceNo').onclick = () => askEnd(false);
 $('ceYes').onclick = () => { askEnd(false); endRun(); };
-function askEnd(open) { $('confirmEnd').hidden = !open; $('bar').inert = $('btns').inert = open; }  // inert locks the bottom buttons
+function askEnd(open) { $('confirmEnd').hidden = !open; $('bar').inert = $('act').inert = $('ctl').inert = open; }  // inert locks the controls
 
 // Pause: freezes the simulation (game.js's `pause` is the between-waves timer, unrelated).
 let paused = false, toastT;
-function toast(msg, stay) {                                         // short popup over the board
-  const t = $('toast'); t.textContent = msg; t.hidden = false;
+function toast(msg, stay, ms = 1500) {                              // short popup over the board
+  const t = $('toast'); t.textContent = msg; t.hidden = false; t.classList.toggle('long', ms > 1500);
   t.style.animation = 'none'; t.offsetWidth; t.style.animation = '';  // replay pop on rapid toggles
-  clearTimeout(toastT); if (!stay) toastT = setTimeout(() => t.hidden = true, 1500);
+  clearTimeout(toastT); if (!stay) toastT = setTimeout(() => t.hidden = true, ms);
 }
 function setPaused(p) {
   p = p && !over; if (p !== paused) { sfx(p ? 'pause' : 'resume'); toast(p ? '⏸ หยุดเกมชั่วคราว' : '▶ เล่นต่อแล้ว', p); }
-  paused = p; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; }
+  paused = p; $('pauseBtn').classList.toggle('paused', paused); $('pauseBtn').ariaLabel = paused ? 'Resume' : 'Pause'; }
 $('pauseBtn').onclick = () => setPaused(!paused);
 
 // Game speed: Off (x1) -> x1.5 -> x2, remembered in this browser.
 const SPEEDS = [1, 1.5, 2];
 let speed = 1;
 try { speed = SPEEDS.includes(+localStorage.getItem('critSpeed')) ? +localStorage.getItem('critSpeed') : 1 } catch (e) {}
-const showSpeed = () => $('speedTxt').textContent = speed === 1 ? 'Off' : '×' + speed;
+const showSpeed = () => $('speedTxt').textContent = '×' + speed;
 $('speed').onclick = () => {
   speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; showSpeed();
   try { localStorage.setItem('critSpeed', speed) } catch (e) {}
@@ -83,12 +89,16 @@ function starsHTML(n) {
 }
 function show(screen) {                                       // 'lobby' | 'game'
   $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true; askEnd(false);
-  if (screen === 'lobby') { tab('home'); renderLobby(); } else { start(); buildBar(); setPaused(false); }
+  if (screen === 'lobby') { tab('home'); renderLobby(); } else {
+    start(); buildBar(); setPaused(false); waveSeen = 0;
+    if (!tipShown) { tipShown = true; toast('Pick a critter below, then tap the grass to build it. Tap a tower to upgrade or sell it.', false, 4500); }
+  }
 }
+let tipShown = false;                                         // how-to toast: first run of the session only
 function buildBar() {                                         // the 5 team towers; pick one, then tap grass to build it
   $('bar').replaceChildren(...teamTowers().map(k => {
-    const b = document.createElement('button'), T = TOWERS[k];
-    b.dataset.k = k;
+    const b = document.createElement('button'), T = TOWERS[k], R = RARITY[T.rarity];
+    b.dataset.k = k; b.className = 'r-' + R.name.toLowerCase(); b.style.setProperty('--rc', R.color);
     b.innerHTML = `${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt="${T.name}">${coin(T.cost)}`;
     b.onclick = () => { if (!longPressed) { pick = k; sel = -1; } };   // a long-press only shows the tooltip
     return b;
@@ -137,11 +147,20 @@ function updateTip() {                                        // every frame: pl
     r = { left: c.left + (cx - 20) * s, width: 40 * s };
     html = tipHTML(grid[f].t, grid[f].lv); top = c.top + (cy - 26) * s; bottom = c.top + (cy + 22) * s;
   }
+  const act = $('act'), board = html && barK < 0;               // Upgrade/Sell panel sits under the selected tower (above it near the bottom)
+  act.hidden = !board;
   tip.hidden = !html; if (!html) return;
   if (html !== tipHtml) tip.innerHTML = tipHtml = html;
-  const w = tip.offsetWidth, h = tip.offsetHeight;
-  tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8)) + 'px';
-  tip.style.top = (top - h >= 8 ? top - h : bottom) + 'px';
+  const w = tip.offsetWidth, h = tip.offsetHeight, mid = r.left + r.width / 2;
+  let tipTop = top - h >= 8 ? top - h : bottom;
+  if (board) {
+    const aw = act.offsetWidth, ah = act.offsetHeight, below = bottom + ah <= cv.getBoundingClientRect().bottom;
+    const aTop = below ? bottom : top - ah;
+    act.style.left = Math.max(8, Math.min(mid - aw / 2, innerWidth - aw - 8)) + 'px'; act.style.top = aTop + 'px';
+    tipTop = below ? (top - h >= 8 ? top - h : aTop + ah + 4) : aTop - h - 4;
+  }
+  tip.style.left = Math.max(8, Math.min(mid - w / 2, innerWidth - w - 8)) + 'px';
+  tip.style.top = tipTop + 'px';
 }
 // Touch: long-press a bar button to show its tooltip; lifting the finger hides it.
 let pressT, longPressed = false;
