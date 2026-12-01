@@ -108,8 +108,20 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 .reward .ic { width: 30px; height: 30px; }
 #result .row, #confirmEnd .row, #refundPop .row { margin-top: 8px; }
 #confirmEnd { background: rgba(15,30,20,.45); border-radius: inherit; }
+#unitPop { border: 0; padding: 0; background: none; width: min(92vw, 340px); }
+#unitPop .card { background: #fff; border-radius: 20px; padding: 18px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: pop .25s ease-out; }
+#unitBody { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+#unitBody > img { width: 84px; height: 84px; animation: hop 1.4s ease-in-out infinite; }
+#unitBody h2 { margin: 0; font-size: 1.4rem; }
+#unitBody .rtag { position: absolute; top: -6px; left: -4px; padding: 2px 8px; border-radius: 8px; color: #fff; font: 800 .65rem system-ui, sans-serif; text-transform: uppercase; }
+.stats { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 4px; }
+.stats div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px; background: #f0fdf4; }
+.stats small { font-size: .65rem; color: #5b7a66; text-transform: uppercase; font-weight: 700; }
+.stats b { font-size: 1rem; }
+.abil { width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px; background: #f8fafc; }
+.abil p { text-align: left; margin: 3px 0 0; }
 #refundPop { border: 0; padding: 0; background: none; }
-#refundPop::backdrop { background: rgba(15,30,20,.45); }
+#refundPop::backdrop, #unitPop::backdrop { background: rgba(15,30,20,.45); }
 #bar[inert], #btns[inert] { opacity: .5; }
 #toast { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: #fff; color: #14532d; font-weight: 800; padding: 8px 16px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0,0,0,.25); pointer-events: none; white-space: nowrap; animation: pop .25s ease-out; }
 @keyframes pop { from { transform: scale(.7); opacity: 0; } }
