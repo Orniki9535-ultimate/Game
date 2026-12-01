@@ -44,14 +44,22 @@ const traitPayments = [['rollBtn', 'scrolls', 1], ['rollGemBtn', 'gems', GEM_TRA
 $('traitGemCost').textContent = GEM_TRAIT_COST.toLocaleString('en-US');
 function renderTraits(rolled) {
   const T = TOWERS[traitK], el = $('traitShow');
+  const current = save.traits[traitK], pending = save.pendingTraits[traitK];
   $('scrolls').textContent = save.scrolls;
   for (const [id, currency, cost] of traitPayments) {
     $(id).disabled = !owned(traitK) || save[currency] < cost;
-    $(id).firstChild.textContent = save.traits[traitK] ? 'Reroll trait ' : 'Roll trait ';
+    $(id).firstChild.textContent = pending ? 'Roll again ' : current ? 'Reroll trait ' : 'Roll trait ';
   }
-  el.innerHTML = `<img src="${TOWER_IMG[traitK]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(traitK))}${traitHTML(traitK)}`;
+  el.innerHTML = `<img src="${TOWER_IMG[traitK]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(traitK))}${pending ? '<small>Current Trait</small>' : ''}${traitHTML(traitK)}`;
   el.style.setProperty('--rc', RARITY[T.rarity].color);
-  if (rolled) { el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal'); }
+  $('pendingTrait').hidden = !pending;
+  $('pendingTraitResult').innerHTML = pending ? `<b>New Trait</b>${traitHTML(traitK, pending)}` : '';
+  $('keepTrait').textContent = current ? 'Keep current' : 'Discard roll';
+  $('applyTrait').textContent = current ? 'Replace Trait' : 'Use new Trait';
+  if (rolled) {
+    const result = $('pendingTrait');
+    result.classList.remove('reveal'); void result.offsetWidth; result.classList.add('reveal');
+  }
   $('traitHeroes').replaceChildren(...sortUnits(TOWERS.map((_, k) => k).filter(owned), $('traitSort').value).map(k => {
     const H = TOWERS[k], R = RARITY[H.rarity], b = document.createElement('button');
     b.className = 'tcard r-' + R.name.toLowerCase() + (k === traitK ? ' on' : '');
@@ -69,9 +77,14 @@ function renderTraits(rolled) {
 }
 for (const [id, currency] of traitPayments) $(id).onclick = () => {
   if (!rollTrait(traitK, currency)) return;
-  const [t, tier] = save.traits[traitK];
+  const [t, tier] = save.pendingTraits[traitK];
   sfx(TRAITS[t].all || tier ? 'boss' : 'merge');
   renderLobby(true);
+};
+$('keepTrait').onclick = () => { if (resolveTraitRoll(traitK, false)) renderTraits(); };
+$('applyTrait').onclick = () => {
+  if (!resolveTraitRoll(traitK, true)) return;
+  sfx('merge'); renderLobby();
 };
 
 // Pull n times. One pull shows the card; several show one tile per hero gained, rarest first.

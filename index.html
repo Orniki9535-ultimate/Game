@@ -57,6 +57,13 @@
     <div class="head"><button class="back small">‹ Back</button><h2>Traits</h2></div>
     <div id="traitBox">
       <div id="traitShow"></div>
+      <div id="pendingTrait" hidden>
+        <div id="pendingTraitResult" aria-live="polite"></div>
+        <div class="traitActions">
+          <button id="keepTrait" type="button">Keep current</button>
+          <button id="applyTrait" class="primary" type="button">Use new Trait</button>
+        </div>
+      </div>
       <div class="traitActions">
         <button id="rollBtn" class="primary">Roll trait <span class="cost">📜 1</span></button>
         <button id="rollGemBtn" class="primary">Roll trait <span class="cost"><svg class="ic"><use href="#gem"/></svg><span id="traitGemCost"></span></span></button>

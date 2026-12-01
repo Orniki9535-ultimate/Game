@@ -2,7 +2,13 @@
 const owned = k => k >= 0 && (TOWERS[k].rarity < 2 || save.cards[k] > 0);   // Epic+ towers unlock on first pull
 let save = { gems: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), team: TOWERS.slice(0, TEAM_SIZE).map(t => t.id),
   cards: CARDS.map(() => 0), pity: RARITY.map(() => 0), stars: {},
-  traits: CARDS.map(() => null), scrolls: 0 };   // stars: best 1-3 per cleared map id
+  traits: CARDS.map(() => null), pendingTraits: CARDS.map(() => null), scrolls: 0 };   // stars: best 1-3 per cleared map id
+function loadTraits(entries) {
+  return CARDS.map((_, i) => {
+    const t = entries?.[i];
+    return Array.isArray(t) && TRAITS[t[0]] && TRAIT_TIERS[t[1]] ? [t[0] | 0, t[1] | 0] : null;
+  });
+}
 try {
   const s = JSON.parse(localStorage.getItem('critSave'));
   if (s) {
@@ -11,8 +17,8 @@ try {
     save.cards = save.cards.map((_, i) => Math.max(0, (s.cards || [])[i] | 0));
     const t = Array.isArray(s.team) ? [...new Set(s.team)].filter(id => owned(TOWERS.findIndex(T => T.id === id))) : [];
     if (t.length === TEAM_SIZE) save.team = t;
-    save.traits = save.traits.map((_, i) => { const t = (s.traits || [])[i];          // [trait, tier] or null
-      return Array.isArray(t) && TRAITS[t[0]] && TRAIT_TIERS[t[1]] ? [t[0] | 0, t[1] | 0] : null });
+    save.traits = loadTraits(s.traits);
+    save.pendingTraits = loadTraits(s.pendingTraits);
     save.scrolls = Math.max(0, s.scrolls | 0);
     for (const m of MAPS) if ((s.stars || {})[m.id] > 0) save.stars[m.id] = Math.min(3, s.stars[m.id] | 0);
     if (Array.isArray(s.pity)) save.pity = save.pity.map((_, i) => Math.max(0, s.pity[i] | 0));
@@ -38,8 +44,16 @@ function rollTrait(k, currency = 'scrolls') {
   const gems = currency === 'gems', cost = gems ? GEM_TRAIT_COST : 1;
   if (save[currency] < cost) return false;
   const pool = gems ? GEM_TRAITS : TRAITS, T = pool[pickW(pool)];
-  save.traits[k] = [TRAITS.indexOf(T), T.all ? 0 : pickW(gems ? GEM_TRAIT_TIERS : TRAIT_TIERS)];
+  save.pendingTraits[k] = [TRAITS.indexOf(T), T.all ? 0 : pickW(gems ? GEM_TRAIT_TIERS : TRAIT_TIERS)];
   save[currency] -= cost;
+  persist(); return true;
+}
+
+function resolveTraitRoll(k, apply) {
+  const pending = save.pendingTraits[k];
+  if (!pending || !owned(k)) return false;
+  if (apply) save.traits[k] = pending;
+  save.pendingTraits[k] = null;
   persist(); return true;
 }
 

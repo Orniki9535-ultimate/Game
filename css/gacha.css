@@ -48,6 +48,8 @@
 .pullGrid small { font-weight: 700; color: #1f3b2b; }
 .pullGrid .ptag { font-style: normal; font-size: .65rem; font-weight: 800; color: #db2777; }
 .traitActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#pendingTrait { display: grid; width: 100%; gap: 8px; padding: 8px; border: 2px solid #9cc7a8; border-radius: 12px; text-align: center; background: #f4fbf5; }
+#pendingTraitResult .trait { display: block; margin-top: 3px; }
 .pullBtn, .traitActions button { padding: 10px 14px; gap: 5px; }
 #traitShow { min-height: 96px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 3px solid var(--rc, #cbd5e1); border-radius: 14px; padding: 8px 6px; background: linear-gradient(180deg, #fff 45%, color-mix(in srgb, var(--rc, #cbd5e1) 22%, #fff)); }
 #traitShow img { width: 72px; height: 72px; animation: hop 1.4s ease-in-out infinite; }
@@ -57,7 +59,7 @@
 #traitOdds { width: 100%; background: #fff; border-radius: 14px; padding: 8px 12px; font-size: .85rem; box-shadow: 0 2px 0 #9cc7a8; }
 #traitOdds summary { font-weight: 800; cursor: pointer; }
 #traitOdds ul { margin: 4px 0; padding-left: 18px; }
-#pullShow.reveal, #traitShow.reveal { border-style: solid; animation: pop .3s ease-out; }
+#pullShow.reveal, #pendingTrait.reveal { border-style: solid; animation: pop .3s ease-out; }
 .trait { font-size: .75rem; text-align: center; }
-@media (prefers-reduced-motion: reduce) { #result .rays, #rStars i, .newBest, button.huge::after, #tabs .dot, button.huge, #parade img, #traitShow img, #featured img, .slot img, .slot, #slots { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #result .rays, #rStars i, .newBest, button.huge::after, #tabs .dot, button.huge, #parade img, #traitShow img, #pendingTrait.reveal, #featured img, .slot img, .slot, #slots { animation: none; } }
 
