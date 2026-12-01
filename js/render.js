@@ -71,9 +71,7 @@ function drawPortal() {
 
 function drawBoard() {
   if (sel >= 0) {
-    const [sx, sy] = center(sel), range = TOWERS[grid[sel].t].range;
-    g.fillStyle = 'rgba(255,255,255,.12)'; g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.setLineDash([6, 6]);
-    g.beginPath(); g.arc(sx, sy, range, 0, TAU); g.fill(); g.stroke(); g.setLineDash([]);
+    const [sx, sy] = center(sel);
     g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.roundRect(sx - 19, sy - 19, 38, 38, 9); g.stroke();
   }
   for (let i = 0; i < N; i++) {
@@ -93,6 +91,17 @@ function drawBoard() {
     g.fillStyle = '#1f2937'; g.font = '800 10px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(lv + 1, cx + 13, cy + 13.5);
   }
+}
+
+// Spotlight the focused tower (hovered or selected): dim everything outside its range, outline the range clearly.
+function drawFocus() {
+  const f = focusCell(); if (f < 0 || !grid[f] || over) return;
+  const T = TOWERS[grid[f].t], [x, y] = center(f), r = T.range || 26;   // farms have no range: just light the tower
+  g.fillStyle = 'rgba(10,20,15,.5)'; g.beginPath(); g.rect(-20, -20, W + 40, H + 40); g.arc(x, y, r, 0, TAU); g.fill('evenodd');
+  g.strokeStyle = T.aura; g.lineWidth = 3; g.shadowColor = T.aura; g.shadowBlur = 12;
+  g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); g.shadowBlur = 0;
+  g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.setLineDash([6, 6]); g.lineDashOffset = -now * 20;
+  g.stroke(); g.setLineDash([]);
 }
 
 function drawEnemies() {
@@ -135,7 +144,7 @@ function draw(dt) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
   g.drawImage(map.bg, 0, 0, W, H);
-  drawPortal(); drawBoard(); drawEnemies(); drawShots(); drawAir(); drawFx(g);
+  drawPortal(); drawBoard(); drawEnemies(); drawShots(); drawAir(); drawFx(g); drawFocus();
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (fx.hurt > 0) {
     const v = g.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, 300);

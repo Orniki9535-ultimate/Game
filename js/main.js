@@ -8,6 +8,7 @@ function fit() {                                              // crisp canvas on
 fit(); addEventListener('resize', fit);
 
 function hud() {
+  if (over) { if (!$('confirmEnd').hidden) askEnd(false); if (paused) { paused = false; $('toast').hidden = true; } }  // run ended while paused: drop the sticky popup
   $('wave').textContent = map.waves ? wave + '/' + map.waves : wave; $('bestPill').hidden = !!map.waves; $('gold').textContent = gold; $('lives').textContent = lives;
   $('best').textContent = best; $('quit').disabled = over;
   const tw = sel >= 0 ? grid[sel] : null;
@@ -27,11 +28,21 @@ cv.addEventListener('pointerdown', ev => {
   const x = px / CELL | 0, y = py / CELL | 0;
   tap(px >= 0 && py >= 0 && x < COLS && y < ROWS ? y * COLS + x : -1);
 });
-$('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = () => endRun();
+$('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = () => { askEnd(true); $('ceNo').focus(); };  // guard the run-ending button
+$('ceNo').onclick = () => askEnd(false);
+$('ceYes').onclick = () => { askEnd(false); endRun(); };
+function askEnd(open) { $('confirmEnd').hidden = !open; $('bar').inert = $('btns').inert = open; }  // inert locks the bottom buttons
 
 // Pause: freezes the simulation (game.js's `pause` is the between-waves timer, unrelated).
-let paused = false;
-function setPaused(p) { paused = p && !over; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; }
+let paused = false, toastT;
+function toast(msg, stay) {                                         // short popup over the board
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  t.style.animation = 'none'; t.offsetWidth; t.style.animation = '';  // replay pop on rapid toggles
+  clearTimeout(toastT); if (!stay) toastT = setTimeout(() => t.hidden = true, 1500);
+}
+function setPaused(p) {
+  p = p && !over; if (p !== paused) { sfx(p ? 'pause' : 'resume'); toast(p ? '⏸ หยุดเกมชั่วคราว' : '▶ เล่นต่อแล้ว', p); }
+  paused = p; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; }
 $('pauseBtn').onclick = () => setPaused(!paused);
 
 // Game speed: Off (x1) -> x1.5 -> x2, remembered in this browser.
@@ -59,6 +70,10 @@ document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style=
   <symbol id="wingL" viewBox="0 0 24 16"><path d="${WING_D}" fill="url(#gWing)" stroke="#d97706"/></symbol>
   <symbol id="wingR" viewBox="0 0 24 16"><path d="${WING_D}" transform="matrix(-1 0 0 1 24 0)" fill="url(#gWing)" stroke="#d97706"/></symbol>
 </svg>`);
+// Role badges derived from tower traits: single/AoE attack, slow (CC), gold farm.
+const TAGS = { single: 'Single target', aoe: 'Area damage (AoE)', cc: 'Slows enemies (CC)', gold: 'Makes gold' };
+const tagsOf = T => T.farm ? ['gold'] : [T.splash ? 'aoe' : 'single', ...(T.slow ? ['cc'] : [])];
+const tagsHTML = T => `<span class="tags">${tagsOf(T).map(t => `<svg aria-label="${TAGS[t]}"><title>${TAGS[t]}</title><use href="#t-${t}"/></svg>`).join('')}</span>`;
 // Same rule as drawStars(): 1-5 plain stars; 6-10 show (n-5) glowing stars with wings either side.
 function starsHTML(n) {
   if (!n) return '<span class="stars"></span>';
@@ -67,18 +82,66 @@ function starsHTML(n) {
            : `<span class="stars" aria-label="${n} stars">${star}</span>`;
 }
 function show(screen) {                                       // 'lobby' | 'game'
-  $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true;
+  $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true; askEnd(false);
   if (screen === 'lobby') { tab('home'); renderLobby(); } else { start(); buildBar(); setPaused(false); }
 }
 function buildBar() {                                         // the 5 team towers; pick one, then tap grass to build it
   $('bar').replaceChildren(...teamTowers().map(k => {
     const b = document.createElement('button'), T = TOWERS[k];
-    b.dataset.k = k; b.title = T.name + ': ' + T.desc;
-    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt="${T.name}">${coin(T.cost)}`;
-    b.onclick = () => { pick = k; sel = -1; };
+    b.dataset.k = k;
+    b.innerHTML = `${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt="${T.name}">${coin(T.cost)}`;
+    b.onclick = () => { if (!longPressed) { pick = k; sel = -1; } };   // a long-press only shows the tooltip
     return b;
   }));
 }
+// Tooltip: a bar unit (mouse hover / touch long-press) or a tower on the board (mouse hover / tap-select).
+function tipHTML(k, lv) {
+  const T = TOWERS[k], R = RARITY[T.rarity], s = [];
+  if (T.farm) s.push(`Makes <b>+${T.farm * (lv + 1)}</b> gold every ${T.cd}s`);
+  else s.push(`Damage <b>${dmgOf({ t: k, lv })}</b> · every ${T.cd}s · range ${T.range}`);
+  if (T.splash) s.push(`Splash: hits all within ${T.splash}`);
+  if (T.slow) s.push(`Slow: ${Math.round((1 - T.slow) * 100)}% for ${SLOW_TIME}s`);
+  if (T.target === 'strong') s.push('Targets the enemy with most HP');
+  return `<b style="color:${R.color}">${T.name}</b> <small>${R.name} · Lv ${lv + 1}</small><br><i>${T.desc}</i><br>${s.join('<br>')}`;
+}
+const tip = document.body.appendChild(document.createElement('div')); tip.id = 'tip'; tip.hidden = true;
+let barK = -1, hoverCell = -1, tipHtml = '';                  // bar unit under mouse/long-press; board cell under mouse
+const focusCell = () => hoverCell >= 0 && grid[hoverCell] ? hoverCell : sel;   // tower whose range is spotlit (render.js)
+addEventListener('pointermove', ev => {
+  if (ev.pointerType !== 'mouse') return;                     // touch: long-press the bar, tap a tower
+  const b = ev.target.closest('#bar button'); barK = b ? +b.dataset.k : -1; hoverCell = -1;
+  if (ev.target !== cv) return;
+  const r = cv.getBoundingClientRect(), s = W / r.width, x = (ev.clientX - r.left) * s / CELL | 0, y = (ev.clientY - r.top) * s / CELL | 0;
+  if (x < COLS && y < ROWS) hoverCell = y * COLS + x;
+});
+cv.addEventListener('pointerleave', () => hoverCell = -1);
+function updateTip() {                                        // every frame: place the tip above its unit, or below if no room
+  let html = '', r, top, bottom;
+  const f = focusCell();
+  if (barK >= 0 && !$('game').hidden) {
+    r = [...$('bar').children].find(b => +b.dataset.k === barK).getBoundingClientRect();
+    html = tipHTML(barK, 0); top = r.top - 8; bottom = r.bottom + 8;
+  } else if (f >= 0 && grid[f] && !$('game').hidden && !paused && !over) {
+    const c = cv.getBoundingClientRect(), s = c.width / W, [cx, cy] = center(f);
+    r = { left: c.left + (cx - 20) * s, width: 40 * s };
+    html = tipHTML(grid[f].t, grid[f].lv); top = c.top + (cy - 26) * s; bottom = c.top + (cy + 22) * s;
+  }
+  tip.hidden = !html; if (!html) return;
+  if (html !== tipHtml) tip.innerHTML = tipHtml = html;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8)) + 'px';
+  tip.style.top = (top - h >= 8 ? top - h : bottom) + 'px';
+}
+// Touch: long-press a bar button to show its tooltip; lifting the finger hides it.
+let pressT, longPressed = false;
+$('bar').addEventListener('pointerdown', ev => {
+  longPressed = false;
+  const b = ev.target.closest('button');
+  if (!b || ev.pointerType === 'mouse') return;
+  pressT = setTimeout(() => { longPressed = true; barK = +b.dataset.k; }, 450);
+});
+for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('bar').addEventListener(e, ev => { if (ev.pointerType !== 'mouse') { clearTimeout(pressT); barK = -1; } });
+$('bar').addEventListener('contextmenu', ev => ev.preventDefault());   // no browser menu on long-press
 function renderTeam() {
   $('teamN').textContent = save.team.length; $('play').disabled = save.team.length !== TEAM_SIZE;
   $('parade').replaceChildren(...teamTowers().map(k => Object.assign(new Image(), { src: TOWER_IMG[k], alt: TOWERS[k].name })));
@@ -86,7 +149,7 @@ function renderTeam() {
     const b = document.createElement('button'), lock = !owned(k);
     b.className = 'tcard' + (save.team.includes(T.id) ? ' on' : '') + (lock ? ' locked' : '');
     b.setAttribute('aria-pressed', save.team.includes(T.id));
-    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(k))}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc}</small>${coin(T.cost)}`;
+    b.innerHTML = `${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(k))}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc}</small>${coin(T.cost)}`;
     b.onclick = () => { if (toggleTeam(T.id)) { sfx('summon'); renderTeam(); } };
     return b;
   }));
@@ -126,7 +189,7 @@ function renderLobby() {
   $('cards').replaceChildren(...CARDS.map((_, lv) => {
     const n = save.cards[lv], R = RARITY[cardRarity(lv)], el = document.createElement('div');
     el.className = 'cardSlot' + (n ? '' : ' locked') + ' r-' + R.name.toLowerCase(); el.style.borderColor = R.color;
-    el.innerHTML = `<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
+    el.innerHTML = `${tagsHTML(CARDS[lv])}<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
       ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · ${nextStarAt(lv) ? `${n}/${nextStarAt(lv)}` : 'MAX'}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>`;
     return el;
   }));
@@ -139,14 +202,14 @@ function pullMany(n) {
   const tag = r => r.isNew ? 'NEW!' : r.starUp ? 'Star up!' : '';
   if (n === 1) {
     const { lv, got } = res[0];
-    el.innerHTML = `<img src="${TOWER_IMG[lv]}" alt=""><b style="color:${R.color}">${R.name}!</b>
+    el.innerHTML = `${tagsHTML(CARDS[lv])}<img src="${TOWER_IMG[lv]}" alt=""><b style="color:${R.color}">${R.name}!</b>
       ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · +${got} card${got > 1 ? 's' : ''} · ${tag(res[0]) || (nextStarAt(lv) ? `${save.cards[lv]}/${nextStarAt(lv)}` : 'Max stars')}</small>`;
   } else {
     const by = new Map();                                     // hero -> merged result of all its pulls
     for (const r of res) { const a = by.get(r.lv) || { lv: r.lv, got: 0, isNew: false, starUp: 0 }; a.got += r.got; a.isNew ||= r.isNew; a.starUp += r.starUp; by.set(r.lv, a); }
     const list = [...by.values()].sort((a, b) => cardRarity(b.lv) - cardRarity(a.lv) || b.got - a.got);
     el.innerHTML = `<b style="color:${R.color}">${n} pulls · best: ${R.name}!</b><div class="pullGrid">${list.map(r =>
-      `<div style="border-color:${RARITY[cardRarity(r.lv)].color}"><img src="${TOWER_IMG[r.lv]}" alt="${CARDS[r.lv].name}"><small>+${r.got}</small>${tag(r) ? `<i>${tag(r)}</i>` : ''}</div>`).join('')}</div>`;
+      `<div style="border-color:${RARITY[cardRarity(r.lv)].color}">${tagsHTML(CARDS[r.lv])}<img src="${TOWER_IMG[r.lv]}" alt="${CARDS[r.lv].name}"><small>+${r.got}</small>${tag(r) ? `<i>${tag(r)}</i>` : ''}</div>`).join('')}</div>`;
   }
   el.classList.toggle('multi', n > 1);
   el.style.borderColor = R.color; el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal');
@@ -173,6 +236,7 @@ setMap(MAPS[0]); start(); show('lobby');
 let last = performance.now();
 (function loop(t) {
   const dt = Math.min((t - last) / 1000, 0.1); last = t;
-  if (!$('game').hidden) { if (!paused) update(dt * speed); draw(paused ? 0 : dt); hud(); }
+  if (!$('game').hidden) { const frozen = paused || !$('confirmEnd').hidden; if (!frozen) update(dt * speed); draw(frozen ? 0 : dt); hud(); }
+  updateTip();
   requestAnimationFrame(loop);
 })(last);
