@@ -94,7 +94,7 @@ function buildBar() {                                         // the 5 team towe
     return b;
   }));
 }
-// Tooltip: a bar unit (mouse hover / touch long-press) or a tower on the board (mouse hover / tap-select).
+// Tooltip: a bar unit (mouse hover / touch long-press) or the clicked tower on the board.
 function tipHTML(k, lv) {
   const T = TOWERS[k], R = RARITY[T.rarity], s = [];
   if (T.farm) s.push(`Makes <b>+${T.farm * (lv + 1)}</b> gold every ${T.cd}s`);
@@ -105,16 +105,12 @@ function tipHTML(k, lv) {
   return `<b style="color:${R.color}">${T.name}</b> <small>${R.name} · Lv ${lv + 1}</small><br><i>${T.desc}</i><br>${s.join('<br>')}`;
 }
 const tip = document.body.appendChild(document.createElement('div')); tip.id = 'tip'; tip.hidden = true;
-let barK = -1, hoverCell = -1, tipHtml = '';                  // bar unit under mouse/long-press; board cell under mouse
-const focusCell = () => hoverCell >= 0 && grid[hoverCell] ? hoverCell : sel;   // tower whose range is spotlit (render.js)
+let barK = -1, tipHtml = '';                                  // bar unit under mouse/long-press
+const focusCell = () => sel;                                  // board tooltip + range spotlight only for the clicked tower (render.js)
 addEventListener('pointermove', ev => {
-  if (ev.pointerType !== 'mouse') return;                     // touch: long-press the bar, tap a tower
-  const b = ev.target.closest('#bar button'); barK = b ? +b.dataset.k : -1; hoverCell = -1;
-  if (ev.target !== cv) return;
-  const r = cv.getBoundingClientRect(), s = W / r.width, x = (ev.clientX - r.left) * s / CELL | 0, y = (ev.clientY - r.top) * s / CELL | 0;
-  if (x < COLS && y < ROWS) hoverCell = y * COLS + x;
+  if (ev.pointerType !== 'mouse') return;                     // touch: long-press the bar
+  const b = ev.target.closest('#bar button'); barK = b ? +b.dataset.k : -1;
 });
-cv.addEventListener('pointerleave', () => hoverCell = -1);
 function updateTip() {                                        // every frame: place the tip above its unit, or below if no room
   let html = '', r, top, bottom;
   const f = focusCell();
