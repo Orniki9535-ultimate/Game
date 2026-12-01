@@ -122,3 +122,82 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 .cardSlot.r-secret { box-shadow: 0 0 0 2px #fde047, 0 0 14px #22d3ee, 0 0 22px #f472b6; background: linear-gradient(180deg, #fff, #ecfeff, #fdf2f8); }
 .cardSlot.r-mythic { box-shadow: 0 0 0 2px #f5d0fe, 0 0 14px #e879f9; background: linear-gradient(180deg, #fff, #fdf4ff); }
 #pullInfo { white-space: pre-line; text-align: center; }
+
+/* Gacha rate table: one native dropdown per rarity. */
+#rates { width: 100%; display: flex; flex-direction: column; gap: 5px; }
+#rates details { border: 2px solid var(--c); border-radius: 10px; background: #fff; }
+#rates summary { display: flex; align-items: center; gap: 6px; padding: 6px 10px; cursor: pointer; list-style: none; font-size: .95rem; }
+#rates summary::-webkit-details-marker { display: none; }
+#rates summary::before { content: '▸'; color: var(--c); transition: transform .2s; }
+#rates details[open] summary::before { transform: rotate(90deg); }
+#rates summary span { margin-left: auto; font-weight: 700; color: #1f3b2b; }
+.rateList { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; padding: 0 8px; }
+.rateList div { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.rateList img { width: 40px; height: 40px; }
+.rateList small { font-size: .72rem; font-weight: 700; color: #1f3b2b !important; }
+.rateList .new img { filter: grayscale(1) opacity(.45); }
+#rates .rateEach { display: block; padding: 2px 10px 6px; }
+.rainbow, #rates .r-secret summary b { background: linear-gradient(90deg, #f43f5e, #f59e0b, #84cc16, #06b6d4, #8b5cf6, #f43f5e) 0 0 / 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent !important; animation: slide 3s linear infinite; }
+@keyframes slide { to { background-position: 200% 0; } }
+
+/* Pull reveal overlay. Every layer sits in one grid cell, centered. */
+#pullFx { position: fixed; inset: 0; z-index: 50; display: grid; grid-template: 100% / 100%; place-items: center; overflow: hidden; background: rgba(15,23,42,.6); animation: fadeIn .25s both; }
+#pullFx[hidden] { display: none; }
+#pullFx > * { grid-area: 1 / 1; pointer-events: none; }
+#pullFx.fx-mythic { background: rgba(24,6,36,.88); }
+#pullFx.fx-secret { background: #000; }
+@keyframes fadeIn { from { opacity: 0; } }
+#pullFx #skipFx { position: absolute; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 5; pointer-events: auto; }
+
+#pullFx .drop { perspective: 700px; z-index: 3; animation: dropIn .45s cubic-bezier(.2,1.4,.5,1) both; }
+#pullFx.fx-mythic .drop { animation: dropIn .45s cubic-bezier(.2,1.4,.5,1) both, shake var(--rev) ease-in both; }
+#pullFx.fx-secret .drop { animation: dropIn .6s 1.3s cubic-bezier(.2,1.4,.5,1) both; }
+@keyframes dropIn { from { transform: translateY(-60vh) scale(.6); opacity: 0; } }
+@keyframes shake { 0%, 35% { translate: 0; rotate: 0deg; } 50% { translate: -2px; rotate: -1deg; } 60% { translate: 3px; rotate: 1.5deg; }
+  70% { translate: -5px; rotate: -2deg; } 80% { translate: 6px; rotate: 3deg; } 90% { translate: -8px; rotate: -4deg; } 100% { translate: 0; rotate: 0deg; } }
+#pullFx .flip { width: 150px; height: 200px; position: relative; transform-style: preserve-3d; animation: flip .5s var(--rev) ease-in-out both; }
+@keyframes flip { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+#pullFx .flip > div { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 16px; border: 4px solid var(--c);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+#pullFx .back { background: repeating-linear-gradient(45deg, #1e293b 0 10px, #334155 10px 20px); box-shadow: 0 0 24px var(--c); }
+#pullFx .back img { display: none; }
+#pullFx.fx-legendary .back, #pullFx.fx-mythic .back { animation: pulse .35s ease-in-out infinite alternate; }
+@keyframes pulse { to { box-shadow: 0 0 50px 12px var(--c); } }
+#pullFx.fx-secret .back { background: radial-gradient(#fff, #e0e7ff); border-color: #fff; box-shadow: 0 0 40px #fff; }
+#pullFx.fx-secret .back img { display: block; width: 110px; height: 110px; filter: brightness(0); }   /* silhouette tease */
+#pullFx .front { background: #fff; transform: rotateY(180deg); box-shadow: 0 0 40px var(--c); }
+#pullFx .front img { width: 96px; height: 96px; }
+#pullFx .front b { font-size: 1.3rem; color: var(--c); }
+#pullFx .front span { font-weight: 700; color: #1f3b2b; font-size: .9rem; text-align: center; padding: 0 6px; }
+#pullFx.fx-secret .front { border-color: #fde047; box-shadow: 0 0 30px #22d3ee, 0 0 70px #f472b6; }
+#pullFx.fx-secret .front b { font-size: 1.6rem; font-weight: 900; }
+
+#pullFx .rays { display: none; width: 160vmax; height: 160vmax; border-radius: 50%; opacity: .55;
+  background: repeating-conic-gradient(var(--c) 0 8deg, transparent 8deg 22deg);
+  -webkit-mask: radial-gradient(closest-side, #000 15%, transparent 75%); mask: radial-gradient(closest-side, #000 15%, transparent 75%);
+  animation: spin 7s linear infinite, fadeIn .6s .3s both; }
+#pullFx.fx-mythic .rays, #pullFx.fx-secret .rays { display: block; }
+#pullFx.fx-secret .rays { opacity: .7; animation: spin 5s linear infinite, fadeIn .5s 1.2s both;
+  background: repeating-conic-gradient(#f43f5e 0 6deg, transparent 6deg 12deg, #f59e0b 12deg 18deg, transparent 18deg 24deg,
+    #22d3ee 24deg 30deg, transparent 30deg 36deg, #a855f7 36deg 42deg, transparent 42deg 48deg); }
+@keyframes spin { to { transform: rotate(1turn); } }
+#pullFx .crack { display: none; width: 4px; height: 100vh; background: #fff; box-shadow: 0 0 20px 6px #fff, 0 0 40px 14px #a5f3fc; animation: crack 1.2s both; }
+#pullFx.fx-secret .crack { display: block; }
+@keyframes crack { 0%, 15% { transform: scaleY(0); } 60% { transform: scaleY(1); width: 4px; } 85% { width: 30px; opacity: 1; } 100% { width: 80px; opacity: 0; } }
+#pullFx .flash { width: 100%; height: 100%; z-index: 2; opacity: 0; background: radial-gradient(circle, #fff, var(--c) 45%, transparent 70%); animation: flash .7s var(--rev) both; }
+#pullFx.fx-basic .flash { display: none; }
+#pullFx.fx-secret .flash { background: #fff; animation: flash 1s 1s both; }
+@keyframes flash { 20% { opacity: .9; } 100% { opacity: 0; } }
+#pullFx .ring { width: 60px; height: 60px; border-radius: 50%; border: 4px solid var(--c); opacity: 0; z-index: 2;
+  animation: ring .9s calc(var(--rev) + var(--k) * .18s) ease-out forwards; }
+#pullFx.fx-secret .ring { border-color: hsl(calc(var(--k) * 90deg) 90% 62%); }
+@keyframes ring { 0% { opacity: 1; transform: scale(.5); } 100% { opacity: 0; transform: scale(8); } }
+#pullFx .spark { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); opacity: 0; z-index: 4;
+  animation: spark .8s var(--rev) ease-out forwards; }
+#pullFx.fx-mythic .spark { background: #fde047; }
+#pullFx.fx-secret .spark { background: hsl(var(--a) 90% 65%); width: 10px; height: 10px; }
+@keyframes spark { 0% { opacity: 1; transform: rotate(var(--a)) translateX(0); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(.3); } }
+#pullFx .meteor { position: absolute; top: -10%; width: 3px; height: 90px; background: linear-gradient(transparent, #fff); rotate: 25deg; opacity: 0;
+  animation: meteor 1s var(--t) linear forwards; }
+@keyframes meteor { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: -45vh 120vh; } }

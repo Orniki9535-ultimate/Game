@@ -108,7 +108,17 @@ function renderLobby() {
   for (const b of document.querySelectorAll('.pullBtn')) {
     const cost = PULL_COST * b.dataset.n; b.querySelector('.cost span').textContent = cost; b.disabled = save.gems < cost;
   }
-  $('pullInfo').textContent = RARITY.map(t => `${t.name} ${t.w}%`).join(' · ') + '\nGuaranteed: ' +
+  const open = [...$('rates').children].map(d => d.open);      // keep dropdowns open across re-renders
+  $('rates').replaceChildren(...RARITY.map((R, r) => {
+    const d = document.createElement('details');
+    d.className = 'r-' + R.name.toLowerCase(); d.open = !!open[r]; d.style.setProperty('--c', R.color);
+    d.innerHTML = `<summary><b style="color:${R.color}">${R.name}</b><span>${R.w}% · ${POOLS[r].length} critters</span></summary>
+      <div class="rateList">${POOLS[r].map(lv => `<div class="${save.cards[lv] ? '' : 'new'}"><img src="${TOWER_IMG[lv]}" alt="">
+        <small>${owned(lv) ? '' : '🔒 '}${CARDS[lv].name}</small>${starsHTML(stars(lv))}</div>`).join('')}</div>
+      <small class="rateEach">Each critter: ${+(R.w / POOLS[r].length).toFixed(2)}%</small>`;
+    return d;
+  }));
+  $('pullInfo').textContent = 'Guaranteed: ' +
     RARITY.map((_, r) => r).filter(r => RARITY[r].pity).map(r => `${RARITY[r].name}${r < RARITY.length - 1 ? '+' : ''} in ${RARITY[r].pity - save.pity[r]}`).join(' · ');
   $('cards').replaceChildren(...CARDS.map((_, lv) => {
     const n = save.cards[lv], R = RARITY[cardRarity(lv)], el = document.createElement('div');
@@ -137,7 +147,33 @@ function pullMany(n) {
   }
   el.classList.toggle('multi', n > 1);
   el.style.borderColor = R.color; el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal');
-  sfx(top >= 2 ? 'boss' : top ? 'merge' : 'summon'); renderLobby();
+  renderLobby();
+  const best = [...new Set(res.filter(r => cardRarity(r.lv) === top).map(r => r.lv))];
+  pullFx(top, best[0], best.length - 1, () => sfx(top >= 2 ? 'boss' : top ? 'merge' : 'summon'));
+}
+// Full-screen reveal over the results. Common-Epic share the 'basic' look; Legendary < Mythic < Secret get grander.
+// --rev = when the card flips. Closes itself 2.2s after the flip, on Skip, or on a tap after the flip.
+const FX_TIER = ['basic', 'basic', 'basic', 'legendary', 'mythic', 'secret'];
+const FX = { basic: [0.5, 10, 0], legendary: [1.1, 18, 1], mythic: [1.8, 28, 2], secret: [2.7, 40, 4] };   // [flip at s, sparks, rings]
+function pullFx(r, lv, more, sound) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return sound();
+  const el = $('pullFx'), R = RARITY[r], tier = FX_TIER[r], [rev, ns, nr] = FX[tier], rnd = (a, b) => (a + Math.random() * (b - a)).toFixed(2);
+  const many = (n, f) => Array.from({ length: n }, (_, k) => f(k)).join('');
+  el.className = 'fx-' + tier; el.style.cssText = `--c:${R.color};--rev:${rev}s`;
+  el.innerHTML = `<div class="rays"></div><div class="crack"></div><div class="flash"></div>
+    ${many(nr, k => `<i class="ring" style="--k:${k}"></i>`)}${many(ns, () => `<i class="spark" style="--a:${rnd(0, 360)}deg;--d:${rnd(80, 190)}px"></i>`)}
+    ${tier === 'secret' ? many(10, () => `<i class="meteor" style="left:${rnd(10, 110)}%;--t:${rnd(1.3, 3.2)}s"></i>`) : ''}
+    <div class="drop"><div class="flip">
+      <div class="back"><img src="${TOWER_IMG[lv]}" alt=""></div>
+      <div class="front"><img src="${TOWER_IMG[lv]}" alt=""><b class="${tier === 'secret' ? 'rainbow' : ''}">${tier === 'secret' ? 'SECRET!' : R.name + '!'}</b>
+        <span>${CARDS[lv].name}${more > 0 ? ` +${more} more` : ''}</span></div>
+    </div></div>
+    <button id="skipFx" class="small">Skip ›</button>`;
+  el.hidden = false;
+  let flipped = false;
+  const t1 = setTimeout(() => { flipped = true; sound(); }, rev * 1000), t2 = setTimeout(close, rev * 1000 + 2200);
+  function close() { el.hidden = true; clearTimeout(t1); clearTimeout(t2); if (!flipped) sound(); el.onclick = null; }
+  el.onclick = e => { if (e.target.id === 'skipFx' || flipped) close(); };
 }
 for (const b of document.querySelectorAll('.pullBtn')) b.onclick = () => pullMany(+b.dataset.n);
 function onRunEnd(gems) {                                     // called by endRun() in game.js
