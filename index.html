@@ -36,10 +36,12 @@
     <button id="play" class="primary huge">Play</button>
   </div>
   <div id="enemyPanel" class="panel" hidden>
-    <div class="head"><button class="back small">‹ Back</button><h2 id="enemyTitle">Enemies</h2></div>
+    <div class="head"><button class="back small">‹ Back</button><h2 id="enemyTitle">Stage</h2></div>
+    <div id="stageHead"></div>
+    <div id="infoSeg" class="seg"><button data-v="enemies">Enemies</button><button data-v="rewards">Rewards</button></div>
     <p id="enemyNote" hidden></p>
     <div id="enemyList"></div>
-    <button id="enemyPlay" class="primary">Play this stage</button>
+    <div class="playDock"><button id="enemyPlay" class="primary">Play</button><small id="playWhy"></small></div>
   </div>
   <div id="traitPanel" class="panel" hidden>
     <div class="head"><button class="back small">‹ Back</button><h2>Traits</h2></div>
