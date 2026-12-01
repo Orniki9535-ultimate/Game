@@ -1,0 +1,66 @@
+/* Home stage carousel and the stage info page. */
+#carousel { width: 100%; display: flex; align-items: center; gap: 4px; }
+#stages { flex: 1; min-width: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+#stages::-webkit-scrollbar { display: none; }
+.stage { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.scard { position: relative; width: min(250px, 100%); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 10px 8px; margin-top: 12px;
+  background: #fff; border: 3px solid var(--mc); border-radius: 20px; box-shadow: 0 5px 0 color-mix(in srgb, var(--mc) 60%, #000 10%); }
+.ribbon { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 3px 12px; border-radius: 10px; background: #1f3b2b; color: #fff; font-size: .9rem; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.stage .shot { position: relative; width: 100%; display: flex; justify-content: center; }
+.stage img { display: block; width: 100%; margin-top: 8px; height: auto; aspect-ratio: 360 / 440; border-radius: 16px; box-shadow: 0 5px 0 rgba(0,0,0,.15); }
+.stage small { font-size: .8rem; color: #5b7a66; }
+.stage.locked img { filter: grayscale(1) brightness(.6); }
+.lock { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2.6rem; }
+.nav { padding: 10px 12px; font-size: 1.6rem; line-height: 1; }
+#dots { display: flex; gap: 6px; margin-top: -4px; }
+#dots i { width: 8px; height: 8px; border-radius: 50%; background: #9cc7a8; }
+#dots i.on { background: #f59e0b; transform: scale(1.3); }
+.tag { color: #fff; font-size: .72rem; padding: 1px 8px; border-radius: 999px; }
+.srow i, .bigStars i { font-style: normal; color: #d1d5db; }
+.srow i.got, .bigStars i.got { color: #f59e0b; }
+.srow { font-size: 1.5rem; line-height: 1; text-shadow: 0 2px 0 rgba(0,0,0,.12); }
+.bigStars { font-size: 2.2rem; line-height: 1; text-shadow: 0 2px 0 #92400e33; }
+
+.info { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; font-size: 1.1rem; font-weight: 900; }
+.info.gift { right: 48px; font-size: 1rem; }
+#enemyList { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+#stageHead { width: 100%; display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; background: #fff; border: 3px solid var(--mc); box-shadow: 0 3px 0 #9cc7a8; }
+#stageHead img { width: 64px; aspect-ratio: 360 / 440; border-radius: 10px; flex: none; }
+#stageHead div { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+#stageHead b { font-size: 1.15rem; } #stageHead small { color: #5b7a66; }
+.seg { width: 100%; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; border-radius: 14px; background: #1f3b2b; }
+.seg button { justify-content: center; padding: 8px; font-size: .95rem; background: none; color: #a7c4b2; box-shadow: none; border-radius: 10px; }
+.seg button.on { background: #fcd34d; color: #713f12; box-shadow: 0 3px 0 #d49b0b; }
+.foe { display: flex; gap: 10px; align-items: flex-start; background: #fff; padding: 10px; border-radius: 16px; border: 3px solid var(--fc); box-shadow: 0 3px 0 #9cc7a8; }
+.foe.boss { box-shadow: 0 3px 0 #9cc7a8, 0 0 14px rgba(220,38,38,.55); background: linear-gradient(180deg, #fff 60%, #fee2e2); }
+.fimg { flex: none; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--fc) 18%, #fff); box-shadow: inset 0 0 0 3px var(--fc); }
+.foe.boss .fimg { width: 76px; height: 76px; }
+.fimg img { width: 54px; height: 54px; } .foe.boss .fimg img { width: 66px; height: 66px; }
+.fbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.foe b { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.foe small { color: #5b7a66; font-size: .75rem; }
+.sbar { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 6px; }
+.sbar > i { height: 8px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+.sbar > i i { display: block; height: 100%; background: var(--fc); border-radius: inherit; }
+.sbar b { font-size: .75rem; justify-content: flex-end; font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 800; background: #f1f5f9; color: #334155; box-shadow: none; }
+.chip svg { width: 13px; height: 13px; } .chip .coin { width: 10px; height: 10px; }
+.chip.leak { background: #fee2e2; color: #b91c1c; } .chip.gold { background: #fef9c3; color: #854d0e; }
+.chip.ab { background: color-mix(in srgb, var(--fc) 15%, #fff); color: #1f2937; border: 1.5px solid var(--fc); }
+.chip.ab.on { background: var(--fc); color: #fff; }
+.adesc { font-style: italic; }
+.rtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.rtile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px 10px; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 #9cc7a8; }
+.rtile svg { width: 38px; height: 38px; }
+.rtile b { font-size: 1.4rem; color: #0369a1; } .rtile small { color: #5b7a66; font-size: .75rem; }
+.first { position: absolute; top: -9px; right: -4px; padding: 2px 6px; border-radius: 8px; background: #db2777; color: #fff; font: 900 .6rem system-ui, sans-serif; font-style: normal; animation: bump .6s ease-in-out infinite alternate; }
+.starRules { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 #9cc7a8; }
+.starRules div { display: flex; align-items: center; gap: 10px; font-size: .9rem; color: #94a3b8; }
+.starRules .srow { width: 64px; font-size: 1.1rem; }
+.starRules .srow i.got { color: #cbd5e1; }
+.starRules .got { color: #1f3b2b; font-weight: 700; } .starRules .got .srow i.got { color: #f59e0b; }
+.playDock { position: sticky; bottom: 84px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 4px; }
+#enemyPlay { width: min(100%, 300px); justify-content: center; box-shadow: 0 4px 0 #d49b0b, 0 6px 16px rgba(0,0,0,.2); }
+#playWhy { color: #b91c1c; font-weight: 700; }
+
