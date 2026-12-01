@@ -27,6 +27,7 @@ function buy(u) {
 }
 const runReward = (cleared, bosses) => cleared * GEMS_PER_WAVE + bosses * GEMS_PER_BOSS;
 const unlocked = m => !m.needs || save.stars[m.needs] > 0;
+const hasStageMultipliers = m => Boolean(m.waves && (!m.difficultyAfterClear || save.stars[m.id] > 0));
 function grantReward(n, scrolls = 0) { save.gems += n; save.scrolls += scrolls; persist(); }
 // Traits: a scroll rerolls an owned hero's trait and tier (the old one can come back).
 const pickW = list => { let x = Math.random() * list.reduce((a, t) => a + t.w, 0); return Math.max(0, list.findIndex(t => (x -= t.w) < 0)); };
