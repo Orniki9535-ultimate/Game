@@ -62,6 +62,18 @@ const TOWERS = [
     aura: '#facc15', body: '#fde68a', belly: '#fffbeb', ear: 'none',   mane: '#60a5fa', horns: '#e0f2fe', wings: '#fbbf24', halo: '#facc15', mark: 'star', markCol: '#f472b6' },
 ];
 
+// Traits: one permanent bonus per hero, rolled in the Gacha screen with a Trait Scroll (bosses drop SCROLLS_PER_BOSS).
+// w = roll weight. Fields multiply the hero's stats: dmg, cd (lower = faster), range; crit = chance of a x2 hit; gold = extra gold per kill.
+const SCROLLS_PER_BOSS = 1;
+const TRAITS = [
+  { name: 'Sharp',     w: 30, color: '#64748b', desc: '+5% damage',       dmg: 1.05 },
+  { name: 'Swift',     w: 30, color: '#64748b', desc: '+5% attack speed', cd: 0.95 },
+  { name: 'Eagle Eye', w: 20, color: '#0284c7', desc: '+10% range',       range: 1.1 },
+  { name: 'Lucky',     w: 10, color: '#7c3aed', desc: '10% crit (x2)',    crit: 0.1 },
+  { name: 'Greedy',    w: 7,  color: '#ea580c', desc: '+1 gold per kill', gold: 1 },
+  { name: 'Mighty',    w: 3,  color: '#c026d3', desc: '+15% damage',      dmg: 1.15 },
+];
+
 const CARDS = TOWERS;                                         // every tower is also a gacha card (same index)
 const cardRarity = i => CARDS[i].rarity;
 

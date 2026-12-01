@@ -79,6 +79,8 @@ function buildBar() {                                         // the 5 team towe
     return b;
   }));
 }
+const traitHTML = k => { const t = TRAITS[save.traits[k]];
+  return t ? `<small class="trait" style="color:${t.color}" title="${t.desc}"><b>${t.name}</b> ${t.desc}</small>` : '<small class="trait">No trait</small>'; };
 function renderTeam() {
   $('teamN').textContent = save.team.length; $('play').disabled = save.team.length !== TEAM_SIZE;
   $('parade').replaceChildren(...teamTowers().map(k => Object.assign(new Image(), { src: TOWER_IMG[k], alt: TOWERS[k].name })));
@@ -86,7 +88,7 @@ function renderTeam() {
     const b = document.createElement('button'), lock = !owned(k);
     b.className = 'tcard' + (save.team.includes(T.id) ? ' on' : '') + (lock ? ' locked' : '');
     b.setAttribute('aria-pressed', save.team.includes(T.id));
-    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(k))}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc}</small>${coin(T.cost)}`;
+    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(k))}${lock ? '' : traitHTML(k)}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc}</small>${coin(T.cost)}`;
     b.onclick = () => { if (toggleTeam(T.id)) { sfx('summon'); renderTeam(); } };
     return b;
   }));
@@ -110,11 +112,14 @@ function renderLobby() {
   }
   $('pullInfo').textContent = RARITY.map(t => `${t.name} ${t.w}%`).join(' · ') + '\nGuaranteed: ' +
     RARITY.map((_, r) => r).filter(r => RARITY[r].pity).map(r => `${RARITY[r].name}${r < RARITY.length - 1 ? '+' : ''} in ${RARITY[r].pity - save.pity[r]}`).join(' · ');
+  $('scrolls').textContent = save.scrolls;
   $('cards').replaceChildren(...CARDS.map((_, lv) => {
     const n = save.cards[lv], R = RARITY[cardRarity(lv)], el = document.createElement('div');
     el.className = 'cardSlot' + (n ? '' : ' locked') + ' r-' + R.name.toLowerCase(); el.style.borderColor = R.color;
     el.innerHTML = `<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
-      ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · ${nextStarAt(lv) ? `${n}/${nextStarAt(lv)}` : 'MAX'}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>`;
+      ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · ${nextStarAt(lv) ? `${n}/${nextStarAt(lv)}` : 'MAX'}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>${traitHTML(lv)}
+      <button class="roll" ${!n || !save.scrolls ? 'disabled' : ''}>📜 ${save.traits[lv] < 0 ? 'Roll' : 'Reroll'}</button>`;
+    el.querySelector('.roll').onclick = () => { if (rollTrait(lv)) { sfx('merge'); renderLobby(); } };
     return el;
   }));
 }
@@ -142,7 +147,7 @@ function pullMany(n) {
 for (const b of document.querySelectorAll('.pullBtn')) b.onclick = () => pullMany(+b.dataset.n);
 function onRunEnd(gems) {                                     // called by endRun() in game.js
   $('rWave').textContent = wave; $('rGems').textContent = gems; $('rTotal').textContent = save.gems;
-  $('rDetail').textContent = `${wave - 1} waves × ${GEMS_PER_WAVE} + ${bossKills} bosses × ${GEMS_PER_BOSS}`;
+  $('rDetail').textContent = `${wave - 1} waves × ${GEMS_PER_WAVE} + ${bossKills} bosses × ${GEMS_PER_BOSS}` + (bossKills ? ` · +${bossKills * SCROLLS_PER_BOSS} 📜` : '');
   $('result').hidden = false;
 }
 $('play').onclick = () => show('game');

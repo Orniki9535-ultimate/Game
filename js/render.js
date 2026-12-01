@@ -80,7 +80,7 @@ function drawPortal() {
 
 function drawBoard() {
   if (sel >= 0) {
-    const [sx, sy] = center(sel), range = TOWERS[grid[sel].t].range;
+    const [sx, sy] = center(sel), range = rangeOf(grid[sel].t);
     g.fillStyle = 'rgba(255,255,255,.12)'; g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.setLineDash([6, 6]);
     g.beginPath(); g.arc(sx, sy, range, 0, TAU); g.fill(); g.stroke(); g.setLineDash([]);
     g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.roundRect(sx - 19, sy - 19, 38, 38, 9); g.stroke();

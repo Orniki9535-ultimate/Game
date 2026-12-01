@@ -19,7 +19,8 @@ const segDist = (x, y, [ax, ay], [bx, by]) => {
 const ROAD = Array.from({ length: N }, (_, i) => PATH.slice(1).some((b, k) => segDist(...center(i), PATH[k], b) < 28)); // unbuildable cells
 const spent = tw => TOWERS[tw.t].cost * 2 ** tw.lv;        // gold sunk into a tower = price of its next upgrade
 const refund = tw => Math.floor(spent(tw) * 0.7);
-const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)));
+const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)) * (trait(tw.t).dmg || 1));
+const rangeOf = k => TOWERS[k].range * (trait(k).range || 1);
 
 function start() {
   grid = Array(N).fill(null); cd = Array(N).fill(0); pop = Array(N).fill(0); kick = Array(N).fill(0);
@@ -62,17 +63,17 @@ function sell() {
 function endRun() {
   if (over) return;
   over = true; lives = Math.max(0, lives); sel = -1; fx.banner = null; sfx('over');
-  const gems = runReward(wave, bossKills); grantReward(gems); onRunEnd(gems);
+  const gems = runReward(wave, bossKills); grantReward(gems, bossKills * SCROLLS_PER_BOSS); onRunEnd(gems);
 }
 
 function hit(e, s) {
   const [x, y] = pos(e.d);
   e.hp -= s.dmg; e.flash = 0.1;
   if (s.T.slow) { e.slowT = SLOW_TIME; e.slowK = s.T.slow; }
-  burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, s.dmg, '#fff', 12); sfx('hit');
+  burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, s.dmg, s.crit ? '#fde047' : '#fff', s.crit ? 16 : 12); sfx('hit');
   if (e.hp > 0) return;
-  const T = ENEMIES[e.kind]; gold += T.gold; sfx('kill');
-  burst(x, y, T.body, T.size / 3, 130 + T.size); floatText(x, y - 30, '+' + T.gold, '#fde047', 15);
+  const T = ENEMIES[e.kind], g = T.gold + s.gold; gold += g; sfx('kill');
+  burst(x, y, T.body, T.size / 3, 130 + T.size); floatText(x, y - 30, '+' + g, '#fde047', 15);
   if (e.kind === 'boss') { bossKills++; fx.shake = 0.4; ring(x, y, '#facc15'); }
 }
 
@@ -95,19 +96,20 @@ function update(dt) {
 
   grid.forEach((tw, i) => {
     if (!tw || (cd[i] -= dt) > 0) return;
-    const T = TOWERS[tw.t], [cx, cy] = center(i);
+    const T = TOWERS[tw.t], tr = trait(tw.t), [cx, cy] = center(i), wait = T.cd * (tr.cd || 1);
     if (T.farm) {
-      const n = T.farm * (tw.lv + 1); gold += n; cd[i] = T.cd; kick[i] = 1;
+      const n = T.farm * (tw.lv + 1); gold += n; cd[i] = wait; kick[i] = 1;
       floatText(cx, cy - 22, '+' + n, '#fde047', 14); sfx('kill'); return;
     }
     let tgt = null, top = -1;                                // furthest along, or most hp for 'strong'
     for (const e of enemies) {
       const [x, y] = pos(e.d), score = T.target === 'strong' ? e.hp : e.d;
-      if (e.hp > 0 && Math.hypot(x - cx, y - cy) < T.range && score > top) { top = score; tgt = e; }
+      if (e.hp > 0 && Math.hypot(x - cx, y - cy) < rangeOf(tw.t) && score > top) { top = score; tgt = e; }
     }
     if (!tgt) return;
-    shots.push({ x: cx, y: cy - 6, tgt, T, dmg: dmgOf(tw), color: T.aura, size: 3 + tw.lv * 0.6 + (T.splash ? 2 : 0) });
-    cd[i] = T.cd; kick[i] = 1; sfx('shoot');
+    const crit = Math.random() < (tr.crit || 0);
+    shots.push({ x: cx, y: cy - 6, tgt, T, dmg: dmgOf(tw) * (crit ? 2 : 1), crit, gold: tr.gold || 0, color: T.aura, size: 3 + tw.lv * 0.6 + (T.splash ? 2 : 0) });
+    cd[i] = wait; kick[i] = 1; sfx('shoot');
   });
 
   // ponytail: damage lands when the shot arrives, so a shot at an already-dead target fizzles (tiny overkill loss vs. instant hits)

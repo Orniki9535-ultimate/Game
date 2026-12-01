@@ -1,7 +1,7 @@
 // Progress kept between runs: gem balance and upgrade levels, saved in this browser.
 const owned = k => k >= 0 && (TOWERS[k].rarity < 2 || save.cards[k] > 0);   // Epic+ towers unlock on first pull
 let save = { gems: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), team: TOWERS.slice(0, TEAM_SIZE).map(t => t.id),
-  cards: CARDS.map(() => 0), pity: RARITY.map(() => 0) };
+  cards: CARDS.map(() => 0), pity: RARITY.map(() => 0), traits: CARDS.map(() => -1), scrolls: 0 };
 try {
   const s = JSON.parse(localStorage.getItem('critSave'));
   if (s) {
@@ -10,6 +10,8 @@ try {
     save.cards = save.cards.map((_, i) => Math.max(0, (s.cards || [])[i] | 0));
     const t = Array.isArray(s.team) ? [...new Set(s.team)].filter(id => owned(TOWERS.findIndex(T => T.id === id))) : [];
     if (t.length === TEAM_SIZE) save.team = t;
+    save.traits = save.traits.map((_, i) => { const t = (s.traits || [])[i]; return t >= 0 && t < TRAITS.length ? t | 0 : -1 });
+    save.scrolls = Math.max(0, s.scrolls | 0);
     if (Array.isArray(s.pity)) save.pity = save.pity.map((_, i) => Math.max(0, s.pity[i] | 0));
   }
 } catch (e) {}
@@ -21,7 +23,16 @@ function buy(u) {
   save.gems -= upCost(u); save.up[u.id]++; persist(); return true;
 }
 const runReward = (wave, bosses) => (wave - 1) * GEMS_PER_WAVE + bosses * GEMS_PER_BOSS;
-function grantReward(n) { save.gems += n; persist(); }
+function grantReward(n, scrolls) { save.gems += n; save.scrolls += scrolls; persist(); }
+
+// Traits: a scroll rerolls an owned hero's trait (weighted by TRAITS[].w; the old trait can come back).
+const trait = k => TRAITS[save.traits[k]] || {};               // {} = no trait, every field falls back to 1/0
+function rollTrait(k) {
+  if (!owned(k) || save.scrolls < 1) return false;
+  let x = Math.random() * TRAITS.reduce((a, t) => a + t.w, 0);
+  save.traits[k] = Math.max(0, TRAITS.findIndex(t => (x -= t.w) < 0));
+  save.scrolls--; persist(); return true;
+}
 
 const teamTowers = () => save.team.map(id => TOWERS.findIndex(T => T.id === id));   // indexes into TOWERS
 function toggleTeam(id) {                                     // add/remove a tower; ignores additions to a full team or of a locked tower
