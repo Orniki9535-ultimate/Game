@@ -148,6 +148,13 @@ $('bar').addEventListener('pointerdown', ev => {
 });
 for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('bar').addEventListener(e, ev => { if (ev.pointerType !== 'mouse') { clearTimeout(pressT); barK = -1; } });
 $('bar').addEventListener('contextmenu', ev => ev.preventDefault());   // no browser menu on long-press
+const SORTS = {                                                // roster comparators by tower index
+  rarity: (a, b) => TOWERS[b].rarity - TOWERS[a].rarity,
+  stars: (a, b) => stars(b) - stars(a),
+  cost: (a, b) => TOWERS[a].cost - TOWERS[b].cost,
+  name: (a, b) => TOWERS[a].name.localeCompare(TOWERS[b].name),
+};
+$('sortBy').onchange = () => renderTeam();
 let justAdded = null;                                          // id that pops into its slot on the next render
 function teamTap(id) {
   if (!toggleTeam(id)) {                                      // full team: shake the lineup
@@ -168,8 +175,10 @@ function renderTeam() {
     return b;
   }));
   justAdded = null;
-  $('roster').replaceChildren(...TOWERS.map((T, k) => {
-    const b = document.createElement('button'), lock = !owned(k), R = RARITY[T.rarity];
+  const by = SORTS[$('sortBy').value], order = TOWERS.map((_, k) => k)   // locked always last, then the chosen key, then config order
+    .sort((a, b) => !owned(a) - !owned(b) || (by ? by(a, b) : 0) || a - b);
+  $('roster').replaceChildren(...order.map(k => {
+    const T = TOWERS[k], b = document.createElement('button'), lock = !owned(k), R = RARITY[T.rarity];
     b.className = 'tcard r-' + R.name.toLowerCase() + (save.team.includes(T.id) ? ' on' : '') + (lock ? ' locked' : '');
     b.style.setProperty('--rc', R.color);
     b.setAttribute('aria-pressed', save.team.includes(T.id));
