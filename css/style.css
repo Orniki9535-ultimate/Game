@@ -92,8 +92,8 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 #toast { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: #fff; color: #14532d; font-weight: 800; padding: 8px 16px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0,0,0,.25); pointer-events: none; white-space: nowrap; animation: pop .25s ease-out; }
 @keyframes pop { from { transform: scale(.7); opacity: 0; } }
 
-#gacha { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; background: #fff; padding: 12px; border-radius: 14px; box-shadow: 0 2px 0 #9cc7a8; }
-#gacha small { color: #5b7a66; text-align: center; }
+#gacha, #traitBox { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; background: #fff; padding: 12px; border-radius: 14px; box-shadow: 0 2px 0 #9cc7a8; }
+#gacha small, #traitBox small { color: #5b7a66; text-align: center; }
 #pullShow { min-height: 96px; width: 200px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 3px dashed #cbd5e1; border-radius: 14px; text-align: center; }
 #pullShow img { width: 56px; height: 56px; }
 #pullShow small { color: #5b7a66; }
@@ -103,14 +103,20 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 .pullGrid img { width: 40px; height: 40px; }
 .pullGrid small { font-weight: 700; color: #1f3b2b; }
 .pullGrid i { font-style: normal; font-size: .65rem; font-weight: 800; color: #db2777; }
-.pullBtn { padding: 10px 14px; gap: 5px; }
-#pullShow.reveal { border-style: solid; animation: pop .3s ease-out; }
+.pullBtn, #rollBtn { padding: 10px 14px; gap: 5px; }
+#traitShow { min-height: 96px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 3px dashed #cbd5e1; border-radius: 14px; padding: 6px; }
+#traitShow img { width: 56px; height: 56px; }
+#traitShow .trait { font-size: .95rem; }
+#traitHeroes { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+#traitOdds { width: 100%; background: #fff; border-radius: 14px; padding: 8px 12px; font-size: .85rem; box-shadow: 0 2px 0 #9cc7a8; }
+#traitOdds summary { font-weight: 800; cursor: pointer; }
+#traitOdds ul { margin: 4px 0; padding-left: 18px; }
+#pullShow.reveal, #traitShow.reveal { border-style: solid; animation: pop .3s ease-out; }
 #cards { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .cardSlot { display: flex; flex-direction: column; align-items: center; background: #fff; border: 2px solid; border-radius: 12px; padding: 6px 4px; font-size: .85rem; }
 .cardSlot img { width: 44px; height: 44px; }
 .cardSlot small { color: #5b7a66; }
 .trait { font-size: .75rem; text-align: center; }
-.roll { margin-top: 4px; padding: 4px 8px; font-size: .8rem; }
 .cardSlot.locked img { filter: brightness(0) opacity(.25); }
 @media (prefers-reduced-motion: reduce) { button.huge, #parade img { animation: none; } }
 

@@ -156,8 +156,8 @@ function renderTeam() {
     return b;
   }));
 }
-const tab = t => { ['home', 'enemyPanel', 'teamPanel', 'upPanel', 'gachaPanel'].forEach(id => $(id).hidden = id !== t); if (t === 'home') goStage(cur); };
-$('toTeam').onclick = () => tab('teamPanel'); $('toUp').onclick = () => tab('upPanel'); $('toGacha').onclick = () => tab('gachaPanel');
+const tab = t => { ['home', 'enemyPanel', 'teamPanel', 'upPanel', 'gachaPanel', 'traitPanel'].forEach(id => $(id).hidden = id !== t); if (t === 'home') goStage(cur); };
+$('toTeam').onclick = () => tab('teamPanel'); $('toUp').onclick = () => tab('upPanel'); $('toGacha').onclick = () => tab('gachaPanel'); $('toTraits').onclick = () => tab('traitPanel');
 document.querySelectorAll('.back').forEach(b => b.onclick = () => tab('home'));
 const starRow = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}">★</i>`).join('');
 // Stage carousel on the home screen: swipe (native scroll-snap) or use the arrows; Play starts the one in view.
@@ -203,7 +203,7 @@ function showRewards(m) {
   $('enemyList').innerHTML = row('💎', 'Each wave cleared', `+${GEMS_PER_WAVE} gems`) + row('👑', 'Each boss defeated', `+${GEMS_PER_BOSS} gems`) +
     (m.waves ? row('🏆', 'Clear bonus', save.stars[m.id] ? `+${m.clear} gems` : `+${m.clear * 2} gems (first clear ×2)`) +
                row('⭐', 'Stars', '3★ no lives lost · 2★ half or more left · 1★ cleared') : '') +
-    (m.scrollsPerBoss ? row('📜', 'Trait Scroll', `${m.scrollsPerBoss} per boss defeated · rolls a hero's trait in the Gacha`) : '');
+    (m.scrollsPerBoss ? row('📜', 'Trait Scroll', `${m.scrollsPerBoss} per boss defeated · rolls a hero's trait on the Traits page`) : '');
   $('enemyPlay').disabled = save.team.length !== TEAM_SIZE || !unlocked(m);
   $('enemyPlay').onclick = () => { setMap(m); show('game'); };
   tab('enemyPanel');
@@ -258,17 +258,37 @@ function renderLobby() {
   }
   $('pullInfo').textContent = RARITY.map(t => `${t.name} ${t.w}%`).join(' · ') + '\nGuaranteed: ' +
     RARITY.map((_, r) => r).filter(r => RARITY[r].pity).map(r => `${RARITY[r].name}${r < RARITY.length - 1 ? '+' : ''} in ${RARITY[r].pity - save.pity[r]}`).join(' · ');
-  $('scrolls').textContent = save.scrolls;
+  renderTraits();
   $('cards').replaceChildren(...CARDS.map((_, lv) => {
     const n = save.cards[lv], R = RARITY[cardRarity(lv)], el = document.createElement('div');
     el.className = 'cardSlot' + (n ? '' : ' locked') + ' r-' + R.name.toLowerCase(); el.style.borderColor = R.color;
     el.innerHTML = `${tagsHTML(CARDS[lv])}<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
-      ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · ${nextStarAt(lv) ? `${n}/${nextStarAt(lv)}` : 'MAX'}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>${traitHTML(lv)}
-      <button class="roll" ${!n || !save.scrolls ? 'disabled' : ''}>📜 ${!save.traits[lv] ? 'Roll' : 'Reroll'}</button>`;
-    el.querySelector('.roll').onclick = () => { if (rollTrait(lv)) { sfx('merge'); renderLobby(); } };
+      ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · ${nextStarAt(lv) ? `${n}/${nextStarAt(lv)}` : 'MAX'}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>${n ? traitHTML(lv) : ''}`;
     return el;
   }));
 }
+// Traits page: pick an owned hero, spend a scroll to roll its trait. Odds come straight from TRAITS / TRAIT_TIERS.
+let traitK = 0;
+function renderTraits(rolled) {
+  const T = TOWERS[traitK], el = $('traitShow');
+  $('scrolls').textContent = save.scrolls; $('rollBtn').disabled = !save.scrolls;
+  $('rollBtn').firstChild.textContent = save.traits[traitK] ? 'Reroll trait ' : 'Roll trait ';
+  el.innerHTML = `<img src="${TOWER_IMG[traitK]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${traitHTML(traitK)}`;
+  if (rolled) { el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal'); }
+  $('traitHeroes').replaceChildren(...TOWERS.map((H, k) => {
+    if (!owned(k)) return '';
+    const b = document.createElement('button');
+    b.className = 'tcard' + (k === traitK ? ' on' : '');
+    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt=""><b style="color:${RARITY[H.rarity].color}">${H.name}</b>${traitHTML(k)}`;
+    b.onclick = () => { traitK = k; renderTraits(); };
+    return b;
+  }));
+  const tw = TRAITS.reduce((a, t) => a + t.w, 0), rw = TRAIT_TIERS.reduce((a, t) => a + t.w, 0), p = (w, s) => +(w / s * 100).toFixed(1) + '%';
+  $('traitOdds').lastChild.innerHTML = '<p>' + TRAIT_TIERS.map(r => `<b style="color:${r.color}">${r.name}</b> ${p(r.w, rw)}`).join(' · ') + '</p><ul>' +
+    TRAITS.map(t => `<li><b>${t.name}</b> ${p(t.w, tw)} — ${t.all ? t.desc() : t.v.map((v, i) => TRAIT_TIERS[i].name + ' ' + t.desc(v)).join(' / ')}</li>`).join('') + '</ul>';
+}
+$('rollBtn').onclick = () => { if (rollTrait(traitK)) { sfx(TRAITS[save.traits[traitK][0]].all || save.traits[traitK][1] ? 'boss' : 'merge'); renderTraits(true); } };
+
 // Pull n times. One pull shows the card; several show one tile per hero gained, rarest first.
 function pullMany(n) {
   if (save.gems < PULL_COST * n) return;
