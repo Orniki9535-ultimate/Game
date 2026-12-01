@@ -79,14 +79,17 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 .up small { color: #5b7a66; margin-top: 2px; }
 .up button { padding: 8px 14px; font-size: .95rem; gap: 4px; background: #e0f2fe; color: #0c4a6e; box-shadow: 0 3px 0 #7dd3fc; }
 
-#result { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }
-#result .card { background: #fff; border-radius: 20px; padding: 20px 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: pop .3s ease-out; }
-#result h2 { margin: 0; font-size: 1.8rem; }
-#result p { font-size: 1rem; }
-#result small { color: #5b7a66; }
+#result, #confirmEnd { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }
+#result .card, #confirmEnd .card { background: #fff; border-radius: 20px; padding: 20px 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: pop .3s ease-out; }
+#result h2, #confirmEnd h2 { margin: 0; font-size: 1.8rem; }
+#result p, #confirmEnd p { font-size: 1rem; }
+#result small, #confirmEnd small { color: #5b7a66; }
 .reward { display: flex; align-items: center; gap: 4px; font-size: 2rem; font-weight: 900; color: #0369a1; }
 .reward .ic { width: 30px; height: 30px; }
-#result .row { margin-top: 8px; }
+#result .row, #confirmEnd .row { margin-top: 8px; }
+#confirmEnd { background: rgba(15,30,20,.45); border-radius: inherit; }
+#bar[inert], #btns[inert] { opacity: .5; }
+#toast { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: #fff; color: #14532d; font-weight: 800; padding: 8px 16px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0,0,0,.25); pointer-events: none; white-space: nowrap; animation: pop .25s ease-out; }
 @keyframes pop { from { transform: scale(.7); opacity: 0; } }
 
 #gacha { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; background: #fff; padding: 12px; border-radius: 14px; box-shadow: 0 2px 0 #9cc7a8; }
@@ -124,3 +127,11 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 #tip { position: fixed; z-index: 9; pointer-events: none; max-width: 240px; padding: 8px 10px; border-radius: 10px;
   background: rgba(15,30,22,.92); color: #f0fdf4; font-size: .8rem; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
 #tip small { color: #a7c4b2; } #tip > b:first-child { filter: brightness(1.9); } #tip i { color: #d1fae5; }
+.tcard, #bar button, .cardSlot, #pullShow, .pullGrid div { position: relative; }
+.pullGrid .tags { top: 2px; right: 2px; }
+.pullGrid .tags svg { width: 12px; height: 12px; }
+.tags { position: absolute; top: 3px; right: 3px; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
+.tags svg { width: 16px; height: 16px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
+#bar .tags svg { width: 14px; height: 14px; }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: .8rem; }
+.legend span { display: inline-flex; align-items: center; gap: 4px; }

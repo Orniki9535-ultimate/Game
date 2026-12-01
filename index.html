@@ -9,6 +9,10 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="gem" viewBox="0 0 20 20"><path d="M5 3h10l4 5-9 10L1 8z" fill="#7dd3fc" stroke="#0369a1" stroke-width="1.5" stroke-linejoin="round"/><path d="M1 8h18M7 3l3 15 3-15" fill="none" stroke="#0369a1" stroke-width="1" opacity=".6"/></symbol>
+  <symbol id="t-single" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.5" fill="#ef4444"/><circle cx="10" cy="10" r="5" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M10 2.5v4M10 13.5v4M2.5 10h4M13.5 10h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="10" r="1.6" fill="#fff"/></symbol>
+  <symbol id="t-aoe" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.5" fill="#f97316"/><path d="M10 3l1.6 4 4-1.6-1.6 4 4 1.6-4 1.6 1.6 4-4-1.6L10 17l-1.6-4-4 1.6 1.6-4-4-1.6 4-1.6-1.6-4 4 1.6z" fill="#fff"/></symbol>
+  <symbol id="t-cc" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.5" fill="#0ea5e9"/><path d="M10 3.5v13M4.4 6.75l11.2 6.5M4.4 13.25l11.2-6.5M8 4.5l2 1.8 2-1.8M8 15.5l2-1.8 2 1.8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="t-gold" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.5" fill="#eab308"/><circle cx="10" cy="10" r="5.5" fill="#fde047" stroke="#fff" stroke-width="1.6"/><path d="M10 7.3v5.4" stroke="#a16207" stroke-width="1.8" stroke-linecap="round"/></symbol>
 </svg>
 <section id="lobby" hidden>
   <h1>Critter Defense</h1>
@@ -24,6 +28,7 @@
   <div id="teamPanel" class="panel" hidden>
     <div class="head"><button class="back small">‹ Back</button><h2>Team <b id="teamN">5</b>/5</h2></div>
     <div id="roster"></div>
+    <p class="legend"><span><svg class="ic"><use href="#t-single"/></svg>Single</span><span><svg class="ic"><use href="#t-aoe"/></svg>Area (AoE)</span><span><svg class="ic"><use href="#t-cc"/></svg>Slow (CC)</span><span><svg class="ic"><use href="#t-gold"/></svg>Gold</span></p>
     <p>Tap to add or remove. You need 5 critters to play. Epic and rarer critters unlock when pulled in the Gacha; stars boost damage.</p>
   </div>
   <div id="upPanel" class="panel" hidden>
@@ -54,6 +59,15 @@
 </header>
 <div id="stage">
   <canvas id="cv"></canvas>
+  <div id="toast" role="status" hidden></div>
+  <div id="confirmEnd" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="ceTitle">
+      <h2 id="ceTitle">End this run?</h2>
+      <p>ต้องการจบรอบนี้ใช่ไหม?</p>
+      <small>You'll still get gems for the waves you reached.</small>
+      <div class="row"><button id="ceYes" class="primary">End run</button><button id="ceNo">Keep playing</button></div>
+    </div>
+  </div>
   <div id="result" hidden>
     <div class="card">
       <h2>Game over</h2>
