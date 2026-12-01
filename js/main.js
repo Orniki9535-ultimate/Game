@@ -82,7 +82,7 @@ function buildBar() {                                         // the 5 team towe
 const traitHTML = k => {
   if (!save.traits[k]) return '<small class="trait">No trait</small>';
   const [t, r] = save.traits[k], T = TRAITS[t], R = TRAIT_TIERS[r];
-  return `<small class="trait" style="color:${R.color}"><b>${T.name} ${R.name}</b> ${T.desc(T.v[r])}</small>`;
+  return `<small class="trait" style="color:${T.color || R.color}"><b>${T.all ? T.name : T.name + ' ' + R.name}</b> ${T.all ? T.desc() : T.desc(T.v[r])}</small>`;
 };
 function renderTeam() {
   $('teamN').textContent = save.team.length; $('play').disabled = save.team.length !== TEAM_SIZE;

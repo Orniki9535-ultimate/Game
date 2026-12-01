@@ -28,10 +28,10 @@ function grantReward(n, scrolls) { save.gems += n; save.scrolls += scrolls; pers
 
 // Traits: a scroll rerolls an owned hero's trait and tier (the old one can come back).
 const pickW = list => { let x = Math.random() * list.reduce((a, t) => a + t.w, 0); return Math.max(0, list.findIndex(t => (x -= t.w) < 0)); };
-const trait = k => { const t = save.traits[k]; return t ? { [TRAITS[t[0]].stat]: TRAITS[t[0]].v[t[1]] } : {}; };  // e.g. { dmg: 1.1 }; {} = none
+const trait = k => { const t = save.traits[k], T = t && TRAITS[t[0]]; return !T ? {} : T.all || { [T.stat]: T.v[t[1]] }; };  // e.g. { dmg: 1.1 }; {} = none
 function rollTrait(k) {
   if (!owned(k) || save.scrolls < 1) return false;
-  save.traits[k] = [pickW(TRAITS), pickW(TRAIT_TIERS)];
+  const t = pickW(TRAITS); save.traits[k] = [t, TRAITS[t].all ? 0 : pickW(TRAIT_TIERS)];
   save.scrolls--; persist(); return true;
 }
 
