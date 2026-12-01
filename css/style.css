@@ -196,6 +196,7 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 .stats b { font-size: 1rem; }
 .abil { width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px; background: #f8fafc; }
 .abil p { text-align: left; margin: 3px 0 0; }
+.sic { width: 18px; height: 18px; padding: 2px; border-radius: 6px; background: #fff; vertical-align: -5px; margin-right: 4px; box-shadow: 0 0 0 1px #cbd5e1; }
 #refundPop { border: 0; padding: 0; background: none; }
 #refundPop::backdrop, #unitPop::backdrop { background: rgba(15,30,20,.45); }
 #bar[inert], #act[inert], #ctl[inert] { opacity: .5; }

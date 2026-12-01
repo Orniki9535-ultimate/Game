@@ -118,6 +118,18 @@ function tipHTML(k, lv) {
   s.push(...abilityLines(k, lv));
   return `<b style="color:${R.color}">${T.name}</b> <small>${R.name} · Lv ${lv + 1}</small><br><i>${T.desc}</i>${save.traits[k] ? '<br>' + traitHTML(k) : ''}<br>${s.join('<br>')}`;
 }
+const SIC = {                                                 // skill icons by skill.fx (24x24, drawn in currentColor)
+  nova: '<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/>',
+  beam: '<path d="M3 19L17 5l-1-2h5v5l-2-1L5 21z"/>',
+  chain: '<path d="M14 2L5 13h6l-2 9 9-12h-6z"/>',
+  pillar: '<path d="M5 2h3v20H5zm5.5 0h3v20h-3zM16 2h3v20h-3z"/>',
+  eclipse: '<path d="M14 3a9 9 0 1 0 7 12A7 7 0 1 1 14 3z"/>',
+  slash: '<path d="M6 3l3-1 7 19-3 1zM2 7l3-1 5 14-3 1zm12-4l3-1 5 14-3 1z"/>',
+  wisps: '<path d="M7 22a4 4 0 0 1-4-4c0-3 4-5 4-9 2 2 4 5 4 9a4 4 0 0 1-4 4zm10-6a3 3 0 0 1-3-3c0-2 3-4 3-7 2 2 3 4 3 7a3 3 0 0 1-3 3z"/>',
+  petals: '<circle cx="12" cy="6" r="4"/><circle cx="18" cy="12" r="4"/><circle cx="12" cy="18" r="4"/><circle cx="6" cy="12" r="4"/><circle cx="12" cy="12" r="2.5" fill="#fff"/>',
+  timber: '<path d="M2 5h20v4H2zm0 5h9v4H2zm11 0h9v4h-9zM2 15h20v4H2z"/>',
+  aurora: '<path d="M9 4l11-2v13a3 3 0 1 1-2-2.8V6l-7 1.3V17a3 3 0 1 1-2-2.8z"/>',
+};
 function abilityLines(k, lv) {                                // special abilities, shared by the tooltip and the unit info popup
   const T = TOWERS[k], s = [];
   if (T.splash) s.push(`Splash: hits all within ${T.splash}`);
@@ -126,7 +138,7 @@ function abilityLines(k, lv) {                                // special abiliti
   if (T.buff) s.push('Support: ' + Object.entries(T.buff).map(([b, v]) => `+${Math.round(v * (1 + lv * 0.25) * 100)}% ${{ dmg: 'damage', spd: 'attack speed', rng: 'range' }[b]}`).join(', ') + ` to allies within ${T.range}`);
   if (T.walls) s.push(`Summoner: up to ${T.walls} road walls, a new one every ${T.cd}s`);
   if (T.wisps) s.push(`Summoner: ${T.wisps} wisps strike for the damage above`);
-  if (T.skill) s.push(`✦ <b>${T.skill.name}</b>: ${T.skill.desc} (every ${T.skill.cd}s)`);
+  if (T.skill) s.push(`<svg class="sic" viewBox="0 0 24 24" fill="currentColor" style="color:${T.skill.col || T.aura}">${SIC[T.skill.fx]}</svg><b>${T.skill.name}</b>: ${T.skill.desc} (every ${T.skill.cd}s)`);
   return s;
 }
 const tip = document.body.appendChild(document.createElement('div')); tip.id = 'tip'; tip.hidden = true;
