@@ -46,7 +46,10 @@
       <button id="rollBtn" class="primary">Roll trait <span class="cost">📜 1</span></button>
       <small>📜 Trait Scrolls: <b id="scrolls">0</b> · bosses in Infinity drop them</small>
     </div>
-    <div id="traitHeroes"></div>
+    <div class="sortRow"><span></span><label class="sort">Sort <select id="traitSort">
+      <option value="rarity">Rarity</option><option value="stars">Stars</option><option value="cost">Cost</option><option value="name">Name</option><option value="">Default</option>
+    </select></label></div>
+    <div id="traitHeroes" class="ucards"></div>
     <details id="traitOdds"><summary>Trait chances</summary><div></div></details>
   </div>
   <div id="teamPanel" class="panel" hidden>
@@ -55,7 +58,7 @@
     <div class="sortRow"><button type="button" id="showAll" class="small" aria-pressed="false">Show all</button><label class="sort">Sort <select id="sortBy">
       <option value="rarity">Rarity</option><option value="stars">Stars</option><option value="cost">Cost</option><option value="name">Name</option><option value="">Default</option>
     </select></label></div>
-    <div id="roster"></div>
+    <div id="roster" class="ucards"></div>
     <p class="legend"><span><svg class="ic"><use href="#t-single"/></svg>Single</span><span><svg class="ic"><use href="#t-aoe"/></svg>Area (AoE)</span><span><svg class="ic"><use href="#t-cc"/></svg>Slow (CC)</span><span><svg class="ic"><use href="#t-gold"/></svg>Gold</span><span><svg class="ic"><use href="#t-buff"/></svg>Support</span><span><svg class="ic"><use href="#t-summon"/></svg>Summoner</span></p>
     <p>Tap a critter to see its stats and add it, tap a slot to remove it. You need 5 critters to play. Epic and rarer critters unlock when pulled in the Gacha; stars boost damage.</p>
   </div>

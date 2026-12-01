@@ -159,7 +159,9 @@ const SORTS = {                                                // roster compara
   cost: (a, b) => TOWERS[a].cost - TOWERS[b].cost,
   name: (a, b) => TOWERS[a].name.localeCompare(TOWERS[b].name),
 };
-$('sortBy').onchange = () => renderTeam();
+// locked always last, then the chosen key, then config order
+const sortUnits = (list, key) => list.sort((a, b) => !owned(a) - !owned(b) || (SORTS[key] ? SORTS[key](a, b) : 0) || a - b);
+$('sortBy').onchange = () => renderTeam(); $('traitSort').onchange = () => renderTraits();
 let showAll = false;                                          // roster lists only owned units unless toggled
 $('showAll').onclick = () => { showAll = !showAll; $('showAll').setAttribute('aria-pressed', showAll); $('showAll').textContent = showAll ? 'Owned only' : 'Show all'; renderTeam(); };
 function showUnit(k) {                                        // roster card tap: stats, skills and the add/remove button
@@ -197,8 +199,7 @@ function renderTeam() {
     return b;
   }));
   justAdded = null;
-  const by = SORTS[$('sortBy').value], order = TOWERS.map((_, k) => k)   // locked always last, then the chosen key, then config order
-    .filter(k => showAll || owned(k)).sort((a, b) => !owned(a) - !owned(b) || (by ? by(a, b) : 0) || a - b);
+  const order = sortUnits(TOWERS.map((_, k) => k).filter(k => showAll || owned(k)), $('sortBy').value);
   $('roster').replaceChildren(...order.map(k => {
     const T = TOWERS[k], b = document.createElement('button'), lock = !owned(k), R = RARITY[T.rarity];
     b.className = 'tcard r-' + R.name.toLowerCase() + (save.team.includes(T.id) ? ' on' : '') + (lock ? ' locked' : '');
@@ -329,13 +330,14 @@ function renderTraits(rolled) {
   const T = TOWERS[traitK], el = $('traitShow');
   $('scrolls').textContent = save.scrolls; $('rollBtn').disabled = !save.scrolls;
   $('rollBtn').firstChild.textContent = save.traits[traitK] ? 'Reroll trait ' : 'Roll trait ';
-  el.innerHTML = `<img src="${TOWER_IMG[traitK]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${traitHTML(traitK)}`;
+  el.innerHTML = `<img src="${TOWER_IMG[traitK]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(traitK))}${traitHTML(traitK)}`;
+  el.style.setProperty('--rc', RARITY[T.rarity].color);
   if (rolled) { el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal'); }
-  $('traitHeroes').replaceChildren(...TOWERS.map((H, k) => {
-    if (!owned(k)) return '';
-    const b = document.createElement('button');
-    b.className = 'tcard' + (k === traitK ? ' on' : '');
-    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt=""><b style="color:${RARITY[H.rarity].color}">${H.name}</b>${traitHTML(k)}`;
+  $('traitHeroes').replaceChildren(...sortUnits(TOWERS.map((_, k) => k).filter(owned), $('traitSort').value).map(k => {
+    const H = TOWERS[k], R = RARITY[H.rarity], b = document.createElement('button');
+    b.className = 'tcard r-' + R.name.toLowerCase() + (k === traitK ? ' on' : '');
+    b.style.setProperty('--rc', R.color);
+    b.innerHTML = `<i class="rtag">${R.name}</i><img src="${TOWER_IMG[k]}" alt=""><b style="color:${R.color}">${H.name}</b>${starsHTML(stars(k))}${traitHTML(k)}`;
     b.onclick = () => { traitK = k; renderTraits(); };
     return b;
   }));
