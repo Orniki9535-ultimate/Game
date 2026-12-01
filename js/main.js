@@ -8,6 +8,7 @@ function fit() {                                              // crisp canvas on
 fit(); addEventListener('resize', fit);
 
 function hud() {
+  if (over && paused) { paused = false; $('toast').hidden = true; }  // run ended while paused: drop the sticky popup
   $('wave').textContent = wave; $('gold').textContent = gold; $('lives').textContent = lives;
   $('best').textContent = best; $('quit').disabled = over;
   const tw = sel >= 0 ? grid[sel] : null;
@@ -31,13 +32,13 @@ $('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = endRun
 
 // Pause: freezes the simulation (game.js's `pause` is the between-waves timer, unrelated).
 let paused = false, toastT;
-function toast(msg) {                                         // short popup over the board
+function toast(msg, stay) {                                         // short popup over the board
   const t = $('toast'); t.textContent = msg; t.hidden = false;
   t.style.animation = 'none'; t.offsetWidth; t.style.animation = '';  // replay pop on rapid toggles
-  clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 1500);
+  clearTimeout(toastT); if (!stay) toastT = setTimeout(() => t.hidden = true, 1500);
 }
 function setPaused(p) {
-  p = p && !over; if (p !== paused) { sfx(p ? 'pause' : 'resume'); toast(p ? '⏸ หยุดเกมชั่วคราว' : '▶ เล่นต่อแล้ว'); }
+  p = p && !over; if (p !== paused) { sfx(p ? 'pause' : 'resume'); toast(p ? '⏸ หยุดเกมชั่วคราว' : '▶ เล่นต่อแล้ว', p); }
   paused = p; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; }
 $('pauseBtn').onclick = () => setPaused(!paused);
 
