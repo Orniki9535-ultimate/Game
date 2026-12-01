@@ -33,6 +33,7 @@ function buildBG(m) {
 for (const m of MAPS) m.bg = buildBG(m);
 
 let now = 0;
+const reduceSceneryMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const STAR_P = new Path2D(STAR_D), WING_P = new Path2D(WING_D);
 
 // 1-5 stars: plain gold. 6-10: (n-5) glowing stars flanked by flapping wings.
@@ -177,6 +178,11 @@ function draw(dt) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
   g.drawImage(map.bg, 0, 0, W, H);
+  if (map.drawLife) {
+    g.save();
+    map.drawLife(g, reduceSceneryMotion.matches ? 0 : now);
+    g.restore();
+  }
   drawPortal(); drawBoard(); drawWalls(); drawEnemies(); drawShots(); drawWisps(); drawAir();
   if (fx.dim) { g.fillStyle = `rgba(15,10,40,${fx.dim * 0.7})`; g.fillRect(-20, -20, W + 40, H + 40); }   // Total Eclipse
   drawFx(g); drawFocus();

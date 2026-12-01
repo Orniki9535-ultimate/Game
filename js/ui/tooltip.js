@@ -67,7 +67,7 @@ function abilityLines(k, lv) {                                // special abiliti
   if (T.splash) s.push(`Splash: hits all within ${T.splash}`);
   if (T.slow) s.push(`Slow: ${Math.round((1 - T.slow) * 100)}% for ${SLOW_TIME}s`);
   if (T.target === 'strong') s.push('Targets the enemy with most HP');
-  if (T.buff) s.push('Support: ' + Object.entries(T.buff).map(([b, v]) => buffText(b, v * (1 + lv * 0.25))).join(', ') + ` to allies within ${Math.round(rangeOf({ t: k, lv }))}`);
+  if (T.buff) s.push('Support: ' + Object.entries(T.buff).map(([b, v]) => buffText(b, v * auraStrength(k, lv))).join(', ') + ` to allies within ${Math.round(rangeOf({ t: k, lv }))}`);
   if (T.walls) s.push(`Summoner: up to ${T.walls} road walls, a new one every ${T.cd}s`);
   if (T.wisps) s.push(`Summoner: ${T.wisps} wisps strike for the damage above`);
   if (T.skill) s.push(`<svg class="sic" viewBox="0 0 24 24" fill="currentColor" style="color:${T.skill.col || T.aura}">${SIC[T.skill.fx]}</svg><b>${T.skill.name}</b>: ${T.skill.desc} (every ${T.skill.cd}s)`);

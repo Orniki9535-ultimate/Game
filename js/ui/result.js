@@ -20,7 +20,8 @@ function onRunEnd(r) {                                        // called by endRu
   const perWave = GEMS_PER_WAVE * runDifficulty, perBoss = GEMS_PER_BOSS * runDifficulty;
   $('rDetail').innerHTML = row(RIC.flag, `Waves cleared ${r.cleared} × ${perWave}`, r.cleared * perWave) +
     row(RIC.crown, `Bosses ${bossKills} × ${perBoss}`, bossKills * perBoss) +
-    (r.bonus ? row(RIC.trophy, 'Clear bonus', r.bonus) : '') + (r.scrolls ? row(RIC.scroll, 'Trait Scrolls', '+' + r.scrolls) : '');
+    (r.bonus ? row(RIC.trophy, 'Clear bonus', r.bonus) : '') +
+    (r.scrolls ? row(RIC.scroll, map.waves ? 'First 3-star clear · Trait Scroll' : 'Trait Scrolls', '+' + r.scrolls) : '');
   const total = $('rTotal'), gems = $('rGems'), t0 = performance.now(), dur = calm ? 0 : 900;
   total.textContent = save.gems - r.gems; cancelAnimationFrame(countT);
   (function count(t) {                                        // gem count-up, then the total catches up

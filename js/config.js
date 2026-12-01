@@ -44,20 +44,22 @@ const TOWERS = [];
 
 // Stages, filled by js/maps/<id>/map.js in lobby order. Each map carries its road, theme and difficulty:
 // waves (0 = endless), hp/speed (enemy multipliers), lives, goldK (starting gold multiplier), clear (gem bonus,
-// doubled on first clear), needs (map id that must be cleared first), finalBosses (bosses in the last wave), scrollsPerBoss (Trait Scrolls per boss killed).
+// doubled on first clear), needs (map id that must be cleared first), finalBosses (bosses in the last wave), scrollsPerBoss (Endless boss reward).
 const MAPS = [];
 const infinityStages = () => MAPS.filter(m => !m.rotate);
 
-// Traits: one permanent bonus per hero, rolled in the Gacha screen with a Trait Scroll (dropped by bosses on maps with `scrollsPerBoss`).
+// Traits: one permanent bonus per hero, rolled with a Trait Scroll or gems.
 // A roll picks a trait by `w`, then a tier (I/II/III) by TRAIT_TIERS[].w. `v[tier]` is the value of the trait's stat:
 // dmg/cd/range/farm multiply the hero's stat (cd lower = faster), crit = chance of a x2 hit, gold = extra gold per kill.
 // Any hero can roll Rich, but only gold makers (farm) get anything from it.
-// A trait with `all` has a single tier (no I/II/III) and applies every stat in it at once.
+// Traits with `all` apply every listed stat and can only roll with a Scroll.
+const GEM_TRAIT_COST = 1000;
 const TRAIT_TIERS = [
   { name: 'I',   w: 70, color: '#64748b' },
   { name: 'II',  w: 25, color: '#0284c7' },
   { name: 'III', w: 5,  color: '#c026d3' },
 ];
+const GEM_TRAIT_TIERS = [{ w: 85 }, { w: 12.5 }, { w: 2.5 }];
 const pct = v => Math.round(Math.abs(v - 1) * 100) + '%';
 const TRAITS = [
   { name: 'Sharp',     w: 30, stat: 'dmg',   v: [1.05, 1.1, 1.15], desc: v => '+' + pct(v) + ' damage' },
@@ -68,7 +70,10 @@ const TRAITS = [
   { name: 'Rich',      w: 10, stat: 'farm',  v: [1.2, 1.4, 1.6],   desc: v => '+' + pct(v) + ' gold made (gold makers only)' },
   { name: 'Mighty',    w: 2,  color: '#f59e0b', all: { dmg: 1.1, cd: 0.9, range: 1.1, crit: 0.1, gold: 1, farm: 1.2 },
     desc: () => '+10% damage, speed, range, crit · +1 gold per kill · +20% gold made' },
+  { name: 'Resonance', w: 1, color: '#0e7490', all: { range: 2, outgoingBuff: 1.25 },
+    desc: () => '+100% unit range · +25% strength of buffs given to allies' },
 ];
+const GEM_TRAITS = TRAITS.filter(t => !t.all);
 
 const CARDS = TOWERS;                                         // every tower is also a gacha card (same index)
 const cardRarity = i => CARDS[i].rarity;
