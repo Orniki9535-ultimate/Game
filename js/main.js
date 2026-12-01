@@ -143,7 +143,7 @@ $('bar').addEventListener('pointerdown', ev => {
 for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('bar').addEventListener(e, ev => { if (ev.pointerType !== 'mouse') { clearTimeout(pressT); barK = -1; } });
 $('bar').addEventListener('contextmenu', ev => ev.preventDefault());   // no browser menu on long-press
 function renderTeam() {
-  $('teamN').textContent = save.team.length; $('play').disabled = save.team.length !== TEAM_SIZE;
+  $('teamN').textContent = save.team.length; updatePlay();
   $('parade').replaceChildren(...teamTowers().map(k => Object.assign(new Image(), { src: TOWER_IMG[k], alt: TOWERS[k].name })));
   $('roster').replaceChildren(...TOWERS.map((T, k) => {
     const b = document.createElement('button'), lock = !owned(k);
@@ -154,22 +154,45 @@ function renderTeam() {
     return b;
   }));
 }
-const tab = t => ['home', 'stagePanel', 'teamPanel', 'upPanel', 'gachaPanel'].forEach(id => $(id).hidden = id !== t);
+const tab = t => { ['home', 'teamPanel', 'upPanel', 'gachaPanel'].forEach(id => $(id).hidden = id !== t); if (t === 'home') goStage(cur); };
 $('toTeam').onclick = () => tab('teamPanel'); $('toUp').onclick = () => tab('upPanel'); $('toGacha').onclick = () => tab('gachaPanel');
 document.querySelectorAll('.back').forEach(b => b.onclick = () => tab('home'));
 const starRow = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}">★</i>`).join('');
+// Stage carousel on the home screen: swipe (native scroll-snap) or use the arrows; Play starts the one in view.
+let cur = 0;
+try { cur = Math.max(0, MAPS.findIndex(m => m.id === localStorage.getItem('critMap'))) } catch (e) {}
 function renderStages() {
   $('stages').replaceChildren(...MAPS.map(m => {
-    const b = document.createElement('button'), lock = !unlocked(m);
-    b.className = 'stage' + (lock ? ' locked' : ''); b.disabled = lock;
-    b.innerHTML = `<img src="${m.thumb ||= m.bg.toDataURL()}" alt=""><div><b>${m.name}</b><span class="tag" style="background:${m.color}">${m.label}</span>
-      <small>${lock ? '🔒 Clear ' + MAPS.find(n => n.id === m.needs).name + ' first'
+    const el = document.createElement('div'), lock = !unlocked(m);
+    el.className = 'stage' + (lock ? ' locked' : '');
+    el.innerHTML = `<div class="shot"><img src="${m.thumb ||= m.bg.toDataURL()}" alt="">${lock ? '<span class="lock">🔒</span>' : ''}</div>
+      <b>${m.name} <span class="tag" style="background:${m.color}">${m.label}</span></b>
+      <small>${lock ? 'Clear ' + MAPS.find(n => n.id === m.needs).name + ' to unlock'
         : m.waves ? `${m.waves} waves · ${m.lives} lives · clear +${m.clear * (save.stars[m.id] ? 1 : 2)} gems` : `Never ends · best wave ${best}`}</small>
-      ${m.waves ? `<span class="srow">${starRow(save.stars[m.id] || 0)}</span>` : ''}</div>`;
-    b.onclick = () => { setMap(m); show('game'); };
-    return b;
+      <span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span>`;
+    return el;
   }));
+  $('dots').innerHTML = MAPS.map(() => '<i></i>').join('');
+  goStage(cur);
 }
+function goStage(i, smooth) {
+  cur = Math.max(0, Math.min(MAPS.length - 1, i)); const s = $('stages');
+  s.scrollTo({ left: cur * s.clientWidth, behavior: smooth ? 'smooth' : 'instant' });
+  showStage();
+}
+function showStage() {
+  [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === cur));
+  $('prevMap').disabled = cur === 0; $('nextMap').disabled = cur === MAPS.length - 1;
+  try { localStorage.setItem('critMap', MAPS[cur].id) } catch (e) {}
+  updatePlay();
+}
+const updatePlay = () => $('play').disabled = save.team.length !== TEAM_SIZE || !unlocked(MAPS[cur]);
+$('stages').addEventListener('scroll', () => {
+  const s = $('stages'), i = Math.round(s.scrollLeft / s.clientWidth);
+  if (s.clientWidth && i !== cur) { cur = i; showStage(); }
+});
+$('prevMap').onclick = () => goStage(cur - 1, true);
+$('nextMap').onclick = () => goStage(cur + 1, true);
 function renderLobby() {
   renderTeam(); renderStages();
   $('gems').textContent = save.gems; $('lobbyBest').textContent = best;
@@ -224,7 +247,7 @@ function onRunEnd(r) {                                        // called by endRu
   $('rDetail').textContent = `${r.cleared} waves × ${GEMS_PER_WAVE} + ${bossKills} bosses × ${GEMS_PER_BOSS}` + (r.bonus ? ` + clear bonus ${r.bonus}` : '');
   $('result').hidden = false;
 }
-$('play').onclick = () => tab('stagePanel');
+$('play').onclick = () => { setMap(MAPS[cur]); show('game'); };
 $('again').onclick = () => show('game');
 $('toLobby').onclick = () => show('lobby');
 addEventListener('pointerdown', unlockAudio);
