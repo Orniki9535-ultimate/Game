@@ -73,12 +73,39 @@ function show(screen) {                                       // 'lobby' | 'game
 function buildBar() {                                         // the 5 team towers; pick one, then tap grass to build it
   $('bar').replaceChildren(...teamTowers().map(k => {
     const b = document.createElement('button'), T = TOWERS[k];
-    b.dataset.k = k; b.title = T.name + ': ' + T.desc;
+    b.dataset.k = k;
     b.innerHTML = `<img src="${TOWER_IMG[k]}" alt="${T.name}">${coin(T.cost)}`;
     b.onclick = () => { pick = k; sel = -1; };
     return b;
   }));
 }
+// Hover tooltip (mouse only) for bar buttons and placed towers: the unit's skills at its current level.
+function tipHTML(k, lv) {
+  const T = TOWERS[k], R = RARITY[T.rarity], s = [];
+  if (T.farm) s.push(`Makes <b>+${T.farm * (lv + 1)}</b> gold every ${T.cd}s`);
+  else s.push(`Damage <b>${dmgOf({ t: k, lv })}</b> · every ${T.cd}s · range ${T.range}`);
+  if (T.splash) s.push(`Splash: hits all within ${T.splash}`);
+  if (T.slow) s.push(`Slow: ${Math.round((1 - T.slow) * 100)}% for ${SLOW_TIME}s`);
+  if (T.target === 'strong') s.push('Targets the enemy with most HP');
+  return `<b style="color:${R.color}">${T.name}</b> <small>${R.name} · Lv ${lv + 1}</small><br><i>${T.desc}</i><br>${s.join('<br>')}`;
+}
+const tip = document.body.appendChild(document.createElement('div')); tip.id = 'tip'; tip.hidden = true;
+addEventListener('pointermove', ev => {
+  let html = '';
+  if (ev.pointerType === 'mouse' && !$('game').hidden) {
+    const b = ev.target.closest('#bar button');
+    if (b) html = tipHTML(+b.dataset.k, 0);
+    else if (ev.target === cv) {
+      const r = cv.getBoundingClientRect(), s = W / r.width;
+      const x = (ev.clientX - r.left) * s / CELL | 0, y = (ev.clientY - r.top) * s / CELL | 0, tw = grid[y * COLS + x];
+      if (tw) html = tipHTML(tw.t, tw.lv);
+    }
+  }
+  tip.hidden = !html; if (!html) return;
+  tip.innerHTML = html;
+  tip.style.left = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px';
+  tip.style.top = Math.max(8, ev.clientY - tip.offsetHeight - 12) + 'px';
+});
 function renderTeam() {
   $('teamN').textContent = save.team.length; $('play').disabled = save.team.length !== TEAM_SIZE;
   $('parade').replaceChildren(...teamTowers().map(k => Object.assign(new Image(), { src: TOWER_IMG[k], alt: TOWERS[k].name })));

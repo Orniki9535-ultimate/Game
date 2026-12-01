@@ -121,3 +121,6 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 .cardSlot.r-legendary { box-shadow: 0 0 12px #fb923c; background: linear-gradient(180deg, #fff, #fff7ed); }
 .cardSlot.r-mythic { box-shadow: 0 0 0 2px #f5d0fe, 0 0 14px #e879f9; background: linear-gradient(180deg, #fff, #fdf4ff); }
 #pullInfo { white-space: pre-line; text-align: center; }
+#tip { position: fixed; z-index: 9; pointer-events: none; max-width: 240px; padding: 8px 10px; border-radius: 10px;
+  background: rgba(15,30,22,.92); color: #f0fdf4; font-size: .8rem; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+#tip small { color: #a7c4b2; } #tip > b:first-child { filter: brightness(1.9); } #tip i { color: #d1fae5; }
