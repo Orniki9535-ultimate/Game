@@ -273,13 +273,6 @@ function renderLobby() {
   $('pullInfo').textContent = 'Guaranteed: ' +
     RARITY.map((_, r) => r).filter(r => RARITY[r].pity).map(r => `${RARITY[r].name}${r < RARITY.length - 1 ? '+' : ''} in ${RARITY[r].pity - save.pity[r]}`).join(' · ');
   renderTraits();
-  $('cards').replaceChildren(...CARDS.map((_, lv) => {
-    const n = save.cards[lv], R = RARITY[cardRarity(lv)], el = document.createElement('div');
-    el.className = 'cardSlot' + (n ? '' : ' locked') + ' r-' + R.name.toLowerCase(); el.style.borderColor = R.color;
-    el.innerHTML = `${tagsHTML(CARDS[lv])}<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
-      ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · ${nextStarAt(lv) ? `${n}/${nextStarAt(lv)}` : 'MAX'}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>${n ? traitHTML(lv) : ''}`;
-    return el;
-  }));
 }
 // Traits page: pick an owned hero, spend a scroll to roll its trait. Odds come straight from TRAITS / TRAIT_TIERS.
 let traitK = 0;
