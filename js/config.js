@@ -15,16 +15,17 @@ const UPGRADES = [
 // Cards raise stars: `steps[k]` = cards needed for star k+1 (star 1 = first copy). Each star adds `per` damage.
 // Rarity rates `w` are fixed percentages (must total 100); a hero is then picked evenly within the rolled rarity.
 // pity: a hero of this tier or better is guaranteed within that many pulls.
+// refund: gems per card pulled after the hero is already at MAX_STARS (rounded up per pull).
 // Simulated median pulls to 10 stars, ~5 pulls per run:
 //   pool 3/3/3/2/1: Common ~415, Rare ~735, Epic ~875, Legendary ~1070, Mythic ~1315 (before the Secret tier and 15 new heroes)
 const PULL_COST = 10, MAX_STARS = 10;
 const RARITY = [
-  { name: 'Common',    w: 61.5, per: 0.05, color: '#64748b', copies: [8, 16], pity: 0,   steps: [1, 10, 20, 35, 55, 80, 120, 170, 230, 300] },
-  { name: 'Rare',      w: 20, per: 0.10, color: '#0284c7', copies: [1, 3],  pity: 10,  steps: [1, 2, 3, 5, 7, 9, 12, 16, 20, 25] },
-  { name: 'Epic',      w: 12, per: 0.15, color: '#7c3aed', copies: [1, 2],  pity: 40,  steps: [1, 1, 2, 3, 4, 5, 6, 8, 10, 13] },
-  { name: 'Legendary', w: 5,  per: 0.20, color: '#ea580c', copies: [1, 1],  pity: 100, steps: [1, 1, 2, 2, 2, 3, 3, 4, 4, 5] },
-  { name: 'Mythic',    w: 1,  per: 0.25, color: '#c026d3', copies: [1, 1],  pity: 200, steps: [1, 1, 1, 1, 1, 2, 2, 2, 2, 2] },
-  { name: 'Secret',    w: 0.5, per: 0.30, color: '#1e293b', copies: [1, 1],  pity: 400, steps: [1, 1, 1, 1, 1, 1, 2, 2, 2, 2] },
+  { name: 'Common',    w: 61.5, per: 0.05, color: '#64748b', copies: [8, 16], pity: 0,   refund: 0.25, steps: [1, 10, 20, 35, 55, 80, 120, 170, 230, 300] },
+  { name: 'Rare',      w: 20, per: 0.10, color: '#0284c7', copies: [1, 3],  pity: 10,  refund: 2,    steps: [1, 2, 3, 5, 7, 9, 12, 16, 20, 25] },
+  { name: 'Epic',      w: 12, per: 0.15, color: '#7c3aed', copies: [1, 2],  pity: 40,  refund: 5,    steps: [1, 1, 2, 3, 4, 5, 6, 8, 10, 13] },
+  { name: 'Legendary', w: 5,  per: 0.20, color: '#ea580c', copies: [1, 1],  pity: 100, refund: 10,   steps: [1, 1, 2, 2, 2, 3, 3, 4, 4, 5] },
+  { name: 'Mythic',    w: 1,  per: 0.25, color: '#c026d3', copies: [1, 1],  pity: 200, refund: 25,   steps: [1, 1, 1, 1, 1, 2, 2, 2, 2, 2] },
+  { name: 'Secret',    w: 0.5, per: 0.30, color: '#1e293b', copies: [1, 1],  pity: 400, refund: 50,   steps: [1, 1, 1, 1, 1, 1, 2, 2, 2, 2] },
 ];
 
 // Tower roster. The lobby picks TEAM_SIZE of these. Damage grows x2.3 per level, upgrade price = cost * 2^level.

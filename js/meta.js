@@ -70,6 +70,8 @@ function pull() {
   for (let q = 0; q <= r; q++) save.pity[q] = 0;
   const pool = POOLS[r], lv = pool[Math.random() * pool.length | 0];
   const [a, b] = RARITY[r].copies, got = a + (Math.random() * (b - a + 1) | 0), before = stars(lv);
-  save.cards[lv] += got; persist();
-  return { lv, got, isNew: before === 0, starUp: stars(lv) - before };
+  const room = Math.max(0, STAR_AT[r].at(-1) - save.cards[lv]), extra = Math.max(0, got - room);  // cards past max stars
+  const back = Math.ceil(extra * RARITY[r].refund);
+  save.cards[lv] += got - extra; save.gems += back; persist();
+  return { lv, got, refund: back, isNew: before === 0, starUp: stars(lv) - before };
 }
