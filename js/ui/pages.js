@@ -14,9 +14,11 @@ function renderLobby(rolledTrait) {
     return el;
   }));
   justBought = null;
-  for (const b of document.querySelectorAll('.pullBtn')) {
-    const cost = (b.hasAttribute('data-moon') ? MOON_PULL_COST : PULL_COST) * b.dataset.n;
-    b.querySelector('.cost span').textContent = cost.toLocaleString('en-US'); b.disabled = save.gems < cost;
+  for (const [buttons, unitCost] of pullActions) {
+    for (const b of buttons) {
+      const cost = unitCost * b.dataset.n;
+      b.querySelector('.cost span').textContent = cost.toLocaleString('en-US'); b.disabled = save.gems < cost;
+    }
   }
   const open = [...$('rates').children].map(d => d.open);      // keep dropdowns open across re-renders
   $('rates').replaceChildren(...RARITY.map((R, r) => {
@@ -137,7 +139,13 @@ function pullFx(r, lv, more, sound) {
   el.onclick = e => { if (e.target.id === 'skipFx' || flipped) close(); };
 }
 
-for (const b of document.querySelectorAll('.pullBtn')) b.onclick = () => pullMany(+b.dataset.n, b.hasAttribute('data-moon'));
+const pullActions = [
+  [document.querySelectorAll('#gacha .pullBtn'), PULL_COST, false],
+  [document.querySelectorAll('#moonBanner .moonPullBtn'), MOON_PULL_COST, true],
+];
+for (const [buttons, , moon] of pullActions) {
+  for (const b of buttons) b.onclick = () => pullMany(+b.dataset.n, moon);
+}
 $('rates').onclick = e => { const b = e.target.closest('[data-k]'); if (b) showUnit(+b.dataset.k, false); };
 
 for (const button of $('bannerTabs').children) button.onclick = () => {

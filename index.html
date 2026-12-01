@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Critter Defense</title>
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/team.css">
-<link rel="stylesheet" href="css/pages.css">
-<link rel="stylesheet" href="css/gacha.css">
-<link rel="stylesheet" href="css/tip.css">
-<link rel="stylesheet" href="css/stage.css">
-<link rel="stylesheet" href="css/pullfx.css">
+<link rel="stylesheet" href="css/base.css?v=20261201-gacha-board">
+<link rel="stylesheet" href="css/team.css?v=20261201-gacha-board">
+<link rel="stylesheet" href="css/pages.css?v=20261201-gacha-board">
+<link rel="stylesheet" href="css/gacha.css?v=20261201-gacha-board">
+<link rel="stylesheet" href="css/tip.css?v=20261201-gacha-board">
+<link rel="stylesheet" href="css/stage.css?v=20261201-gacha-board">
+<link rel="stylesheet" href="css/pullfx.css?v=20261201-gacha-board">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -114,9 +114,9 @@
         <div id="moonResult" class="gachaResult" aria-live="polite"><span>Pull a Moon Shadow card!</span></div>
       </div>
       <div class="pullRow">
-        <button class="primary pullBtn" data-n="1" data-moon type="button">×1 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span></span></span></button>
-        <button class="primary pullBtn main" data-n="10" data-moon type="button">×10 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span></span></span></button>
-        <button class="primary pullBtn" data-n="100" data-moon type="button">×100 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span></span></span></button>
+        <button class="primary moonPullBtn" data-n="1" type="button" disabled>×1 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span>1,000</span></span></button>
+        <button class="primary moonPullBtn main" data-n="10" type="button" disabled>×10 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span>10,000</span></span></button>
+        <button class="primary moonPullBtn" data-n="100" type="button" disabled>×100 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span>100,000</span></span></button>
       </div>
       <small>Fixed rates · No pity or guaranteed pull</small>
       <div id="moonRates" class="gachaRates"></div>
@@ -209,64 +209,64 @@
     <div class="row"><button class="primary">OK</button></div>
   </form>
 </dialog>
-<script src="js/config.js"></script>
+<script src="js/config.js?v=20261201-gacha-board"></script>
 <!-- One folder per unit / map. Unit order = save order: append new ones at the end. -->
-<script src="js/units/pup/unit.js"></script>
-<script src="js/units/fox/unit.js"></script>
-<script src="js/units/hound/unit.js"></script>
-<script src="js/units/cat/unit.js"></script>
-<script src="js/units/lion/unit.js"></script>
-<script src="js/units/bear/unit.js"></script>
-<script src="js/units/piggy/unit.js"></script>
-<script src="js/units/dragon/unit.js"></script>
-<script src="js/units/bunny/unit.js"></script>
-<script src="js/units/thunder/unit.js"></script>
-<script src="js/units/panda/unit.js"></script>
-<script src="js/units/phoenix/unit.js"></script>
-<script src="js/units/kitsune/unit.js"></script>
-<script src="js/units/qilin/unit.js"></script>
-<script src="js/units/hamster/unit.js"></script>
-<script src="js/units/owl/unit.js"></script>
-<script src="js/units/penguin/unit.js"></script>
-<script src="js/units/koala/unit.js"></script>
-<script src="js/units/wolf/unit.js"></script>
-<script src="js/units/deer/unit.js"></script>
-<script src="js/units/abyss/unit.js"></script>
-<script src="js/units/unicorn/unit.js"></script>
-<script src="js/units/eclipse/unit.js"></script>
-<script src="js/units/tiger/unit.js"></script>
-<script src="js/units/chick/unit.js"></script>
-<script src="js/units/otter/unit.js"></script>
-<script src="js/units/swan/unit.js"></script>
-<script src="js/units/beaver/unit.js"></script>
-<script src="js/units/lantern/unit.js"></script>
-<script src="js/units/squirrel/unit.js"></script>
-<script src="js/units/moon-shadow.js"></script>
-<script src="js/maps/meadow/map.js"></script>
-<script src="js/maps/meadow/enemies.js"></script>
-<script src="js/maps/desert/map.js"></script>
-<script src="js/maps/desert/enemies.js"></script>
-<script src="js/maps/volcano/map.js"></script>
-<script src="js/maps/volcano/enemies.js"></script>
-<script src="js/maps/snow/map.js"></script>
-<script src="js/maps/snow/enemies.js"></script>
-<script src="js/maps/late-game.js"></script>
-<script src="js/maps/moon-sanctuary.js"></script>
-<script src="js/maps/infinity/map.js"></script>
-<script src="js/maps/infinity/enemies.js"></script>
-<script src="js/sprites.js"></script>
-<script src="js/fx.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/meta.js"></script>
-<script src="js/game.js"></script>
-<script src="js/render.js"></script>
-<script src="js/ui/hud.js"></script>
-<script src="js/ui/tooltip.js"></script>
-<script src="js/ui/team.js"></script>
-<script src="js/ui/stage.js"></script>
-<script src="js/ui/pages.js"></script>
-<script src="js/ui/result.js"></script>
-<script src="js/ui/save-transfer.js"></script>
-<script src="js/main.js"></script>
+<script src="js/units/pup/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/fox/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/hound/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/cat/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/lion/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/bear/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/piggy/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/dragon/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/bunny/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/thunder/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/panda/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/phoenix/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/kitsune/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/qilin/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/hamster/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/owl/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/penguin/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/koala/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/wolf/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/deer/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/abyss/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/unicorn/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/eclipse/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/tiger/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/chick/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/otter/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/swan/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/beaver/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/lantern/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/squirrel/unit.js?v=20261201-gacha-board"></script>
+<script src="js/units/moon-shadow.js?v=20261201-gacha-board"></script>
+<script src="js/maps/meadow/map.js?v=20261201-gacha-board"></script>
+<script src="js/maps/meadow/enemies.js?v=20261201-gacha-board"></script>
+<script src="js/maps/desert/map.js?v=20261201-gacha-board"></script>
+<script src="js/maps/desert/enemies.js?v=20261201-gacha-board"></script>
+<script src="js/maps/volcano/map.js?v=20261201-gacha-board"></script>
+<script src="js/maps/volcano/enemies.js?v=20261201-gacha-board"></script>
+<script src="js/maps/snow/map.js?v=20261201-gacha-board"></script>
+<script src="js/maps/snow/enemies.js?v=20261201-gacha-board"></script>
+<script src="js/maps/late-game.js?v=20261201-gacha-board"></script>
+<script src="js/maps/moon-sanctuary.js?v=20261201-gacha-board"></script>
+<script src="js/maps/infinity/map.js?v=20261201-gacha-board"></script>
+<script src="js/maps/infinity/enemies.js?v=20261201-gacha-board"></script>
+<script src="js/sprites.js?v=20261201-gacha-board"></script>
+<script src="js/fx.js?v=20261201-gacha-board"></script>
+<script src="js/audio.js?v=20261201-gacha-board"></script>
+<script src="js/meta.js?v=20261201-gacha-board"></script>
+<script src="js/game.js?v=20261201-gacha-board"></script>
+<script src="js/render.js?v=20261201-gacha-board"></script>
+<script src="js/ui/hud.js?v=20261201-gacha-board"></script>
+<script src="js/ui/tooltip.js?v=20261201-gacha-board"></script>
+<script src="js/ui/team.js?v=20261201-gacha-board"></script>
+<script src="js/ui/stage.js?v=20261201-gacha-board"></script>
+<script src="js/ui/pages.js?v=20261201-gacha-board"></script>
+<script src="js/ui/result.js?v=20261201-gacha-board"></script>
+<script src="js/ui/save-transfer.js?v=20261201-gacha-board"></script>
+<script src="js/main.js?v=20261201-gacha-board"></script>
 </body>
 </html>
