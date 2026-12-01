@@ -31,7 +31,9 @@ $('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = endRun
 
 // Pause: freezes the simulation (game.js's `pause` is the between-waves timer, unrelated).
 let paused = false;
-function setPaused(p) { paused = p && !over; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; }
+function setPaused(p) {
+  p = p && !over; if (p !== paused) sfx(p ? 'pause' : 'resume');   // audible cue on pause/resume
+  paused = p; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; }
 $('pauseBtn').onclick = () => setPaused(!paused);
 
 // Game speed: Off (x1) -> x1.5 -> x2, remembered in this browser.
