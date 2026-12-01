@@ -111,13 +111,19 @@ const traitHTML = k => {
   return `<small class="trait" style="color:${T.color || R.color}"><b>${T.all ? T.name : T.name + ' ' + R.name}</b> ${T.all ? T.desc() : T.desc(T.v[r])}</small>`;
 };
 // Tooltip: a bar unit (mouse hover / touch long-press) or the clicked tower on the board.
-function tipHTML(k, lv) {
-  const T = TOWERS[k], R = RARITY[T.rarity], s = [];
-  const tr = trait(k), every = +cdOf({ t: k }).toFixed(2);
+// On the board `tw` is the placed tower, so stats include support buffs (tw.bf) and haste.
+const BUFF_NAMES = { dmg: 'damage', spd: 'attack speed', rng: 'range' };
+function tipHTML(k, lv, tw = { t: k, lv }) {
+  const T = TOWERS[k], R = RARITY[T.rarity], s = [], bf = tw.bf || {};
+  const tr = trait(k), every = +cdOf(tw).toFixed(2), up = b => bf[b] ? `<em class="bup">+${Math.round(bf[b] * 100)}%</em>` : '';
+  const stat = (n, v, b) => `<div><small>${n}</small><b>${v}</b>${b ? up(b) : ''}</div>`;
+  let stats = '';
   if (T.farm) s.push(`Makes <b>+${Math.round(T.farm * (lv + 1) * (tr.farm || 1))}</b> gold every ${every}s`);
-  else if (!T.buff && !T.walls) s.push(`Damage <b>${dmgOf({ t: k, lv })}</b> · every ${every}s · range ${Math.round(rangeOf({ t: k }))}`);
+  else stats = `<div class="tstats">${stat('Damage', T.buff || T.walls ? '–' : dmgOf(tw), 'dmg')}${stat('Every', every + 's', 'spd')}${stat('Range', Math.round(rangeOf(tw)) || '–', !T.buff && 'rng')}</div>`;
+  const buffs = Object.keys(BUFF_NAMES).filter(b => bf[b]);
+  if (buffs.length) s.push(`<span class="bup">▲ Support buff: ${buffs.map(b => `+${Math.round(bf[b] * 100)}% ${BUFF_NAMES[b]}`).join(', ')}</span>`);
   s.push(...abilityLines(k, lv));
-  return `<b style="color:${R.color}">${T.name}</b> <small>${R.name} · Lv ${lv + 1}</small><br><i>${T.desc}</i>${save.traits[k] ? '<br>' + traitHTML(k) : ''}<br>${s.join('<br>')}`;
+  return `<b style="color:${R.color}">${T.name}</b> <small>${R.name} · Lv ${lv + 1}</small><br><i>${T.desc}</i>${save.traits[k] ? '<br>' + traitHTML(k) : ''}${stats}${stats ? '' : '<br>'}${s.join('<br>')}`;
 }
 const SIC = {                                                 // skill icons by skill.fx (24x24, drawn in currentColor)
   nova: '<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/>',
@@ -136,7 +142,7 @@ function abilityLines(k, lv) {                                // special abiliti
   if (T.splash) s.push(`Splash: hits all within ${T.splash}`);
   if (T.slow) s.push(`Slow: ${Math.round((1 - T.slow) * 100)}% for ${SLOW_TIME}s`);
   if (T.target === 'strong') s.push('Targets the enemy with most HP');
-  if (T.buff) s.push('Support: ' + Object.entries(T.buff).map(([b, v]) => `+${Math.round(v * (1 + lv * 0.25) * 100)}% ${{ dmg: 'damage', spd: 'attack speed', rng: 'range' }[b]}`).join(', ') + ` to allies within ${T.range}`);
+  if (T.buff) s.push('Support: ' + Object.entries(T.buff).map(([b, v]) => `+${Math.round(v * (1 + lv * 0.25) * 100)}% ${BUFF_NAMES[b]}`).join(', ') + ` to allies within ${T.range}`);
   if (T.walls) s.push(`Summoner: up to ${T.walls} road walls, a new one every ${T.cd}s`);
   if (T.wisps) s.push(`Summoner: ${T.wisps} wisps strike for the damage above`);
   if (T.skill) s.push(`<svg class="sic" viewBox="0 0 24 24" fill="currentColor" style="color:${T.skill.col || T.aura}">${SIC[T.skill.fx]}</svg><b>${T.skill.name}</b>: ${T.skill.desc} (every ${T.skill.cd}s)`);
@@ -158,7 +164,7 @@ function updateTip() {                                        // every frame: pl
   } else if (f >= 0 && grid[f] && !$('game').hidden && !paused && !over) {
     const c = cv.getBoundingClientRect(), s = c.width / W, [cx, cy] = center(f);
     r = { left: c.left + (cx - 20) * s, width: 40 * s };
-    html = tipHTML(grid[f].t, grid[f].lv); top = c.top + (cy - 26) * s; bottom = c.top + (cy + 22) * s;
+    html = tipHTML(grid[f].t, grid[f].lv, grid[f]); top = c.top + (cy - 26) * s; bottom = c.top + (cy + 22) * s;
   }
   const act = $('act'), board = html && barK < 0;               // Upgrade/Sell panel sits under the selected tower (above it near the bottom)
   act.hidden = !board;
