@@ -94,7 +94,7 @@ function buildBar() {                                         // the 5 team towe
     return b;
   }));
 }
-// Hover tooltip (mouse only) on the bottom bar's buttons: the unit's skills.
+// Tooltip on the bottom bar's buttons (mouse hover, or long-press on touch): the unit's skills.
 function tipHTML(k, lv) {
   const T = TOWERS[k], R = RARITY[T.rarity], s = [];
   if (T.farm) s.push(`Makes <b>+${T.farm * (lv + 1)}</b> gold every ${T.cd}s`);
@@ -106,16 +106,25 @@ function tipHTML(k, lv) {
 }
 const tip = document.body.appendChild(document.createElement('div')); tip.id = 'tip'; tip.hidden = true;
 addEventListener('pointermove', ev => {
-  let html = '';
-  if (ev.pointerType === 'mouse' && !$('game').hidden) {
-    const b = ev.target.closest('#bar button');
-    if (b) html = tipHTML(+b.dataset.k, 0);
-  }
+  if (ev.pointerType !== 'mouse') return;                     // touch uses long-press below
+  const b = !$('game').hidden && ev.target.closest('#bar button');
+  showTip(b ? tipHTML(+b.dataset.k, 0) : '', ev.clientX + 14, ev.clientY - 12);
+});
+function showTip(html, x, y) {                                // x,y = bottom-left anchor, kept on screen
   tip.hidden = !html; if (!html) return;
   tip.innerHTML = html;
-  tip.style.left = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px';
-  tip.style.top = Math.max(8, ev.clientY - tip.offsetHeight - 12) + 'px';
+  tip.style.left = Math.max(8, Math.min(x, innerWidth - tip.offsetWidth - 8)) + 'px';
+  tip.style.top = Math.max(8, y - tip.offsetHeight) + 'px';
+}
+// Touch: long-press a bar button to show its tooltip above it; lifting the finger hides it.
+let pressT;
+$('bar').addEventListener('pointerdown', ev => {
+  const b = ev.target.closest('button');
+  if (!b || ev.pointerType === 'mouse') return;
+  pressT = setTimeout(() => { const r = b.getBoundingClientRect(); showTip(tipHTML(+b.dataset.k, 0), r.left + r.width / 2 - 110, r.top - 8); }, 450);
 });
+for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('bar').addEventListener(e, () => { clearTimeout(pressT); tip.hidden = true; });
+$('bar').addEventListener('contextmenu', ev => ev.preventDefault());   // no browser menu on long-press
 function renderTeam() {
   $('teamN').textContent = save.team.length; $('play').disabled = save.team.length !== TEAM_SIZE;
   $('parade').replaceChildren(...teamTowers().map(k => Object.assign(new Image(), { src: TOWER_IMG[k], alt: TOWERS[k].name })));

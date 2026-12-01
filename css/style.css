@@ -135,3 +135,4 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 #bar .tags svg { width: 14px; height: 14px; }
 .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: .8rem; }
 .legend span { display: inline-flex; align-items: center; gap: 4px; }
+#bar img { -webkit-touch-callout: none; pointer-events: none; }
