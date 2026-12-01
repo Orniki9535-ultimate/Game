@@ -41,6 +41,19 @@ const TEAM_SIZE = 5, MAX_LV = 5, DMG_GROWTH = 2.3, SLOW_TIME = 1.5;
 // Filled by js/units/<id>/unit.js. Saves index cards by position, so keep the <script> order in index.html
 // and add new units at the end.
 const TOWERS = [];
+const MOON_PULL_COST = 1000;
+const MOON_SKILL_ICONS = {
+  seal: 'M5 2h14v5l-3 3v7l-4 5-4-5v-7L5 7zm6 3v5h2V5zm0 8v5h2v-5z',
+  clone: 'M3 5h8v3H6v10H3zm5 5h5V7l8 5v7H8z',
+  spark: 'M13 1L4 13h7l-1 10 10-13h-7z',
+  barrier: 'M2 7h20v13H2zm2 3v3h6v-3zm8 0v3h8v-3zm-8 5v3h10v-3zm12 0v3h4v-3z',
+  vortex: 'M21 8c-2-7-14-8-18-1-4 7 2 15 9 15 5 0 9-4 9-8 0-5-6-8-10-5-3 2-3 6 0 7 2 1 4 0 4-2-3 1-4-2-1-3 4-1 6 4 3 7-5 5-13 1-13-5 0-7 10-11 17-5z',
+  venom: 'M12 1C8 7 4 11 4 16a8 7 0 0 0 16 0c0-5-4-9-8-15zm-3 16 1 2h4l1-2-2-2h-2z',
+  wind: 'M2 6h13a3 3 0 1 0-3-3h2c0-1 2-1 2 0 0 1-1 1-2 1H2zm0 5h17a3 3 0 1 1-3 3h2c0 1 2 1 2 0 0-1-1-1-2-1H2zm3 6h7l4 4H5z',
+  trap: 'M12 2l10 17H2zm-1 7v5h2V9zm0 7v2h2v-2z',
+  bounty: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zm-1 4h2v2h3v2h-5v1h5v5h-3v2h-2v-2H8v-2h6v-1H8V8h3z',
+  shuriken: 'M10 2l4 5 7-2-2 7 3 3-7 1-1 6-5-4-7 1 2-7-2-3 7-1zm2 8a2 2 0 1 0 0 4 2 2 0 1 0 0-4z',
+};
 
 // Stages, filled by js/maps/<id>/map.js in lobby order. Each map carries its road, theme and difficulty:
 // waves (0 = endless), hp/speed (enemy multipliers), lives, goldK (starting gold multiplier), clear (gem bonus,
@@ -83,7 +96,7 @@ const cardRarity = i => CARDS[i].rarity;
 // hp/speed are multipliers on the wave's base stats; size is drawn width; leak = lives lost.
 let ENEMIES;
 const BITE = { slime: 0.5, runner: 0.3, tank: 1.2, boss: 4 };   // wall damage per second by role, x the wave's base hp
-const roleOf = kind => kind.split('.').pop();          // 'desert.tank' -> 'tank' (Infinity mixes every map's enemies)
+const roleOf = kind => kind.split(/[.-]/).pop();       // 'desert.sealed-tank' -> 'tank'
 const mapById = id => MAPS.find(m => m.id === id);
 // Who shows up in wave w: runners from wave 3, tanks from wave 5, a boss closes every 5th wave.
 function waveList(w) {

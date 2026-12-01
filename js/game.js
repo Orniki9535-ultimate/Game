@@ -1,26 +1,34 @@
 // Game state and rules. Knows nothing about drawing beyond triggering fx.
-let map, PATH, SEG, LEN, ROAD, startLives, walls, grid, cd, frost, born, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, pause, over, bossKills, best = 1;
+let map, routes, ROAD, startLives, walls, grid, cd, frost, born, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, spawnIndex, pause, over, bossKills, best = 1;
 try { best = +localStorage.getItem('critBest') || 1 } catch (e) {}
 let runDifficulty = 1;
+let roadTraps = [];
 const STAGE_DIFFICULTIES = [1, 2, 3, 4, 5];
 
-const pos = d => {                                            // distance along path -> [x, y]
-  for (let i = 0; i < SEG.length; i++) {
-    if (d <= SEG[i]) { const t = d / SEG[i]; return [PATH[i][0] + (PATH[i+1][0] - PATH[i][0]) * t, PATH[i][1] + (PATH[i+1][1] - PATH[i][1]) * t]; }
-    d -= SEG[i];
+const pos = (d, route = 0) => {                                // distance along a route -> [x, y]
+  const { path, segments } = routes[route];
+  for (let i = 0; i < segments.length; i++) {
+    if (d <= segments[i]) { const t = d / segments[i]; return [path[i][0] + (path[i+1][0] - path[i][0]) * t, path[i][1] + (path[i+1][1] - path[i][1]) * t]; }
+    d -= segments[i];
   }
-  return PATH[PATH.length - 1];
+  return path.at(-1);
 };
+const enemyPos = e => pos(e.d, e.route);
+const remainingRoad = e => routes[e.route ?? 0].length - e.d;
+const stagePaths = m => [m.path, ...(m.alternatePaths || [])];
 const center = i => [(i % COLS) * CELL + CELL / 2, (i / COLS | 0) * CELL + CELL / 2];
 const segDist = (x, y, [ax, ay], [bx, by]) => {
   const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
   return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay));
 };
-const roadOf = P => Array.from({ length: N }, (_, i) => P.slice(1).some((b, k) => segDist(...center(i), P[k], b) < 28)); // unbuildable cells
+const stageRoad = m => Array.from({ length: N }, (_, i) => stagePaths(m).some(path => path.slice(1).some((b, k) => segDist(...center(i), path[k], b) < 28)));
 function setMap(m, difficulty = 1) {                          // pick the stage; start() then plays it
   runDifficulty = hasStageMultipliers(m) && STAGE_DIFFICULTIES.includes(difficulty) ? difficulty : 1;
-  map = m; PATH = m.path; ROAD = roadOf(PATH); ENEMIES = m.enemies; ENEMY_SPR = m.spr;
-  SEG = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1])); LEN = SEG.reduce((a, b) => a + b);
+  map = m; ROAD = stageRoad(m); ENEMIES = m.enemies; ENEMY_SPR = m.spr;
+  routes = stagePaths(m).map(path => {
+    const segments = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]));
+    return { path, segments, length: segments.reduce((a, b) => a + b) };
+  });
 }
 const spent = tw => TOWERS[tw.t].cost * 2 ** tw.lv;        // gold sunk into a tower = price of its next upgrade
 const refund = tw => Math.floor(spent(tw) * 0.7);
@@ -40,6 +48,7 @@ const killGold = tw => (trait(tw.t).gold || 0) + (tw.richT > 0 ? tw.richN : 0); 
 const near = (i, x, y, r) => { const [a, b] = center(i); return Math.hypot(a - x, b - y) <= r; };
 
 function start() {
+  roadTraps = [];
   grid = Array(N).fill(null); cd = Array(N).fill(0); frost = Array(N).fill(0); born = []; pop = Array(N).fill(0); kick = Array(N).fill(0);
   sel = -1; pick = teamTowers()[0]; enemies = []; shots = []; walls = []; gold = Math.round((30 + save.up.gold * 10) * map.goldK); startLives = lives = map.lives + save.up.lives; wave = 1; over = false; bossKills = 0;
   resetFx(); newWave();
@@ -47,7 +56,15 @@ function start() {
 function newWave() {
   const last = wave === map.waves, q = waveList(wave);
   if (last && map.finalBosses) q.push(...Array(map.finalBosses - 1).fill('boss'));
-  spawnQ = q.map(pickKind); spawnT = 0; pause = 0;
+  const source = map.rotate ? stageOf(wave).src : map;
+  const counts = {};
+  spawnQ = q.map(role => {
+    const variant = source.variants?.[role];
+    if (wave < 3 || !variant) return pickKind(role);
+    const ordinal = counts[role] = (counts[role] || 0) + 1;
+    return pickKind((ordinal + wave) % 3 === 0 ? variant : role);
+  });
+  spawnT = 0; spawnIndex = 0; pause = 0;
   const boss = spawnQ.find(k => roleOf(k) === 'boss');
   fx.banner = last ? { text: 'Final Wave!', t: 0, color: '#fca5a5' } : boss ? { text: ENEMIES[boss].name + '!', t: 0, color: '#fca5a5' } : { text: 'Wave ' + wave, t: 0 };
   if (map.rotate && (wave - 1) % map.rotate.every === 0) {   // Infinity: a new stage's enemies take over
@@ -77,6 +94,7 @@ function sell() {
   if (over || sel < 0) return;
   const n = refund(grid[sel]), [x, y] = center(sel);
   walls = walls.filter(w => w.owner !== grid[sel]);
+  roadTraps = roadTraps.filter(trap => trap.owner !== grid[sel]);
   gold += n; grid[sel] = null; sel = -1;
   floatText(x, y - 20, '+' + n, '#fde047', 15); burst(x, y, '#fef3c7', 8, 80); sfx('kill');
 }
@@ -112,9 +130,10 @@ function waveK(w) {
 }
 const pickKind = role => ENEMIES[role] ? role : stageOf(wave).src.id + '.' + role;   // role -> enemy key
 // mini = split-off or summoned: drawn smaller, worth 1 gold, never splits again.
-function spawn(kind, d = 0, hpK = 1, mini = false) {
+function spawn(kind, d = 0, hpK = 1, mini = false, route = 0) {
   const T = ENEMIES[kind], K = waveK(wave), hp = Math.max(1, Math.round(18 * 1.22 ** (wave - 1) * T.hp * K.hp * hpK));
-  enemies.push({ kind, d: Math.max(0, d), hp, max: hp, v: (38 + wave) * T.speed * K.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU, t: 0, mini, mad: false });
+  enemies.push({ kind, d: Math.max(0, d), route, hp, max: hp, v: (38 + wave) * T.speed * K.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU, t: 0, mini, mad: false,
+    shield: T.shield || 0, blinkCd: T.blink?.every || 0 });
 }
 function freezeAt(x, y, r, t) {                               // towers within r stop for t seconds
   ring(x, y, '#7dd3fc'); burst(x, y, '#e0f2fe', 14, 120);
@@ -124,27 +143,93 @@ function freezeAt(x, y, r, t) {                               // towers within r
 // Enemy abilities (set per enemy in js/maps/<id>/enemies.js): dodge, armor, noSlow, regen, dash, enrage,
 // summon, freezeAura, plus on death: split, freeze. Kids from split/summon go to `born` and join next frame.
 function hit(e, s) {
-  const [x, y] = pos(e.d), T = ENEMIES[e.kind];
-  if (T.dodge && Math.random() < T.dodge) { floatText(x, y - 14, 'Miss', '#e5e7eb', 12); return; }
-  const dmg = Math.max(1, Math.round(s.dmg * (1 - (T.armor || 0))));
+  if (e.hp <= 0) return;
+  const [x, y] = enemyPos(e), T = ENEMIES[e.kind];
+  if (!s.direct && T.dodge && Math.random() < T.dodge) { floatText(x, y - 14, 'Miss', '#e5e7eb', 12); return; }
+  if (!s.direct && e.shield > 0) {
+    e.shield--; ring(x, y, '#67e8f9'); floatText(x, y - 14, 'Blocked', '#a5f3fc', 13); return;
+  }
+  const dmg = Math.max(1, Math.round(s.dmg * (1 - (T.armor || 0)) * (1 + (e.expose?.power || 0))));
   e.hp -= dmg; e.flash = 0.1;
   if (s.T.slow && !T.noSlow) { e.slowT = SLOW_TIME; e.slowK = s.T.slow; }
   burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, dmg, s.crit ? '#fde047' : T.armor ? '#cbd5e1' : '#fff', s.crit ? 16 : 12); sfx('hit');
   if (e.hp > 0) return;
-  const g = (e.mini ? 1 : T.gold) + (s.gold || 0); gold += g; sfx('kill');
+  const g = (e.mini ? 1 : T.gold) + (s.gold || 0) + (e.bounty?.power || 0); gold += g; sfx('kill');
   burst(x, y, T.body, T.size / 3, 130 + T.size); floatText(x, y - 30, '+' + g, '#fde047', 15);
   if (roleOf(e.kind) === 'boss') { bossKills++; fx.shake = 0.4; ring(x, y, '#facc15'); }
-  if (T.split && !e.mini) for (let k = 0; k < T.split.n; k++) born.push([T.split.kind, e.d - k * 12, T.split.hp, true]);
+  if (T.split && !e.mini) for (let k = 0; k < T.split.n; k++) born.push([T.split.kind, e.d - k * 12, T.split.hp, true, e.route]);
   if (T.freeze) freezeAt(x, y, T.freeze.r, T.freeze.t);
+}
+
+function enemyStatus(e, key, duration, power) {
+  const active = e[key];
+  if (!active || power >= active.power) e[key] = { remaining: Math.max(duration, active?.remaining || 0), power, tick: active?.tick ?? 1 };
+}
+
+function advanceEnemyStatuses(e, dt) {
+  if (e.poison) {
+    e.poison.tick -= Math.min(dt, e.poison.remaining);
+    if (e.poison.tick <= 1e-9) {
+      e.poison.tick += 1;
+      hit(e, { dmg: e.poison.power, T: {}, color: '#c084fc', direct: true });
+    }
+  }
+  for (const key of ['expose', 'stun', 'poison', 'bounty']) {
+    if (e[key] && (e[key].remaining -= dt) <= 1e-9) delete e[key];
+  }
+}
+
+function castMoonSkill(tw, [cx, cy], candidates) {
+  const T = TOWERS[tw.t], S = T.skill, lead = candidates.reduce((a, b) => remainingRoad(a) <= remainingRoad(b) ? a : b);
+  const [x, y] = enemyPos(lead), dx = x - cx, dy = y - cy, length = Math.hypot(dx, dy) || 1;
+  const shot = { dmg: Math.round(dmgOf(tw) * (S.mult || 1)), T: { slow: S.slow }, gold: killGold(tw), color: T.aura };
+  let targets = candidates;
+  if (S.area) targets = enemies.filter(e => e.hp > 0 && Math.hypot(enemyPos(e)[0] - x, enemyPos(e)[1] - y) <= S.area);
+  if (S.fan || S.pierce) targets = candidates.filter(e => {
+    const [ex, ey] = enemyPos(e), ox = ex - cx, oy = ey - cy;
+    const along = (dx * ox + dy * oy) / length, off = Math.abs(dx * oy - dy * ox) / length;
+    return e === lead || (along > 0 && (S.fan ? along >= Math.hypot(ox, oy) * S.fan : off <= S.pierce));
+  });
+  if (S.chain) {
+    targets = [lead];
+    while (targets.length < S.chain) {
+      const [px, py] = enemyPos(targets.at(-1));
+      const next = enemies.filter(e => e.hp > 0 && !targets.includes(e)).map(e => ({ e, dist: Math.hypot(enemyPos(e)[0] - px, enemyPos(e)[1] - py) }))
+        .filter(o => o.dist <= S.jump).sort((a, b) => a.dist - b.dist)[0];
+      if (!next) break;
+      targets.push(next.e);
+    }
+  }
+  if (S.trap) {
+    if (roadTraps.some(trap => trap.owner === tw)) return false;
+    const route = lead.route ?? 0, d = Math.min(routes[route].length - 1, lead.d + 24);
+    roadTraps.push({ owner: tw, d, route, radius: S.trap, shot, remaining: 7 });
+    ring(...pos(d, route), T.aura);
+    return true;
+  }
+  for (const e of targets) {
+    if (S.expose) enemyStatus(e, 'expose', S.duration, S.expose);
+    if (S.stun) enemyStatus(e, 'stun', S.stun * (roleOf(e.kind) === 'boss' ? .5 : 1), 1);
+    if (S.poison) enemyStatus(e, 'poison', S.duration, Math.max(1, Math.round(dmgOf(tw) * S.poison)));
+    if (S.bounty) enemyStatus(e, 'bounty', S.duration, S.bounty);
+    if (S.mult) hit(e, shot);
+  }
+  const origin = S.area ? [x, y] : [cx, cy];
+  skillFx(S.fx, ...origin, S.area || S.r, targets.map(e => enemyPos(e)), T.aura);
+  return true;
 }
 
 // Legendary+ skill. Returns false (keeps charging) while no enemy qualifies.
 function cast(tw, i) {
   const T = TOWERS[tw.t], S = T.skill, [cx, cy] = center(i);
-  let es = enemies.filter(e => e.hp > 0 && (!S.r || Math.hypot(pos(e.d)[0] - cx, pos(e.d)[1] - cy) < S.r));
+  let es = enemies.filter(e => e.hp > 0 && (!S.r || Math.hypot(enemyPos(e)[0] - cx, enemyPos(e)[1] - cy) < S.r));
   if (S.top) es = es.sort((a, b) => b.hp - a.hp).slice(0, S.top);
   if (!es.length) return false;
-  let pts = es.map(e => pos(e.d));
+  if (T.moonWeight && !S.walls) {
+    if (!castMoonSkill(tw, [cx, cy], es)) return false;
+    sfx('summon'); return true;
+  }
+  let pts = es.map(e => enemyPos(e));
   if (S.mult) { const s = { dmg: Math.round(dmgOf(tw) * S.mult), T: { slow: S.slow }, gold: killGold(tw), color: T.aura }; for (const e of es) hit(e, s); }
   if (S.gold) { const n = S.gold * (tw.lv + 1); gold += n; floatText(cx, cy - 34, '+' + n, '#fde047', 15); }
   if (S.haste || S.rich) {                                     // timed boosts for allies in the aura
@@ -164,7 +249,7 @@ function cast(tw, i) {
   if (S.walls) {
     for (const w of walls) if (w.owner === tw) w.hp = w.max;
     while (walls.filter(w => w.owner === tw).length < T.walls && placeWall(tw, i));
-    pts = walls.filter(w => w.owner === tw).map(w => pos(w.d));
+    pts = walls.filter(w => w.owner === tw).map(w => pos(w.d, w.route));
   }
   skillFx(S.fx, cx, cy, S.r, pts, S.col || T.aura); sfx('summon');
   return true;
@@ -173,12 +258,13 @@ function cast(tw, i) {
 // Summoner: a wall on the road spot in range closest to the castle, not on top of another wall.
 function placeWall(tw, i) {
   const [cx, cy] = center(i);
-  for (let d = LEN - 20; d > 20; d -= 4) {
-    const [x, y] = pos(d);
-    if (Math.hypot(x - cx, y - cy) < rangeOf(tw) && walls.every(w => Math.abs(w.d - d) > 30)) {
-      const hp = baseHp() * 4 * (tw.lv + 1);
-      walls.push({ d, hp, max: hp, owner: tw }); burst(x, y, '#a16207', 8, 80); return true;
-    }
+  const range = rangeOf(tw);
+  const order = routes.map((_, i) => i).sort((a, b) => walls.filter(w => w.owner === tw && w.route === a).length - walls.filter(w => w.owner === tw && w.route === b).length);
+  for (const route of order) for (let d = routes[route].length - 20; d > 20; d -= 4) {
+    const [x, y] = pos(d, route);
+    if (Math.hypot(x - cx, y - cy) >= range || walls.some(w => w.route === route && Math.abs(w.d - d) <= 30)) continue;
+    const hp = baseHp() * 4 * (tw.lv + 1);
+    walls.push({ d, route, hp, max: hp, owner: tw }); burst(x, y, '#a16207', 8, 80); return true;
   }
   return false;
 }
@@ -189,10 +275,10 @@ function updateWisps(tw, i, dt) {
   tw.wisps = (tw.wisps || []).filter(w => (w.life -= dt) > 0);
   while (tw.wisps.filter(w => w.life === Infinity).length < T.wisps) tw.wisps.push({ x: cx, y: cy, cd: 0, life: Infinity, ph: Math.random() * TAU });
   let tgt = null;
-  for (const e of enemies) if (e.hp > 0 && (!tgt || e.d > tgt.d) && Math.hypot(pos(e.d)[0] - cx, pos(e.d)[1] - cy) < rangeOf(tw)) tgt = e;
+  for (const e of enemies) if (e.hp > 0 && (!tgt || remainingRoad(e) < remainingRoad(tgt)) && Math.hypot(enemyPos(e)[0] - cx, enemyPos(e)[1] - cy) < rangeOf(tw)) tgt = e;
   for (const w of tw.wisps) {
     w.cd -= dt; w.ph += dt * 3;
-    const [tx, ty] = tgt ? pos(tgt.d) : [cx + Math.cos(w.ph) * 18, cy - 10 + Math.sin(w.ph) * 8];
+    const [tx, ty] = tgt ? enemyPos(tgt) : [cx + Math.cos(w.ph) * 18, cy - 10 + Math.sin(w.ph) * 8];
     const dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), step = 200 * dt;
     if (dist > step) { w.x += dx / dist * step; w.y += dy / dist * step; } else { w.x = tx; w.y = ty; }
     if (tgt && tgt.hp > 0 && dist < 12 && w.cd <= 0) { hit(tgt, { dmg: dmgOf(tw), T: {}, gold: killGold(tw), color: T.aura }); w.cd = cdOf(tw); }
@@ -214,31 +300,55 @@ function update(dt) {
   if (over) return;
   if (spawnQ.length) {
     if ((spawnT -= dt) <= 0) {
-      const kind = spawnQ.shift(); spawn(kind);
+      const kind = spawnQ.shift(), lane = (spawnIndex++ + wave - 1) % routes.length;
+      spawn(kind, 0, 1, false, lane);
       spawnT = roleOf(kind) === 'runner' ? 0.5 : 0.8;
     }
   } else if (!enemies.length && (pause += dt) > 2) { if (wave === map.waves) return endRun(true); wave++; newWave(); }
 
+  roadTraps = roadTraps.filter(trap => (trap.remaining -= dt) > 0);
   for (const e of enemies) {
-    const T = ENEMIES[e.kind], [x, y] = pos(e.d); e.t += dt;
+    if (e.hp <= 0) continue;
+    const stopped = Boolean(e.stun), route = e.route ?? 0;
+    advanceEnemyStatuses(e, dt);
+    if (e.hp <= 0) continue;
+    const T = ENEMIES[e.kind], [x, y] = enemyPos(e); e.t += dt;
     if (T.regen && e.hp < e.max) e.hp = Math.min(e.max, e.hp + e.max * T.regen * dt);
     if (T.enrage && !e.mad && e.hp < e.max * T.enrage.below) { e.mad = true; e.v *= T.enrage.speed; floatText(x, y - 40, 'Enraged!', '#f87171', 16); fx.shake = 0.2; }
     if (T.summon && e.t >= T.summon.every) {
       e.t = 0; ring(x, y, T.body); floatText(x, y - 40, 'Summon!', '#fde68a', 14);
-      for (let k = 0; k < T.summon.n; k++) born.push([T.summon.kind, e.d - 14 - k * 14, T.summon.hp, true]);
+      for (let k = 0; k < T.summon.n; k++) born.push([T.summon.kind, e.d - 14 - k * 14, T.summon.hp, true, e.route]);
     }
     if (T.freezeAura && e.t >= T.freezeAura.every) { e.t = 0; freezeAt(x, y, T.freezeAura.r, T.freezeAura.t); }
+    if (T.blink && !stopped && (e.blinkCd -= dt) <= 0 && remainingRoad(e) > T.blink.distance + 24) {
+      e.blinkCd = T.blink.every;
+      ring(x, y, '#c084fc');
+      e.d += T.blink.distance;
+      ring(...enemyPos(e), '#e9d5ff');
+    }
+    const before = e.d;
     const dash = T.dash && e.t % T.dash.every < T.dash.time ? T.dash.k : 1;
     const step = e.v * (e.slowT > 0 ? e.slowK : 1) * dash * dt;  // the nearest wall ahead stops the enemy, which bites it
-    const w = walls.reduce((b, w) => w.d - 14 >= e.d - 0.5 && w.d - 14 <= e.d + step && (!b || w.d < b.d) ? w : b, null);
-    if (w) { e.d = Math.max(e.d, w.d - 14); w.hp -= BITE[roleOf(e.kind)] * baseHp() * dt; } else e.d += step;
+    if (!stopped) {
+      const w = walls.reduce((b, w) => w.route === route && w.d - 14 >= e.d - 0.5 && w.d - 14 <= e.d + step && (!b || w.d < b.d) ? w : b, null);
+      if (w) { e.d = Math.max(e.d, w.d - 14); w.hp -= BITE[roleOf(e.kind)] * baseHp() * dt; } else e.d += step;
+    }
+    for (const trap of roadTraps) if (trap.route === route && trap.remaining > 0 && before <= trap.d && e.d >= trap.d) {
+      trap.remaining = 0;
+      const [tx, ty] = pos(trap.d, trap.route);
+      ring(tx, ty, trap.shot.color);
+      for (const other of enemies) {
+        const [ox, oy] = enemyPos(other);
+        if (Math.hypot(ox - tx, oy - ty) <= trap.radius) hit(other, trap.shot);
+      }
+    }
     e.flash -= dt; e.slowT -= dt;
   }
-  for (const w of walls) if (w.hp <= 0) { const [x, y] = pos(w.d); burst(x, y, '#a16207', 12, 120); sfx('hit'); }
+  for (const w of walls) if (w.hp <= 0) { const [x, y] = pos(w.d, w.route); burst(x, y, '#a16207', 12, 120); sfx('hit'); }
   walls = walls.filter(w => w.hp > 0);
-  for (const e of enemies) if (e.d >= LEN && e.hp > 0) {
+  for (const e of enemies) if (remainingRoad(e) <= 0 && e.hp > 0) {
     const n = ENEMIES[e.kind].leak; lives -= n; e.hp = 0; fx.shake = 0.25 + n * 0.1; fx.hurt = 0.4; sfx('leak');
-    const [x, y] = PATH[PATH.length - 1]; floatText(x, y - 30, '-' + n, '#f87171', 18); burst(x, y, '#ef4444', 12);
+    const [x, y] = enemyPos(e); floatText(x, y - 30, '-' + n, '#f87171', 18); burst(x, y, '#ef4444', 12);
   }
 
   applyBuffs();
@@ -256,9 +366,9 @@ function update(dt) {
       const n = farmOf(tw); gold += n; cd[i] = T.cd * (tr.cd || 1); kick[i] = 1;
       floatText(cx, cy - 22, '+' + n, '#fde047', 14); sfx('kill'); return;
     }
-    let tgt = null, top = -1;                                // furthest along, or most hp for 'strong'
+    let tgt = null, top = -Infinity;                                // furthest along, or most hp for 'strong'
     for (const e of enemies) {
-      const [x, y] = pos(e.d), score = T.target === 'strong' ? e.hp : e.d;
+      const [x, y] = enemyPos(e), score = T.target === 'strong' ? e.hp : -remainingRoad(e);
       if (e.hp > 0 && Math.hypot(x - cx, y - cy) < rangeOf(tw) && score > top) { top = score; tgt = e; }
     }
     if (!tgt) return;
@@ -270,12 +380,12 @@ function update(dt) {
   // ponytail: damage lands when the shot arrives, so a shot at an already-dead target fizzles (tiny overkill loss vs. instant hits)
   for (const s of shots) {
     const e = s.tgt; if (e.hp <= 0) { s.done = true; continue; }
-    const [x, y] = pos(e.d), dx = x - s.x, dy = y - s.y, dist = Math.hypot(dx, dy), step = SHOT_SPEED * dt;
+    const [x, y] = enemyPos(e), dx = x - s.x, dy = y - s.y, dist = Math.hypot(dx, dy), step = SHOT_SPEED * dt;
     if (dist > step + 6) { s.x += dx / dist * step; s.y += dy / dist * step; continue; }
     s.done = true;
     if (!s.T.splash) { hit(e, s); continue; }
     ring(x, y, s.color);
-    for (const o of enemies) { const [ox, oy] = pos(o.d); if (o.hp > 0 && Math.hypot(ox - x, oy - y) < s.T.splash) hit(o, s); }
+    for (const o of enemies) { const [ox, oy] = enemyPos(o); if (o.hp > 0 && Math.hypot(ox - x, oy - y) < s.T.splash) hit(o, s); }
   }
   shots = shots.filter(s => !s.done);
   enemies = enemies.filter(e => e.hp > 0);

@@ -22,6 +22,10 @@ const poly = (...pts) => x => { pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : 
 
 function drawHero(x, h) {
   const S = [-1, 1];
+  if (h.shell) {
+    shape(x, oval(0, -4, 23, 17), h.shell);
+    shape(x, poly([-18, -10], [-10, -18], [0, -15], [10, -18], [18, -10], [0, -4]), '#79a68a');
+  }
   if (h.halo) { x.lineWidth = 2.6; x.strokeStyle = h.halo; x.beginPath(); x.ellipse(0, -21, 10, 3, 0, 0, TAU); x.stroke(); x.strokeStyle = OUTLINE; x.lineWidth = 1.6; }
   if (h.tails) for (const a of [-0.9, -0.45, 0.45, 0.9]) {
     shape(x, oval(Math.sin(a) * 17, 4 - Math.cos(a) * 9, 5.5, 12, a), h.tails);
@@ -50,6 +54,10 @@ function drawHero(x, h) {
     shape(x, x => { x.moveTo(-3, -12); x.quadraticCurveTo(-3, -18, 0, -21); x.quadraticCurveTo(1, -16, 3, -12); x.closePath(); }, '#fde047', false);
   }
   shape(x, oval(0, 2, 17, 15.5), h.body);
+  if (h.moonWeight) {
+    shape(x, poly([-15, -7], [-12, -13], [12, -13], [15, -7], [0, -9]), '#302742');
+    shape(x, poly([-4, -10], [-3, -14], [3, -14], [4, -10]), h.aura, false);
+  }
   if (h.horns) for (const s of S) shape(x, poly([s*4, -11], [s*9, -24], [s*11, -9]), h.horns);
   if (h.ear === 'floppy') for (const s of S) shape(x, oval(s*14.5, 0, 5.5, 10.5, -s * 0.35), h.earCol);
   if (h.crown) shape(x, poly([-8, -12], [-9, -25], [-4, -19], [0, -27], [4, -19], [9, -25], [8, -12]), h.crown);
