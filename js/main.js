@@ -34,6 +34,7 @@ cv.addEventListener('pointerdown', ev => {
   const x = px / CELL | 0, y = py / CELL | 0;
   tap(px >= 0 && py >= 0 && x < COLS && y < ROWS ? y * COLS + x : -1);
 });
+addEventListener('pointerdown', e => { if (sel >= 0 && !e.target.closest('#act, canvas')) sel = -1; });   // a tap off the board closes the selected tower too
 $('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = () => { askEnd(true); $('ceNo').focus(); };  // guard the run-ending button
 $('ceNo').onclick = () => askEnd(false);
 $('ceYes').onclick = () => { askEnd(false); endRun(); };
