@@ -1,5 +1,11 @@
 // Lobby pages: Upgrade and Gacha (renderLobby), Traits, pulls and the pull reveal.
 let justBought = null;                                        // upgrade id that pops on the next render
+// Gacha banners share one page. odds: [hero, chance %] for every hero the banner can give.
+const BANNERS = {
+  gacha: { pull, cost: PULL_COST, pity: true, odds: POOLS.flatMap((p, r) => p.map(lv => [lv, RARITY[r].w / p.length])) },
+  moon: { pull: pullMoon, cost: MOON_PULL_COST, preview: true, odds: MOON_POOL.map(({ lv, w }) => [lv, w / 10]) },
+};
+let banner = BANNERS.gacha;
 function renderLobby(rolledTrait) {
   renderTeam(); renderStages();
   $('gems').textContent = save.gems; $('lobbyBest').textContent = best; $('lobbyScrolls').textContent = save.scrolls; badges();
@@ -14,22 +20,23 @@ function renderLobby(rolledTrait) {
     return el;
   }));
   justBought = null;
-  for (const [buttons, unitCost] of pullActions) {
-    for (const b of buttons) {
-      const cost = unitCost * b.dataset.n;
-      b.querySelector('.cost span').textContent = cost.toLocaleString('en-US'); b.disabled = save.gems < cost;
-    }
+  for (const b of document.querySelectorAll('.pullBtn')) {
+    const cost = banner.cost * b.dataset.n; b.querySelector('.cost span').textContent = cost.toLocaleString('en-US'); b.disabled = save.gems < cost;
   }
-  const open = [...$('rates').children].map(d => d.open);      // keep dropdowns open across re-renders
-  $('rates').replaceChildren(...RARITY.map((R, r) => {
+  const seen = lv => owned(lv) || banner.preview, pct = x => +x.toFixed(2) + '%';
+  const open = new Set([...$('rates').children].filter(d => d.open).map(d => d.className));   // keep dropdowns open across re-renders
+  $('rates').replaceChildren(...RARITY.flatMap((R, r) => {
+    const list = banner.odds.filter(([lv]) => cardRarity(lv) === r), even = list.every(o => o[1] === list[0]?.[1]);
+    if (!list.length) return [];
     const d = document.createElement('details');
-    d.className = 'r-' + R.name.toLowerCase(); d.open = !!open[r]; d.style.setProperty('--c', R.color);
-    d.innerHTML = `<summary><b style="color:${R.color}">${R.name}</b><span>${R.w}% · ${POOLS[r].length} critters</span></summary>
-      <div class="rateList">${POOLS[r].map(lv => `<button type="button" data-k="${lv}" class="${save.cards[lv] ? '' : 'new'}${owned(lv) ? '' : ' locked'}"><img src="${TOWER_IMG[lv]}" alt="">
-        <small>${owned(lv) ? CARDS[lv].name : '???'}</small>${starsHTML(stars(lv))}</button>`).join('')}</div>
-      <small class="rateEach">Each critter: ${+(R.w / POOLS[r].length).toFixed(2)}%</small>`;
+    d.className = 'r-' + R.name.toLowerCase(); d.open = open.has(d.className); d.style.setProperty('--c', R.color);
+    d.innerHTML = `<summary><b style="color:${R.color}">${R.name}</b><span>${pct(list.reduce((a, o) => a + o[1], 0))} · ${list.length} critters</span></summary>
+      <div class="rateList">${list.map(([lv, c]) => `<button type="button" data-k="${lv}" class="${save.cards[lv] ? '' : 'new'}${seen(lv) ? '' : ' locked'}"><img src="${TOWER_IMG[lv]}" alt="">
+        <small>${seen(lv) ? CARDS[lv].name : '???'}${even ? '' : ` · ${pct(c)}`}</small>${starsHTML(stars(lv))}</button>`).join('')}</div>
+      ${even ? `<small class="rateEach">Each critter: ${pct(list[0][1])}</small>` : ''}`;
     return d;
   }));
+  $('pity').hidden = !banner.pity; $('noPity').hidden = banner.pity;
   $('pity').replaceChildren(...RARITY.map((R, r) => {           // one bar per rarity with a pity counter
     if (!R.pity) return '';
     const d = document.createElement('div'), left = R.pity - save.pity[r];
@@ -37,8 +44,9 @@ function renderLobby(rolledTrait) {
     d.innerHTML = `<span>${R.name}${r < RARITY.length - 1 ? '+' : ''}</span><i><i style="width:${save.pity[r] / R.pity * 100}%"></i></i><small>in ${left}</small>`;
     return d;
   }));
-  $('featured').innerHTML = [...POOLS[RARITY.length - 1], ...POOLS[RARITY.length - 2]]
-    .map(lv => `<img src="${TOWER_IMG[lv]}" alt=""${owned(lv) ? '' : ' class="locked"'}>`).join('');
+  const tops = [...new Set(banner.odds.map(([lv]) => cardRarity(lv)))].sort((a, b) => b - a).slice(0, 2);   // two rarest tiers
+  $('featured').innerHTML = banner.odds.filter(([lv]) => tops.includes(cardRarity(lv))).sort((a, b) => cardRarity(b[0]) - cardRarity(a[0]))
+    .map(([lv]) => `<img src="${TOWER_IMG[lv]}" alt=""${seen(lv) ? '' : ' class="locked"'}>`).join('');
   renderTraits(rolledTrait === true);
 }
 // Traits page: pick an owned hero and roll with a Scroll or gems.
@@ -91,9 +99,9 @@ $('applyTrait').onclick = () => {
 };
 
 // Pull n times. One pull shows the card; several show one tile per hero gained, rarest first.
-function pullMany(n, moon = false) {
-  if (save.gems < (moon ? MOON_PULL_COST : PULL_COST) * n) return;
-  const res = Array.from({ length: n }, moon ? pullMoon : pull), el = $(moon ? 'moonResult' : 'pullShow');
+function pullMany(n) {
+  if (save.gems < banner.cost * n) return;
+  const res = Array.from({ length: n }, banner.pull), el = $('pullShow');
   const top = Math.max(...res.map(r => cardRarity(r.lv))), R = RARITY[top];
   const tag = r => r.isNew ? 'NEW!' : r.starUp ? 'Star up!' : '';
   if (n === 1) {
@@ -139,30 +147,13 @@ function pullFx(r, lv, more, sound) {
   el.onclick = e => { if (e.target.id === 'skipFx' || flipped) close(); };
 }
 
-const pullActions = [
-  [document.querySelectorAll('#gacha .pullBtn'), PULL_COST, false],
-  [document.querySelectorAll('#moonBanner .moonPullBtn'), MOON_PULL_COST, true],
-];
-for (const [buttons, , moon] of pullActions) {
-  for (const b of buttons) b.onclick = () => pullMany(+b.dataset.n, moon);
-}
-$('rates').onclick = e => { const b = e.target.closest('[data-k]'); if (b) showUnit(+b.dataset.k, false); };
+for (const b of document.querySelectorAll('.pullBtn')) b.onclick = () => pullMany(+b.dataset.n);
+$('rates').onclick = e => { const b = e.target.closest('[data-k]'); if (b) showUnit(+b.dataset.k, false, banner.preview); };
 
 for (const button of $('bannerTabs').children) button.onclick = () => {
-  for (const tab of $('bannerTabs').children) {
-    const selected = tab === button;
-    $(tab.dataset.banner).hidden = !selected;
-    tab.classList.toggle('on', selected);
-    tab.setAttribute('aria-pressed', selected);
-  }
-};
-$('moonFeatured').innerHTML = MOON_POOL.slice(0, 5).map(({ lv }) => `<img src="${TOWER_IMG[lv]}" alt="${TOWERS[lv].name}">`).join('');
-$('moonRates').innerHTML = [5, 4, 3].map(r => {
-  const R = RARITY[r], pool = MOON_POOL.filter(({ lv }) => cardRarity(lv) === r);
-  return `<details class="r-${R.name.toLowerCase()}" style="--c:${R.color}"><summary><b style="color:${R.color}">${R.name}</b><span>${pool.reduce((sum, card) => sum + card.w, 0) / 10}% · ${pool.length} critters</span></summary>
-    <div class="rateList">${pool.map(({ lv, w }) => `<button type="button" data-k="${lv}"><img src="${TOWER_IMG[lv]}" alt=""><small>${TOWERS[lv].name}</small><small>${w / 10}%</small></button>`).join('')}</div></details>`;
-}).join('');
-$('moonRates').onclick = e => {
-  const card = e.target.closest('[data-k]');
-  if (card) showUnit(Number(card.dataset.k), false, true);
+  if (banner === BANNERS[button.dataset.banner]) return;
+  banner = BANNERS[button.dataset.banner];
+  for (const tab of $('bannerTabs').children) { tab.classList.toggle('on', tab === button); tab.setAttribute('aria-pressed', tab === button); }
+  const el = $('pullShow'); el.className = 'gachaResult'; el.style.borderColor = ''; el.innerHTML = '<span>Pull a critter card!</span>';
+  renderLobby();
 };
