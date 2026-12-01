@@ -6,6 +6,8 @@ function parseSaveFile(text) {
   const file = JSON.parse(text);
   if (file?.format !== SAVE_FORMAT || file.version !== SAVE_VERSION) throw new Error('This is not a supported Critter Defense save.');
   const s = file.progress;
+  // Earlier version 1 exports stored the Endless record separately from progress.
+  const bestWave = s?.bestWave === undefined ? 1 : s.bestWave;
   const int = n => Number.isInteger(n) && n >= 0 && n <= 2147483647;
   const record = o => o && typeof o === 'object' && !Array.isArray(o);
   const rows = (values, size, check) => Array.isArray(values) && values.length <= size && values.every(check);
@@ -14,14 +16,14 @@ function parseSaveFile(text) {
     const k = TOWERS.findIndex(t => t.id === id);
     return k >= 0 && (s.cards[k] > 0 || (!TOWERS[k].moonWeight && TOWERS[k].rarity < 2));
   });
-  if (!record(s) || !int(s.gems) || !int(s.scrolls) || !int(s.bestWave) || s.bestWave < 1 ||
+  if (!record(s) || !int(s.gems) || !int(s.scrolls) || !int(bestWave) || bestWave < 1 ||
       !record(s.up) || !UPGRADES.every(u => int(s.up[u.id]) && s.up[u.id] <= u.max) ||
       !record(s.stars) || !Object.entries(s.stars).every(([id, n]) => mapById(id) && int(n) && n <= 3) ||
       !rows(s.cards, CARDS.length, int) || !rows(s.pity, RARITY.length, int) || !validTeam(s.team) ||
       !rows(s.traits, CARDS.length, validTrait) || !rows(s.pendingTraits, CARDS.length, validTrait)) {
     throw new Error('The save file contains invalid or incompatible progress.');
   }
-  return s;
+  return { ...s, bestWave };
 }
 
 const transfer = $('saveTransfer'), saveInput = $('saveFile'), saveSummary = $('saveSummary'), importButton = $('importSave');
