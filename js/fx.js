@@ -5,7 +5,7 @@ function resetFx() { Object.assign(fx, { parts: [], texts: [], rings: [], sk: []
 // Skill looks, one per skill so they read apart: nova ring, beam, chain lightning, light pillars,
 // petals, eclipse (board dims + gold rings), slash, aurora bands, sparks (wisps / timber).
 function skillFx(k, x, y, r, pts, color) {
-  if (k === 'wisps' || k === 'timber') { for (const [px, py] of pts) burst(px, py, color, 8, 70); return; }
+  if (k === 'wisps' || k === 'timber' || k === 'coins') { for (const [px, py] of pts) burst(px, py, color, 8, 70); return; }
   if (k === 'petals') {
     for (let n = 0; n < 24; n++) {
       const a = Math.random() * TAU, d = Math.random() * r;

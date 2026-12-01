@@ -22,9 +22,12 @@ function setMap(m) {                                          // pick the stage;
 const spent = tw => TOWERS[tw.t].cost * 2 ** tw.lv;        // gold sunk into a tower = price of its next upgrade
 const refund = tw => Math.floor(spent(tw) * 0.7);
 const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)) * (1 + (tw.bf ? tw.bf.dmg : 0)) * (trait(tw.t).dmg || 1));
-const rangeOf = tw => TOWERS[tw.t].range * (TOWERS[tw.t].buff ? 1 : (1 + (tw.bf ? tw.bf.rng : 0)) * (trait(tw.t).range || 1));   // a support's aura radius is never buffed
+// A support's aura radius is never buffed; it grows +10% per in-run level and +4% per card star instead.
+const rangeOf = tw => TOWERS[tw.t].range * (TOWERS[tw.t].buff ? 1 + (tw.lv || 0) * 0.1 + stars(tw.t) * 0.04 : (1 + (tw.bf ? tw.bf.rng : 0)) * (trait(tw.t).range || 1));
+const farmOf = tw => Math.round(TOWERS[tw.t].farm * ((tw.lv || 0) + 1) * (1 + cardBonus(tw.t)) * (trait(tw.t).farm || 1));   // gold per tick; card stars add gold like they add damage
 const cdOf = tw => TOWERS[tw.t].cd * (trait(tw.t).cd || 1) / (1 + (tw.bf ? tw.bf.spd : 0)) / (tw.haste > 0 ? 2 : 1);
 const baseHp = () => 18 * 1.22 ** (wave - 1) * waveK(wave).hp;   // a plain enemy's hp this wave
+const killGold = tw => (trait(tw.t).gold || 0) + (tw.richT > 0 ? tw.richN : 0);   // extra gold per kill: Greedy trait + Golden Rain
 const near = (i, x, y, r) => { const [a, b] = center(i); return Math.hypot(a - x, b - y) <= r; };
 
 function start() {
@@ -129,11 +132,17 @@ function cast(tw, i) {
   if (S.top) es = es.sort((a, b) => b.hp - a.hp).slice(0, S.top);
   if (!es.length) return false;
   let pts = es.map(e => pos(e.d));
-  if (S.mult) { const s = { dmg: Math.round(dmgOf(tw) * S.mult), T: { slow: S.slow }, color: T.aura }; for (const e of es) hit(e, s); }
+  if (S.mult) { const s = { dmg: Math.round(dmgOf(tw) * S.mult), T: { slow: S.slow }, gold: killGold(tw), color: T.aura }; for (const e of es) hit(e, s); }
   if (S.gold) { const n = S.gold * (tw.lv + 1); gold += n; floatText(cx, cy - 34, '+' + n, '#fde047', 15); }
-  if (S.haste) {
+  if (S.haste || S.rich) {                                     // timed boosts for allies in the aura
     pts = [];
-    grid.forEach((o, j) => { if (o && j !== i && near(j, cx, cy, T.range)) { o.haste = S.haste; pts.push(center(j)); } });
+    const n = Math.round(S.rich ? S.rich.n * (1 + tw.lv * 0.25) * (1 + cardBonus(tw.t)) : 0);
+    grid.forEach((o, j) => {
+      if (!o || j === i || !near(j, cx, cy, rangeOf(tw))) return;
+      if (S.haste) o.haste = S.haste;
+      if (S.rich) { o.richN = Math.max(n, o.richT > 0 ? o.richN : 0); o.richT = S.rich.t; }   // two squirrels: keep the bigger bonus
+      pts.push(center(j));
+    });
   }
   if (S.wisps) { pts = [[cx, cy]]; for (let k = 0; k < S.wisps; k++) tw.wisps.push({ x: cx, y: cy, cd: 0, life: S.wispT, ph: k * 2 }); }
   if (S.walls) {
@@ -170,7 +179,7 @@ function updateWisps(tw, i, dt) {
     const [tx, ty] = tgt ? pos(tgt.d) : [cx + Math.cos(w.ph) * 18, cy - 10 + Math.sin(w.ph) * 8];
     const dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), step = 200 * dt;
     if (dist > step) { w.x += dx / dist * step; w.y += dy / dist * step; } else { w.x = tx; w.y = ty; }
-    if (tgt && tgt.hp > 0 && dist < 12 && w.cd <= 0) { hit(tgt, { dmg: dmgOf(tw), T: {}, color: T.aura }); w.cd = cdOf(tw); }
+    if (tgt && tgt.hp > 0 && dist < 12 && w.cd <= 0) { hit(tgt, { dmg: dmgOf(tw), T: {}, gold: killGold(tw), color: T.aura }); w.cd = cdOf(tw); }
   }
 }
 
@@ -180,7 +189,7 @@ function applyBuffs() {
   grid.forEach((s, j) => {
     const B = s && TOWERS[s.t].buff; if (!B) return;
     const [sx, sy] = center(j), k = 1 + s.lv * 0.25;
-    grid.forEach((tw, i) => { if (tw && i !== j && near(i, sx, sy, TOWERS[s.t].range)) for (const b in B) tw.bf[b] = Math.max(tw.bf[b], B[b] * k); });
+    grid.forEach((tw, i) => { if (tw && i !== j && near(i, sx, sy, rangeOf(s))) for (const b in B) tw.bf[b] = Math.max(tw.bf[b], B[b] * k); });
   });
 }
 
@@ -220,7 +229,7 @@ function update(dt) {
   grid.forEach((tw, i) => {
     if (!tw) return;
     const T = TOWERS[tw.t], tr = trait(tw.t), [cx, cy] = center(i);
-    tw.haste = (tw.haste || 0) - dt;
+    tw.haste = (tw.haste || 0) - dt; tw.richT = (tw.richT || 0) - dt;
     if (frost[i] <= 0) {                                       // frozen towers' wisps and skills wait too
       if (T.wisps) updateWisps(tw, i, dt);
       if (T.skill && (tw.sk = (tw.sk || 0) + dt) >= T.skill.cd && cast(tw, i)) tw.sk = 0;
@@ -228,7 +237,7 @@ function update(dt) {
     if (T.buff || T.wisps || (cd[i] -= dt) > 0) return;
     if (T.walls) { if (walls.filter(w => w.owner === tw).length < T.walls) placeWall(tw, i); cd[i] = T.cd; return; }
     if (T.farm) {
-      const n = Math.round(T.farm * (tw.lv + 1) * (tr.farm || 1)); gold += n; cd[i] = T.cd * (tr.cd || 1); kick[i] = 1;
+      const n = farmOf(tw); gold += n; cd[i] = T.cd * (tr.cd || 1); kick[i] = 1;
       floatText(cx, cy - 22, '+' + n, '#fde047', 14); sfx('kill'); return;
     }
     let tgt = null, top = -1;                                // furthest along, or most hp for 'strong'
@@ -238,7 +247,7 @@ function update(dt) {
     }
     if (!tgt) return;
     const crit = Math.random() < (tr.crit || 0);
-    shots.push({ x: cx, y: cy - 6, tgt, T, dmg: dmgOf(tw) * (crit ? 2 : 1), crit, gold: tr.gold || 0, color: T.aura, size: 3 + tw.lv * 0.6 + (T.splash ? 2 : 0) });
+    shots.push({ x: cx, y: cy - 6, tgt, T, dmg: dmgOf(tw) * (crit ? 2 : 1), crit, gold: killGold(tw), color: T.aura, size: 3 + tw.lv * 0.6 + (T.splash ? 2 : 0) });
     cd[i] = cdOf(tw); kick[i] = 1; sfx('shoot');
   });
 
