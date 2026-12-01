@@ -164,7 +164,7 @@ const sortUnits = (list, key) => list.sort((a, b) => !owned(a) - !owned(b) || (S
 $('sortBy').onchange = () => renderTeam(); $('traitSort').onchange = () => renderTraits();
 let showAll = false;                                          // roster lists only owned units unless toggled
 $('showAll').onclick = () => { showAll = !showAll; $('showAll').setAttribute('aria-pressed', showAll); $('showAll').textContent = showAll ? 'Owned only' : 'Show all'; renderTeam(); };
-function showUnit(k) {                                        // roster card tap: stats, skills and the add/remove button
+function showUnit(k, teamBtn = true) {   // roster card tap: stats, skills and the add/remove button
   const T = TOWERS[k], R = RARITY[T.rarity], lock = !owned(k), inTeam = save.team.includes(T.id), full = save.team.length >= TEAM_SIZE;
   const stat = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`, ab = abilityLines(k, 0);
   $('unitBody').innerHTML = `<i class="rtag" style="background:${R.color}">${R.name}</i><img src="${TOWER_IMG[k]}" alt=""${lock ? ' class="locked"' : ''}>
@@ -172,7 +172,7 @@ function showUnit(k) {                                        // roster card tap
     <div class="stats">${T.farm ? stat('Gold', '+' + Math.round(T.farm * (trait(k).farm || 1))) : stat('Damage', T.buff || T.walls ? '–' : dmgOf({ t: k, lv: 0 }))}
       ${stat('Every', +cdOf({ t: k }).toFixed(2) + 's')}${stat('Range', Math.round(rangeOf({ t: k })) || '–')}${stat('Cost', coin(T.cost))}</div>
     ${lock ? '<div class="abil"><b>Skills</b><p>???</p></div>' : ab.length ? `<div class="abil"><b>Skills</b>${ab.map(l => `<p>${l}</p>`).join('')}</div>` : ''}`;
-  const btn = $('unitAct');
+  const btn = $('unitAct'); btn.hidden = !teamBtn;             // the Gacha page shows info only
   btn.textContent = lock ? 'Pull it in the Gacha' : inTeam ? 'Remove from team' : full ? 'Team is full' : 'Add to team';
   btn.disabled = lock || (!inTeam && full); btn.classList.toggle('primary', !inTeam);
   btn.onclick = () => { $('unitPop').close(); teamTap(T.id); };
@@ -315,13 +315,20 @@ function renderLobby() {
     const d = document.createElement('details');
     d.className = 'r-' + R.name.toLowerCase(); d.open = !!open[r]; d.style.setProperty('--c', R.color);
     d.innerHTML = `<summary><b style="color:${R.color}">${R.name}</b><span>${R.w}% · ${POOLS[r].length} critters</span></summary>
-      <div class="rateList">${POOLS[r].map(lv => `<div class="${save.cards[lv] ? '' : 'new'}"><img src="${TOWER_IMG[lv]}" alt="">
-        <small>${owned(lv) ? '' : '🔒 '}${CARDS[lv].name}</small>${starsHTML(stars(lv))}</div>`).join('')}</div>
+      <div class="rateList">${POOLS[r].map(lv => `<button type="button" data-k="${lv}" class="${save.cards[lv] ? '' : 'new'}${owned(lv) ? '' : ' locked'}"><img src="${TOWER_IMG[lv]}" alt="">
+        <small>${owned(lv) ? CARDS[lv].name : '???'}</small>${starsHTML(stars(lv))}</button>`).join('')}</div>
       <small class="rateEach">Each critter: ${+(R.w / POOLS[r].length).toFixed(2)}%</small>`;
     return d;
   }));
-  $('pullInfo').textContent = 'Guaranteed: ' +
-    RARITY.map((_, r) => r).filter(r => RARITY[r].pity).map(r => `${RARITY[r].name}${r < RARITY.length - 1 ? '+' : ''} in ${RARITY[r].pity - save.pity[r]}`).join(' · ');
+  $('pity').replaceChildren(...RARITY.map((R, r) => {           // one bar per rarity with a pity counter
+    if (!R.pity) return '';
+    const d = document.createElement('div'), left = R.pity - save.pity[r];
+    d.className = 'pityBar'; d.style.setProperty('--c', R.color);
+    d.innerHTML = `<span>${R.name}${r < RARITY.length - 1 ? '+' : ''}</span><i><i style="width:${save.pity[r] / R.pity * 100}%"></i></i><small>in ${left}</small>`;
+    return d;
+  }));
+  $('featured').innerHTML = [...POOLS[RARITY.length - 1], ...POOLS[RARITY.length - 2]]
+    .map(lv => `<img src="${TOWER_IMG[lv]}" alt=""${owned(lv) ? '' : ' class="locked"'}>`).join('');
   renderTraits();
 }
 // Traits page: pick an owned hero, spend a scroll to roll its trait. Odds come straight from TRAITS / TRAIT_TIERS.
@@ -363,7 +370,7 @@ function pullMany(n) {
     const refund = res.reduce((s, r) => s + r.refund, 0);
     const list = [...by.values()].sort((a, b) => cardRarity(b.lv) - cardRarity(a.lv) || b.got - a.got);
     el.innerHTML = `<b style="color:${R.color}">${n} pulls · best: ${R.name}!${refund ? ` · +${gemIcon}${refund} refund` : ''}</b><div class="pullGrid">${list.map(r =>
-      `<div style="border-color:${RARITY[cardRarity(r.lv)].color}">${tagsHTML(CARDS[r.lv])}<img src="${TOWER_IMG[r.lv]}" alt="${CARDS[r.lv].name}"><small>+${r.got}</small>${tag(r) ? `<i>${tag(r)}</i>` : ''}</div>`).join('')}</div>`;
+      `<div class="r-${RARITY[cardRarity(r.lv)].name.toLowerCase()}" style="--rc:${RARITY[cardRarity(r.lv)].color}"><i class="rtag">${RARITY[cardRarity(r.lv)].name}</i>${tagsHTML(CARDS[r.lv])}<img src="${TOWER_IMG[r.lv]}" alt="${CARDS[r.lv].name}"><small>+${r.got}</small>${tag(r) ? `<i class="ptag">${tag(r)}</i>` : ''}</div>`).join('')}</div>`;
   }
   el.classList.toggle('multi', n > 1);
   el.style.borderColor = R.color; el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal');
@@ -397,6 +404,7 @@ function pullFx(r, lv, more, sound) {
 }
 
 for (const b of document.querySelectorAll('.pullBtn')) b.onclick = () => pullMany(+b.dataset.n);
+$('rates').onclick = e => { const b = e.target.closest('[data-k]'); if (b) showUnit(+b.dataset.k, false); };
 function onRunEnd(r) {                                        // called by endRun() in game.js
   $('rTitle').textContent = r.won ? 'Stage clear!' : 'Game over';
   $('rStars').innerHTML = r.won ? starRow(r.stars) : '';

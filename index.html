@@ -70,14 +70,17 @@
   <div id="gachaPanel" class="panel" hidden>
     <div class="head"><button class="back small">‹ Back</button><h2>Gacha</h2></div>
     <div id="gacha">
-      <div id="pullShow"><span>Pull a critter card!</span></div>
-      <div class="row">
+      <div id="banner">
+        <div id="featured"></div>
+        <div id="pullShow"><span>Pull a critter card!</span></div>
+      </div>
+      <div class="pullRow">
         <button class="primary pullBtn" data-n="1">×1 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span></span></span></button>
-        <button class="primary pullBtn" data-n="10">×10 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span></span></span></button>
+        <button class="primary pullBtn main" data-n="10">×10 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span></span></span></button>
         <button class="primary pullBtn" data-n="100">×100 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span></span></span></button>
       </div>
+      <div id="pity"></div>
       <div id="rates"></div>
-      <small id="pullInfo"></small>
     </div>
   </div>
 </section>
