@@ -59,7 +59,7 @@ const SIC = {                                                 // skill icons by 
   wisps: '<path d="M7 22a4 4 0 0 1-4-4c0-3 4-5 4-9 2 2 4 5 4 9a4 4 0 0 1-4 4zm10-6a3 3 0 0 1-3-3c0-2 3-4 3-7 2 2 3 4 3 7a3 3 0 0 1-3 3z"/>',
   petals: '<circle cx="12" cy="6" r="4"/><circle cx="18" cy="12" r="4"/><circle cx="12" cy="18" r="4"/><circle cx="6" cy="12" r="4"/><circle cx="12" cy="12" r="2.5" fill="#fff"/>',
   timber: '<path d="M2 5h20v4H2zm0 5h9v4H2zm11 0h9v4h-9zM2 15h20v4H2z"/>',
-  coins: '<circle cx="9" cy="9" r="6"/><circle cx="16" cy="15" r="6" fill-opacity=".7"/>',
+  coins: '<path d="M5 1h2v6H5zm6 2h2v5h-2zm6-2h2v6h-2z" opacity=".6"/><circle cx="7" cy="16" r="5.5"/><circle cx="17" cy="13" r="5.5"/><path d="M7 13.5v5M17 10.5v5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
   aurora: '<path d="M9 4l11-2v13a3 3 0 1 1-2-2.8V6l-7 1.3V17a3 3 0 1 1-2-2.8z"/>',
 };
 function abilityLines(k, lv) {                                // special abilities, shared by the tooltip and the unit info popup
