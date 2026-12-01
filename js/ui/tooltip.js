@@ -27,11 +27,11 @@ function buildBar() {                                         // the 5 team towe
     return b;
   }));
 }
-const traitHTML = k => {
-  if (!save.traits[k]) return '<small class="trait">No trait</small>';
-  const [t, r] = save.traits[k], T = TRAITS[t], R = TRAIT_TIERS[r];
+function traitHTML(k, entry = save.traits[k]) {
+  if (!entry) return '<small class="trait">No trait</small>';
+  const [t, r] = entry, T = TRAITS[t], R = TRAIT_TIERS[r];
   return `<small class="trait" style="color:${T.color || R.color}"><b>${T.all ? T.name : T.name + ' ' + R.name}</b> ${T.all ? T.desc() : T.desc(T.v[r])}</small>`;
-};
+}
 // Tooltip: a bar unit (mouse hover / touch long-press) or the clicked tower on the board.
 // On the board `tw` is the placed tower, so stats include support buffs (tw.bf) and haste.
 const BUFF_NAMES = { dmg: 'damage', spd: 'attack speed', rng: 'range' };
