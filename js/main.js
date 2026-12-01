@@ -8,6 +8,7 @@ function fit() {                                              // crisp canvas on
 fit(); addEventListener('resize', fit);
 
 function hud() {
+  if (over) { if (!$('confirmEnd').hidden) askEnd(false); if (paused) { paused = false; $('toast').hidden = true; } }  // run ended while paused: drop the sticky popup
   $('wave').textContent = wave; $('gold').textContent = gold; $('lives').textContent = lives;
   $('best').textContent = best; $('quit').disabled = over;
   const tw = sel >= 0 ? grid[sel] : null;
@@ -27,11 +28,21 @@ cv.addEventListener('pointerdown', ev => {
   const x = px / CELL | 0, y = py / CELL | 0;
   tap(px >= 0 && py >= 0 && x < COLS && y < ROWS ? y * COLS + x : -1);
 });
-$('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = endRun;
+$('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = () => { askEnd(true); $('ceNo').focus(); };  // guard the run-ending button
+$('ceNo').onclick = () => askEnd(false);
+$('ceYes').onclick = () => { askEnd(false); endRun(); };
+function askEnd(open) { $('confirmEnd').hidden = !open; $('bar').inert = $('btns').inert = open; }  // inert locks the bottom buttons
 
 // Pause: freezes the simulation (game.js's `pause` is the between-waves timer, unrelated).
-let paused = false;
-function setPaused(p) { paused = p && !over; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; }
+let paused = false, toastT;
+function toast(msg, stay) {                                         // short popup over the board
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  t.style.animation = 'none'; t.offsetWidth; t.style.animation = '';  // replay pop on rapid toggles
+  clearTimeout(toastT); if (!stay) toastT = setTimeout(() => t.hidden = true, 1500);
+}
+function setPaused(p) {
+  p = p && !over; if (p !== paused) { sfx(p ? 'pause' : 'resume'); toast(p ? '⏸ หยุดเกมชั่วคราว' : '▶ เล่นต่อแล้ว', p); }
+  paused = p; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; }
 $('pauseBtn').onclick = () => setPaused(!paused);
 
 // Game speed: Off (x1) -> x1.5 -> x2, remembered in this browser.
@@ -71,7 +82,7 @@ function starsHTML(n) {
            : `<span class="stars" aria-label="${n} stars">${star}</span>`;
 }
 function show(screen) {                                       // 'lobby' | 'game'
-  $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true;
+  $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true; askEnd(false);
   if (screen === 'lobby') { tab('home'); renderLobby(); } else { start(); buildBar(); setPaused(false); }
 }
 function buildBar() {                                         // the 5 team towers; pick one, then tap grass to build it
@@ -161,6 +172,6 @@ start(); show('lobby');
 let last = performance.now();
 (function loop(t) {
   const dt = Math.min((t - last) / 1000, 0.1); last = t;
-  if (!$('game').hidden) { if (!paused) update(dt * speed); draw(paused ? 0 : dt); hud(); }
+  if (!$('game').hidden) { const frozen = paused || !$('confirmEnd').hidden; if (!frozen) update(dt * speed); draw(frozen ? 0 : dt); hud(); }
   requestAnimationFrame(loop);
 })(last);
