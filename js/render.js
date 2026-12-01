@@ -110,13 +110,13 @@ function drawFocus() {
 
 function drawEnemies() {
   for (const e of [...enemies].sort((a, b) => pos(a.d)[1] - pos(b.d)[1])) {
-    const [x, y] = pos(e.d), size = ENEMIES[e.kind].size * (e.mini ? 0.7 : 1), sq = Math.sin(now * (e.kind === 'runner' ? 16 : 9) + e.ph);
+    const [x, y] = pos(e.d), size = ENEMIES[e.kind].size * (e.mini ? 0.7 : 1), sq = Math.sin(now * (roleOf(e.kind) === 'runner' ? 16 : 9) + e.ph);
     g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 13, size * 0.36 - sq, size * 0.1, 0, 0, TAU); g.fill();
     const s = size * 56 / 44, w = s * (1 + sq * 0.06), h = s * (1 - sq * 0.06), top = y + 12 - h * 0.77;
     if (e.mad) { g.fillStyle = `rgba(239,68,68,${0.3 + 0.15 * Math.sin(now * 12)})`; g.beginPath(); g.ellipse(x, top + h * 0.55, w * 0.55, h * 0.5, 0, 0, TAU); g.fill(); }
     g.drawImage(ENEMY_SPR[e.kind][e.flash > 0 ? 1 : 0], x - w / 2, top, w, h);
     if (e.slowT > 0) { g.fillStyle = 'rgba(125,211,252,.4)'; g.beginPath(); g.ellipse(x, top + h * 0.55, w * 0.42, h * 0.4, 0, 0, TAU); g.fill(); }
-    const k = Math.max(0, e.hp / e.max), bw = Math.max(32, size * 0.8), by = top + h * (e.kind === 'boss' ? 0.04 : 0.2) - 9;
+    const k = Math.max(0, e.hp / e.max), bw = Math.max(32, size * 0.8), by = top + h * (roleOf(e.kind) === 'boss' ? 0.04 : 0.2) - 9;
     g.fillStyle = 'rgba(20,20,20,.7)'; g.beginPath(); g.roundRect(x - bw / 2, by, bw, 6, 3); g.fill();
     g.fillStyle = k > 0.5 ? '#4ade80' : k > 0.25 ? '#facc15' : '#f87171';
     g.beginPath(); g.roundRect(x - bw / 2 + 1, by + 1, (bw - 2) * k, 4, 2); g.fill();

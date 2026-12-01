@@ -1,4 +1,4 @@
-// Snowfield: snow slimes in hats, ice sprites, yetis and a Frost Giant.
+// Snowfield (Nightmare): snow slimes in hats, ice sprites, yetis and a Frost Giant.
 // Abilities (see hit() in js/game.js): split = pieces on death, dash = speed bursts, regen = hp/sec share,
 // summon = minions every few seconds, dodge = miss chance, armor = damage cut, enrage = faster below hp share,
 // freeze = freezes towers on death, noSlow = ignores slow, freezeAura = freezes nearby towers every few seconds.

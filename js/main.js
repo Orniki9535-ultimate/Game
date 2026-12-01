@@ -196,8 +196,8 @@ function showEnemies(m) {
   $('enemyTitle').textContent = m.name + ' enemies';
   $('enemyList').replaceChildren(...Object.entries(m.enemies).map(([k, E]) => {
     const el = document.createElement('div'); el.className = 'foe';
-    el.innerHTML = `<img src="${m.spr[k][0].toDataURL()}" alt=""><div><b>${E.name} <span class="tag" style="background:${k === 'boss' ? '#dc2626' : m.color}">${ROLES[k]}</span></b>
-      <small>HP ×${E.hp} · Speed ×${E.speed} · Leak −${E.leak}❤ · +${E.gold} gold</small><ul>${abilities(E, m)}</ul></div>`;
+    el.innerHTML = `<img src="${m.spr[k][0].toDataURL()}" alt=""><div><b>${E.name} <span class="tag" style="background:${roleOf(k) === 'boss' ? '#dc2626' : m.color}">${ROLES[roleOf(k)]}</span></b>
+      <small>${k.includes('.') ? 'From ' + mapById(k.split('.')[0]).name + ' · ' : ''}HP ×${E.hp} · Speed ×${E.speed} · Leak −${E.leak}❤ · +${E.gold} gold</small><ul>${abilities(E, m)}</ul></div>`;
     return el;
   }));
   $('enemyPlay').disabled = save.team.length !== TEAM_SIZE || !unlocked(m);

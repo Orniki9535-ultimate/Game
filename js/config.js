@@ -45,6 +45,7 @@ const cardRarity = i => CARDS[i].rarity;
 // runner = fast, tank, boss) with its own look and stats. setMap() points ENEMIES at the current map's set.
 // hp/speed are multipliers on the wave's base stats; size is drawn width; leak = lives lost.
 let ENEMIES;
+const roleOf = kind => kind.split('.').pop();          // 'desert.tank' -> 'tank' (Infinity mixes every map's enemies)
 const mapById = id => MAPS.find(m => m.id === id);
 // Who shows up in wave w: runners from wave 3, tanks from wave 5, a boss closes every 5th wave.
 function waveList(w) {

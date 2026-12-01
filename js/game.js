@@ -29,10 +29,11 @@ function start() {
   resetFx(); newWave();
 }
 function newWave() {
-  spawnQ = waveList(wave); spawnT = 0; pause = 0;
-  const last = wave === map.waves, boss = spawnQ.includes('boss');
-  if (last && map.finalBosses) spawnQ.push(...Array(map.finalBosses - 1).fill('boss'));
-  fx.banner = last ? { text: 'Final Wave!', t: 0, color: '#fca5a5' } : boss ? { text: ENEMIES.boss.name + '!', t: 0, color: '#fca5a5' } : { text: 'Wave ' + wave, t: 0 };
+  const last = wave === map.waves, q = waveList(wave);
+  if (last && map.finalBosses) q.push(...Array(map.finalBosses - 1).fill('boss'));
+  spawnQ = q.map(pickKind); spawnT = 0; pause = 0;
+  const boss = spawnQ.find(k => roleOf(k) === 'boss');
+  fx.banner = last ? { text: 'Final Wave!', t: 0, color: '#fca5a5' } : boss ? { text: ENEMIES[boss].name + '!', t: 0, color: '#fca5a5' } : { text: 'Wave ' + wave, t: 0 };
   sfx(boss ? 'boss' : 'wave');
 }
 
@@ -75,6 +76,8 @@ function endRun(won = false) {
   r.gems = runReward(cleared, bossKills) + r.bonus; grantReward(r.gems); onRunEnd(r);
 }
 
+// A role ('tank') -> an enemy key of this map; on Infinity a random stage's enemy of that role.
+const pickKind = role => { if (ENEMIES[role]) return role; const ks = Object.keys(ENEMIES).filter(k => roleOf(k) === role); return ks[Math.random() * ks.length | 0]; };
 // mini = split-off or summoned: drawn smaller, worth 1 gold, never splits again.
 function spawn(kind, d = 0, hpK = 1, mini = false) {
   const T = ENEMIES[kind], hp = Math.max(1, Math.round(18 * 1.22 ** (wave - 1) * T.hp * map.hp * hpK));
@@ -97,7 +100,7 @@ function hit(e, s) {
   if (e.hp > 0) return;
   const g = e.mini ? 1 : T.gold; gold += g; sfx('kill');
   burst(x, y, T.body, T.size / 3, 130 + T.size); floatText(x, y - 30, '+' + g, '#fde047', 15);
-  if (e.kind === 'boss') { bossKills++; fx.shake = 0.4; ring(x, y, '#facc15'); }
+  if (roleOf(e.kind) === 'boss') { bossKills++; fx.shake = 0.4; ring(x, y, '#facc15'); }
   if (T.split && !e.mini) for (let k = 0; k < T.split.n; k++) born.push([T.split.kind, e.d - k * 12, T.split.hp, true]);
   if (T.freeze) freezeAt(x, y, T.freeze.r, T.freeze.t);
 }
@@ -108,7 +111,7 @@ function update(dt) {
   if (spawnQ.length) {
     if ((spawnT -= dt) <= 0) {
       const kind = spawnQ.shift(); spawn(kind);
-      spawnT = kind === 'runner' ? 0.5 : 0.8;
+      spawnT = roleOf(kind) === 'runner' ? 0.5 : 0.8;
     }
   } else if (!enemies.length && (pause += dt) > 2) { if (wave === map.waves) return endRun(true); wave++; newWave(); }
 
