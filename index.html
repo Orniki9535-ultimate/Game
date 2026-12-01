@@ -17,10 +17,13 @@
   <symbol id="t-summon" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.5" fill="#8b5cf6"/><path d="M10 3.5c.7 3.5 2.5 5.3 6 6-3.5.7-5.3 2.5-6 6-.7-3.5-2.5-5.3-6-6 3.5-.7 5.3-2.5 6-6z" fill="#fff"/></symbol>
 </svg>
 <section id="lobby" hidden>
-  <h1>Critter Defense</h1>
-  <div class="row">
-    <div class="pill"><svg><use href="#gem"/></svg><b id="gems">0</b></div>
-    <div class="pill"><svg viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.4.6-4 3.7 1.1 5.4L10 14l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" fill="#f59e0b"/></svg><span>Endless best</span><b id="lobbyBest">1</b></div>
+  <div id="topbar">
+    <h1>Critter Defense</h1>
+    <div class="res">
+      <button id="gemPill" class="pill" aria-label="Gems, open Gacha"><svg><use href="#gem"/></svg><b id="gems">0</b></button>
+      <div class="pill" title="Trait Scrolls"><svg viewBox="0 0 20 20"><path d="M5 3h10a2 2 0 0 1 0 4h-1v8a2 2 0 0 1-2 2H4a2 2 0 0 1 0-4h1V5a2 2 0 0 1 0-2z" fill="#fde68a" stroke="#b45309" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 8h4M8 11h3" stroke="#b45309" stroke-width="1.4" stroke-linecap="round"/></svg><b id="lobbyScrolls">0</b></div>
+      <div class="pill" title="Endless best wave"><svg viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.4.6-4 3.7 1.1 5.4L10 14l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" fill="#f59e0b"/></svg><b id="lobbyBest">1</b></div>
+    </div>
   </div>
   <div id="home" class="panel">
     <div id="carousel">
@@ -29,9 +32,8 @@
       <button id="nextMap" class="nav" aria-label="Next stage">›</button>
     </div>
     <div id="dots"></div>
-    <div id="parade"></div>
+    <div id="parade" role="button" tabindex="0" aria-label="Edit team"></div>
     <button id="play" class="primary huge">Play</button>
-    <div class="row"><button id="toTeam" class="small">Team</button><button id="toUp" class="small">Upgrade</button><button id="toGacha" class="small">Gacha</button><button id="toTraits" class="small">Traits</button></div>
   </div>
   <div id="enemyPanel" class="panel" hidden>
     <div class="head"><button class="back small">‹ Back</button><h2 id="enemyTitle">Enemies</h2></div>
@@ -83,6 +85,13 @@
       <div id="rates"></div>
     </div>
   </div>
+  <nav id="tabs">
+    <button id="toTeam" data-tab="teamPanel"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><circle cx="16.5" cy="9" r="2.8"/><path d="M2.5 19a6.5 6.5 0 0 1 13 0zM14 19a5 5 0 0 1 8 -3.8V19z"/></svg>Team<i class="dot"></i></button>
+    <button id="toUp" data-tab="upPanel"><svg viewBox="0 0 24 24"><path d="M12 3l8 8h-5v9H9v-9H4z"/></svg>Upgrade<i class="dot"></i></button>
+    <button id="toHome" data-tab="home" class="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</button>
+    <button id="toGacha" data-tab="gachaPanel"><svg viewBox="0 0 24 24"><path d="M3 9h18v4H3zM5 13h14v8H5z"/><path d="M12 9v12M12 9C9 9 6 4 9 3.5S12 9 12 9zm0 0c3 0 6-5 3-5.5S12 9 12 9z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Gacha<i class="dot"></i></button>
+    <button id="toTraits" data-tab="traitPanel"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L21 9l-5.2 4.3L17.5 21 12 17l-5.5 4 1.7-7.7L3 9l6.8-.7z"/></svg>Traits<i class="dot"></i></button>
+  </nav>
 </section>
 <section id="game" hidden>
 <header id="hud">

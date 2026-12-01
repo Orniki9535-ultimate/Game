@@ -207,7 +207,7 @@ function teamTap(id) {
   justAdded = save.team.includes(id) ? id : null; sfx('summon'); renderTeam();
 }
 function renderTeam() {
-  $('teamN').textContent = save.team.length; updatePlay();
+  $('teamN').textContent = save.team.length; updatePlay(); badges();
   $('parade').replaceChildren(...teamTowers().map(k => Object.assign(new Image(), { src: TOWER_IMG[k], alt: TOWERS[k].name })));
   $('slots').replaceChildren(...Array.from({ length: TEAM_SIZE }, (_, i) => {
     const b = document.createElement('button'), id = save.team[i], k = TOWERS.findIndex(T => T.id === id);
@@ -229,8 +229,21 @@ function renderTeam() {
     return b;
   }));
 }
-const tab = t => { ['home', 'enemyPanel', 'teamPanel', 'upPanel', 'gachaPanel', 'traitPanel'].forEach(id => $(id).hidden = id !== t); if (t === 'home') goStage(cur); };
-$('toTeam').onclick = () => tab('teamPanel'); $('toUp').onclick = () => tab('upPanel'); $('toGacha').onclick = () => tab('gachaPanel'); $('toTraits').onclick = () => tab('traitPanel');
+const tab = t => {
+  ['home', 'enemyPanel', 'teamPanel', 'upPanel', 'gachaPanel', 'traitPanel'].forEach(id => $(id).hidden = id !== t);
+  for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === t);
+  if (t === 'home') goStage(cur);
+};
+for (const b of $('tabs').children) b.onclick = () => tab(b.dataset.tab);
+$('gemPill').onclick = () => tab('gachaPanel');
+$('parade').onclick = () => tab('teamPanel'); $('parade').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') tab('teamPanel'); };
+function badges() {                                          // red dots on the bottom tabs: something to do there
+  const dot = (id, on) => $(id).classList.toggle('alert', on);
+  dot('toTeam', save.team.length < TEAM_SIZE);
+  dot('toUp', UPGRADES.some(u => save.up[u.id] < u.max && save.gems >= upCost(u)));
+  dot('toGacha', save.gems >= PULL_COST);
+  dot('toTraits', save.scrolls > 0);
+}
 document.querySelectorAll('.back').forEach(b => b.onclick = () => tab('home'));
 const starRow = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}">★</i>`).join('');
 // Stage carousel on the home screen: swipe (native scroll-snap) or use the arrows; Play starts the one in view.
@@ -240,11 +253,11 @@ function renderStages() {
   $('stages').replaceChildren(...MAPS.map(m => {
     const el = document.createElement('div'), lock = !unlocked(m);
     el.className = 'stage' + (lock ? ' locked' : '');
-    el.innerHTML = `<div class="shot"><img src="${m.thumb ||= m.bg.toDataURL()}" alt="">${lock ? '<span class="lock">🔒</span>' : ''}<button class="info" aria-label="Enemies in ${m.name}">?</button><button class="info gift" aria-label="Rewards in ${m.name}">🎁</button></div>
-      <b>${m.name} <span class="tag" style="background:${m.color}">${m.label}</span></b>
+    el.innerHTML = `<div class="scard" style="--mc:${m.color}"><div class="shot"><img src="${m.thumb ||= m.bg.toDataURL()}" alt="">${lock ? '<span class="lock">🔒</span>' : ''}<button class="info" aria-label="Enemies in ${m.name}">?</button><button class="info gift" aria-label="Rewards in ${m.name}">🎁</button></div>
+      <b class="ribbon">${m.name} <span class="tag" style="background:${m.color}">${m.label}</span></b>
       <small>${lock ? 'Clear ' + MAPS.find(n => n.id === m.needs).name + ' to unlock'
         : m.waves ? `${m.waves} waves · ${m.lives} lives · clear +${m.clear * (save.stars[m.id] ? 1 : 2)} gems` : `Never ends · best wave ${best}`}</small>
-      <span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span>`;
+      <span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span></div>`;
     el.querySelector('.info').onclick = () => showEnemies(m);
     el.querySelector('.gift').onclick = () => showRewards(m);
     return el;
@@ -318,7 +331,7 @@ $('nextMap').onclick = () => goStage(cur + 1, true);
 let justBought = null;                                        // upgrade id that pops on the next render
 function renderLobby() {
   renderTeam(); renderStages();
-  $('gems').textContent = save.gems; $('lobbyBest').textContent = best;
+  $('gems').textContent = save.gems; $('lobbyBest').textContent = best; $('lobbyScrolls').textContent = save.scrolls; badges();
   $('shop').replaceChildren(...UPGRADES.map(u => {
     const n = save.up[u.id], maxed = n >= u.max, el = document.createElement('div');
     el.className = 'up' + (u.id === justBought ? ' bought' : ''); el.style.setProperty('--uc', u.color);
