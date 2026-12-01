@@ -30,9 +30,14 @@ cv.addEventListener('pointerdown', ev => {
 $('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = endRun;
 
 // Pause: freezes the simulation (game.js's `pause` is the between-waves timer, unrelated).
-let paused = false;
+let paused = false, toastT;
+function toast(msg) {                                         // short popup over the board
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  t.style.animation = 'none'; t.offsetWidth; t.style.animation = '';  // replay pop on rapid toggles
+  clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 1500);
+}
 function setPaused(p) {
-  p = p && !over; if (p !== paused) sfx(p ? 'pause' : 'resume');   // audible cue on pause/resume
+  p = p && !over; if (p !== paused) { sfx(p ? 'pause' : 'resume'); toast(p ? '⏸ หยุดเกมชั่วคราว' : '▶ เล่นต่อแล้ว'); }
   paused = p; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; }
 $('pauseBtn').onclick = () => setPaused(!paused);
 
