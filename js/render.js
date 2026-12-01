@@ -122,7 +122,8 @@ function drawFocus() {
 function drawWalls() {                                        // summoned log barricades with an hp bar
   for (const w of walls) {
     const [x, y] = pos(w.d, w.route);
-    g.fillStyle = '#8b5a2b'; g.strokeStyle = '#3b2416'; g.lineWidth = 2;
+    const sand = TOWERS[w.owner?.t]?.skill?.fx === 'sand';
+    g.fillStyle = sand ? '#e4bd84' : '#8b5a2b'; g.strokeStyle = sand ? '#9c7446' : '#3b2416'; g.lineWidth = 2;
     for (const dy of [-7, 1, 9]) { g.beginPath(); g.roundRect(x - 15, y + dy - 4, 30, 8, 4); g.fill(); g.stroke(); }
     g.fillStyle = 'rgba(20,20,20,.7)'; g.beginPath(); g.roundRect(x - 15, y - 19, 30, 5, 2.5); g.fill();
     g.fillStyle = '#fbbf24'; g.beginPath(); g.roundRect(x - 14, y - 18, 28 * Math.max(0, w.hp / w.max), 3, 1.5); g.fill();

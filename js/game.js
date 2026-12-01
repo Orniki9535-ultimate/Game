@@ -169,12 +169,12 @@ function hit(e, s) {
   if (T.freeze) freezeAt(x, y, T.freeze.r, T.freeze.t, T.name);
   if (e.expose?.burst && !s.sealBlast) {
     const { radius, damage } = e.expose.burst;
-    ring(x, y, '#c084fc');
+    ring(x, y, '#7dd3fc');
     for (const other of enemies) {
       if (other.hp <= 0) continue;
       const [ox, oy] = enemyPos(other);
       if (Math.hypot(ox - x, oy - y) > radius) continue;
-      hit(other, { dmg: damage, T: {}, color: '#c084fc', sealBlast: true });
+      hit(other, { dmg: damage, T: {}, color: '#7dd3fc', sealBlast: true });
     }
   }
 }
@@ -227,7 +227,7 @@ function castMoonSkill(tw, [cx, cy], candidates) {
   if (S.trap) {
     if (roadTraps.some(trap => trap.owner === tw)) return false;
     const route = lead.route ?? 0, d = Math.min(routes[route].length - 1, lead.d + 24);
-    roadTraps.push({ owner: tw, d, route, radius: S.trap, shot, remaining: 7 });
+    roadTraps.push({ owner: tw, d, route, radius: S.trap, shot, remaining: 7, fx: S.fx });
     ring(...pos(d, route), T.aura);
     return true;
   }
@@ -246,7 +246,7 @@ function castMoonSkill(tw, [cx, cy], candidates) {
     if (S.mult) hit(e, shot);
   }
   const origin = S.area ? [x, y] : [cx, cy];
-  skillFx(S.fx, ...origin, S.area || S.r, targets.map(e => enemyPos(e)), T.aura);
+  skillFx(S.fx, ...origin, S.area || S.r, targets.map(e => enemyPos(e)), S.col || T.aura);
   return true;
 }
 
@@ -376,6 +376,7 @@ function update(dt) {
       trap.remaining = 0;
       const [tx, ty] = pos(trap.d, trap.route);
       ring(tx, ty, trap.shot.color);
+      skillFx(trap.fx, tx, ty, trap.radius, [[tx, ty]], trap.shot.color);
       for (const other of enemies) {
         const [ox, oy] = enemyPos(other);
         if (Math.hypot(ox - tx, oy - ty) <= trap.radius) hit(other, trap.shot);
