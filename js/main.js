@@ -90,7 +90,7 @@ function buildBar() {                                         // the 5 team towe
     const b = document.createElement('button'), T = TOWERS[k];
     b.dataset.k = k;
     b.innerHTML = `${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt="${T.name}">${coin(T.cost)}`;
-    b.onclick = () => { pick = k; sel = -1; };
+    b.onclick = () => { if (!longPressed) { pick = k; sel = -1; } };   // a long-press only shows the tooltip
     return b;
   }));
 }
@@ -117,11 +117,12 @@ function showTip(html, x, y) {                                // x,y = bottom-le
   tip.style.top = Math.max(8, y - tip.offsetHeight) + 'px';
 }
 // Touch: long-press a bar button to show its tooltip above it; lifting the finger hides it.
-let pressT;
+let pressT, longPressed = false;
 $('bar').addEventListener('pointerdown', ev => {
+  longPressed = false;
   const b = ev.target.closest('button');
   if (!b || ev.pointerType === 'mouse') return;
-  pressT = setTimeout(() => { const r = b.getBoundingClientRect(); showTip(tipHTML(+b.dataset.k, 0), r.left + r.width / 2 - 110, r.top - 8); }, 450);
+  pressT = setTimeout(() => { longPressed = true; const r = b.getBoundingClientRect(); showTip(tipHTML(+b.dataset.k, 0), r.left + r.width / 2 - 110, r.top - 8); }, 450);
 });
 for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('bar').addEventListener(e, () => { clearTimeout(pressT); tip.hidden = true; });
 $('bar').addEventListener('contextmenu', ev => ev.preventDefault());   // no browser menu on long-press
