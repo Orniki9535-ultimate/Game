@@ -2,14 +2,14 @@
 let cur = 0;
 try { cur = Math.max(0, MAPS.findIndex(m => m.id === localStorage.getItem('critMap'))) } catch (e) {}
 const stageDifficulties = new Map();
-const difficultyOf = m => stageDifficulties.get(m.id) ?? 1;
+const difficultyOf = m => hasStageMultipliers(m) ? stageDifficulties.get(m.id) ?? 1 : 1;
 const playStage = m => { setMap(m, difficultyOf(m)); show('game'); };
 for (const id of ['homeDifficulty', 'infoDifficulty']) {
   $(id).replaceChildren(...STAGE_DIFFICULTIES.map(n => new Option(n === 1 ? '×1 Normal' : `×${n}`, n)));
 }
 function showDifficulty(id, m) {
   const select = $(id);
-  select.parentElement.hidden = !m.waves || !unlocked(m);
+  select.parentElement.hidden = !hasStageMultipliers(m) || !unlocked(m);
   select.value = difficultyOf(m);
 }
 $('homeDifficulty').onchange = () => {
@@ -24,6 +24,7 @@ function renderStages() {
       <b class="ribbon">${m.name} <span class="tag" style="background:${m.color}">${m.label}</span></b>
       <small>${lock ? 'Clear ' + MAPS.find(n => n.id === m.needs).name + ' to unlock'
         : m.waves ? `${m.waves} waves · ${m.lives} lives · clear +${m.clear * (save.stars[m.id] ? 1 : 2)} gems at ×1` : `Never ends · best wave ${best}`}</small>
+      ${!lock && m.difficultyAfterClear && !hasStageMultipliers(m) ? '<small>Clear once to unlock ×2–×5</small>' : ''}
       <span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span></div>`;
     el.querySelector('.info').onclick = () => showInfo(m, 'enemies');
     el.querySelector('.gift').onclick = () => showInfo(m, 'rewards');
@@ -76,7 +77,7 @@ function showInfo(m, view) {
   $('stageHead').style.setProperty('--mc', m.color);
   $('stageHead').innerHTML = `<img src="${m.thumb ||= m.bg.toDataURL()}" alt=""><div><b>${m.name}</b><span class="tag" style="background:${m.color}">${m.label}</span>
     <small>${m.waves ? `${m.waves} waves · ${m.lives} lives` : 'Never ends · best wave ' + best}</small><span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span></div>`;
-  const R = m.rotate, src = MAPS.filter(n => !n.rotate);
+  const R = m.rotate, src = infinityStages();
   $('enemyNote').hidden = view !== 'enemies' || !R;
   if (R) $('enemyNote').textContent = src.map((n, i) => `Waves ${i * R.every + 1}–${(i + 1) * R.every}: ${n.name}`).join(' · ') +
     ` · then it loops: each loop enemies get ×${R.hp} HP and +${R.speed * 100}% speed.`;
@@ -109,7 +110,8 @@ function showInfo(m, view) {
   }
   const lock = !unlocked(m), short = save.team.length !== TEAM_SIZE;
   $('enemyPlay').disabled = lock || short; $('enemyPlay').textContent = 'Play ' + m.name;
-  $('playWhy').textContent = lock ? `Clear ${MAPS.find(n => n.id === m.needs).name} to unlock` : short ? `Team needs ${TEAM_SIZE} critters` : '';
+  $('playWhy').textContent = lock ? `Clear ${mapById(m.needs).name} to unlock` : short ? `Team needs ${TEAM_SIZE} critters`
+    : m.difficultyAfterClear && !hasStageMultipliers(m) ? 'Clear once to unlock ×2–×5' : '';
   $('enemyPlay').onclick = () => playStage(m);
   tab('enemyPanel');
 }

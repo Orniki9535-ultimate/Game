@@ -46,6 +46,7 @@ const TOWERS = [];
 // waves (0 = endless), hp/speed (enemy multipliers), lives, goldK (starting gold multiplier), clear (gem bonus,
 // doubled on first clear), needs (map id that must be cleared first), finalBosses (bosses in the last wave), scrollsPerBoss (Trait Scrolls per boss killed).
 const MAPS = [];
+const infinityStages = () => MAPS.filter(m => !m.rotate);
 
 // Traits: one permanent bonus per hero, rolled in the Gacha screen with a Trait Scroll (dropped by bosses on maps with `scrollsPerBoss`).
 // A roll picks a trait by `w`, then a tier (I/II/III) by TRAIT_TIERS[].w. `v[tier]` is the value of the trait's stat:

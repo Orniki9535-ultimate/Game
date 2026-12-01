@@ -18,7 +18,7 @@ const segDist = (x, y, [ax, ay], [bx, by]) => {
 };
 const roadOf = P => Array.from({ length: N }, (_, i) => P.slice(1).some((b, k) => segDist(...center(i), P[k], b) < 28)); // unbuildable cells
 function setMap(m, difficulty = 1) {                          // pick the stage; start() then plays it
-  runDifficulty = m.waves && STAGE_DIFFICULTIES.includes(difficulty) ? difficulty : 1;
+  runDifficulty = hasStageMultipliers(m) && STAGE_DIFFICULTIES.includes(difficulty) ? difficulty : 1;
   map = m; PATH = m.path; ROAD = roadOf(PATH); ENEMIES = m.enemies; ENEMY_SPR = m.spr;
   SEG = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1])); LEN = SEG.reduce((a, b) => a + b);
 }
@@ -93,7 +93,7 @@ function endRun(won = false) {
 
 // Infinity: which stage's enemies wave w uses, and how many times the stages have looped.
 function stageOf(w) {
-  const src = MAPS.filter(m => !m.rotate), k = (w - 1) / map.rotate.every | 0;
+  const src = infinityStages(), k = (w - 1) / map.rotate.every | 0;
   return { src: src[k % src.length], loop: k / src.length | 0 };
 }
 // Enemy stat multipliers for wave w: the map's own, or on Infinity the current stage's grown by loop.
