@@ -90,7 +90,7 @@ function starsHTML(n) {
 function show(screen) {                                       // 'lobby' | 'game'
   $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true; askEnd(false);
   if (screen === 'lobby') { tab('home'); renderLobby(); } else {
-    start(); buildBar(); setPaused(false); waveSeen = 0;
+    start(); buildBar(); setPaused(false); waveSeen = 0; runBest = best;
     if (!tipShown) { tipShown = true; toast('Pick a critter below, then tap the grass to build it. Tap a tower to upgrade or sell it.', false, 4500); }
   }
 }
@@ -441,13 +441,35 @@ function pullFx(r, lv, more, sound) {
 
 for (const b of document.querySelectorAll('.pullBtn')) b.onclick = () => pullMany(+b.dataset.n);
 $('rates').onclick = e => { const b = e.target.closest('[data-k]'); if (b) showUnit(+b.dataset.k, false); };
+const RIC = {                                                 // small inline icons for the result table
+  flag: '<svg viewBox="0 0 20 20"><path d="M4 18V3h10l-2 3.5L14 10H6v8z" fill="#3b82f6"/></svg>',
+  crown: '<svg viewBox="0 0 20 20"><path d="M2 6l4 4 4-6 4 6 4-4-2 10H4z" fill="#f59e0b"/></svg>',
+  trophy: '<svg viewBox="0 0 20 20"><path d="M5 2h10v5a5 5 0 0 1-10 0zM8 12h4v3h3v3H5v-3h3z" fill="#eab308"/><path d="M5 4H2v2a3 3 0 0 0 3 3M15 4h3v2a3 3 0 0 1-3 3" fill="none" stroke="#eab308" stroke-width="1.6"/></svg>',
+  scroll: '<svg viewBox="0 0 20 20"><path d="M5 3h10a2 2 0 0 1 0 4h-1v8a2 2 0 0 1-2 2H4a2 2 0 0 1 0-4h1V5a2 2 0 0 1 0-2z" fill="#fde68a" stroke="#b45309" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  heart: '<svg viewBox="0 0 20 20"><path d="M10 17.5S2.5 13 2.5 7.5A4 4 0 0 1 10 5.3a4 4 0 0 1 7.5 2.2C17.5 13 10 17.5 10 17.5z" fill="#ef4444"/></svg>',
+};
+let runBest = 1, countT;                                      // Endless best when the run started (for NEW BEST!)
 function onRunEnd(r) {                                        // called by endRun() in game.js
-  $('rTitle').textContent = r.won ? 'Stage clear!' : 'Game over';
-  $('rStars').innerHTML = r.won ? starRow(r.stars) : '';
-  $('rMsg').innerHTML = r.won ? `${map.name} cleared with <b>${lives}</b> lives left` : `You reached wave <b>${wave}</b>`;
-  $('rGems').textContent = r.gems; $('rTotal').textContent = save.gems;
-  $('rDetail').textContent = `${r.cleared} waves × ${GEMS_PER_WAVE} + ${bossKills} bosses × ${GEMS_PER_BOSS}` + (r.bonus ? ` + clear bonus ${r.bonus}` : '') + (r.scrolls ? ` · +${r.scrolls} 📜` : '');
-  $('result').hidden = false;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, res = $('result');
+  $('toast').hidden = true; clearTimeout(toastT);
+  res.className = r.won ? 'win' : 'lose';
+  $('rTitle').textContent = r.won ? 'STAGE CLEAR!' : 'GAME OVER';
+  $('rStars').innerHTML = r.won ? [1, 2, 3].map(k => `<i class="${k <= r.stars ? 'got' : ''}" style="animation-delay:${.3 + k * .35}s">★</i>`).join('') : '';
+  if (r.won && !calm) for (let k = 1; k <= r.stars; k++) setTimeout(() => sfx('star'), (.3 + k * .35) * 1000);
+  const newBest = !map.waves && best > runBest;
+  $('rStats').innerHTML = `<span>${RIC.flag}Wave <b>${wave}</b></span>${r.won ? `<span>${RIC.heart}<b>${lives}</b> lives</span>` : ''}${newBest ? '<span class="newBest">NEW BEST!</span>' : ''}`;
+  const row = (ic, label, v) => `<div>${ic}<span>${label}</span><b>${v}</b></div>`;
+  $('rDetail').innerHTML = row(RIC.flag, `Waves cleared ${r.cleared} × ${GEMS_PER_WAVE}`, r.cleared * GEMS_PER_WAVE) +
+    row(RIC.crown, `Bosses ${bossKills} × ${GEMS_PER_BOSS}`, bossKills * GEMS_PER_BOSS) +
+    (r.bonus ? row(RIC.trophy, 'Clear bonus', r.bonus) : '') + (r.scrolls ? row(RIC.scroll, 'Trait Scrolls', '+' + r.scrolls) : '');
+  const total = $('rTotal'), gems = $('rGems'), t0 = performance.now(), dur = calm ? 0 : 900;
+  total.textContent = save.gems - r.gems; cancelAnimationFrame(countT);
+  (function count(t) {                                        // gem count-up, then the total catches up
+    const k = dur ? Math.min(1, (t - t0) / dur) : 1;
+    gems.textContent = Math.round(r.gems * k);
+    if (k < 1) countT = requestAnimationFrame(count); else total.textContent = save.gems;
+  })(t0);
+  res.hidden = false;
 }
 $('play').onclick = () => { setMap(MAPS[cur]); show('game'); };
 $('again').onclick = () => show('game');
