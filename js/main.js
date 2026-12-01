@@ -148,15 +148,33 @@ $('bar').addEventListener('pointerdown', ev => {
 });
 for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('bar').addEventListener(e, ev => { if (ev.pointerType !== 'mouse') { clearTimeout(pressT); barK = -1; } });
 $('bar').addEventListener('contextmenu', ev => ev.preventDefault());   // no browser menu on long-press
+let justAdded = null;                                          // id that pops into its slot on the next render
+function teamTap(id) {
+  if (!toggleTeam(id)) {                                      // full team: shake the lineup
+    if (save.team.length < TEAM_SIZE) return;
+    const el = $('slots'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); return;
+  }
+  justAdded = save.team.includes(id) ? id : null; sfx('summon'); renderTeam();
+}
 function renderTeam() {
   $('teamN').textContent = save.team.length; updatePlay();
   $('parade').replaceChildren(...teamTowers().map(k => Object.assign(new Image(), { src: TOWER_IMG[k], alt: TOWERS[k].name })));
+  $('slots').replaceChildren(...Array.from({ length: TEAM_SIZE }, (_, i) => {
+    const b = document.createElement('button'), id = save.team[i], k = TOWERS.findIndex(T => T.id === id);
+    if (k < 0) { b.className = 'slot empty'; b.disabled = true; b.textContent = '+'; b.setAttribute('aria-label', 'Empty slot'); return b; }
+    b.className = 'slot' + (id === justAdded ? ' new' : ''); b.style.setProperty('--rc', RARITY[TOWERS[k].rarity].color);
+    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt="">${TOWERS[k].name}`; b.setAttribute('aria-label', 'Remove ' + TOWERS[k].name);
+    b.onclick = () => teamTap(id);
+    return b;
+  }));
+  justAdded = null;
   $('roster').replaceChildren(...TOWERS.map((T, k) => {
-    const b = document.createElement('button'), lock = !owned(k);
-    b.className = 'tcard' + (save.team.includes(T.id) ? ' on' : '') + (lock ? ' locked' : '');
+    const b = document.createElement('button'), lock = !owned(k), R = RARITY[T.rarity];
+    b.className = 'tcard r-' + R.name.toLowerCase() + (save.team.includes(T.id) ? ' on' : '') + (lock ? ' locked' : '');
+    b.style.setProperty('--rc', R.color);
     b.setAttribute('aria-pressed', save.team.includes(T.id));
-    b.innerHTML = `${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(k))}${lock ? '' : traitHTML(k)}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc}</small>${coin(T.cost)}`;
-    b.onclick = () => { if (toggleTeam(T.id)) { sfx('summon'); renderTeam(); } };
+    b.innerHTML = `<i class="rtag">${R.name}</i>${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt=""><b style="color:${R.color}">${T.name}</b>${starsHTML(stars(k))}${lock ? '' : traitHTML(k)}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc}</small>${coin(T.cost)}`;
+    b.onclick = () => teamTap(T.id);
     return b;
   }));
 }
