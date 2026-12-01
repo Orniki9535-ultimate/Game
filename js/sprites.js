@@ -1,5 +1,6 @@
 // Characters are drawn once with canvas paths into offscreen canvases, then blitted each frame.
 const SPR_RES = 3, OUTLINE = '#2b1d14';
+const NINJA_CRESTS = Object.fromEntries(Object.entries(MOON_SKILL_ICONS).map(([id, path]) => [id, new Path2D(path)]));
 // Star (20x20) and left wing (24x16, tip at x=0, root at x=24). Shared by canvas (Path2D) and the HTML <symbol>s.
 const STAR_D = 'M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L10 14.8l-5.2 2.8 1-5.8L1.5 7.7l5.9-.8z';
 const WING_D = 'M24 7C20 1 11 0 1 1c3 1.5 5 2.6 6 3.6C4 4.6 2 5.2 0 6.6c3 .6 5 1.2 6.6 2.2C4.5 9 3 9.8 2 11.4c4 .4 7 .4 9.6-.4C10 12.6 9.6 14 10 15.6c6-1.4 11-4.4 14-8.6z';
@@ -56,7 +57,9 @@ function drawHero(x, h) {
   shape(x, oval(0, 2, 17, 15.5), h.body);
   if (h.moonWeight) {
     shape(x, poly([-15, -7], [-12, -13], [12, -13], [15, -7], [0, -9]), '#302742');
-    shape(x, poly([-4, -10], [-3, -14], [3, -14], [4, -10]), h.aura, false);
+    shape(x, poly([-5, -9], [-4, -16], [4, -16], [5, -9]), h.aura, false);
+    x.save(); x.translate(-2.8, -15.4); x.scale(.23, .23);
+    x.fillStyle = '#211831'; x.fill(NINJA_CRESTS[h.skill.icon], 'evenodd'); x.restore();
   }
   if (h.horns) for (const s of S) shape(x, poly([s*4, -11], [s*9, -24], [s*11, -9]), h.horns);
   if (h.ear === 'floppy') for (const s of S) shape(x, oval(s*14.5, 0, 5.5, 10.5, -s * 0.35), h.earCol);

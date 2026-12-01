@@ -72,6 +72,7 @@ function drawPortal([x, y]) {
 }
 
 function drawBoard() {
+  const badges = [];
   if (sel >= 0) {
     const [sx, sy] = center(sel);
     g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.roundRect(sx - 19, sy - 19, 38, 38, 9); g.stroke();
@@ -96,16 +97,15 @@ function drawBoard() {
       g.strokeStyle = k >= 1 ? '#fff' : h.aura; g.lineWidth = 2.5;
       g.beginPath(); g.arc(cx, cy, 21, -Math.PI / 2, -Math.PI / 2 + k * TAU); g.stroke();
     }
-    if (tw.bf) [['dmg', '#f87171'], ['spd', '#facc15'], ['rng', '#60a5fa'], ['rich', '#fde047']].filter(([b]) => b === 'rich' ? tw.richT > 0 : tw.bf[b]).forEach(([, c], n) => {
-      g.fillStyle = c; g.strokeStyle = '#1f2937'; g.lineWidth = 1.2;                    // buff dots, top-left
-      g.beginPath(); g.arc(cx - 15, cy - 8 + n * 6, 2.6, 0, TAU); g.fill(); g.stroke();
-    });
+    const active = towerStatuses(tw, frost[i]);
+    active.forEach(({ key }, n) => badges.push([key, statusX(cx, n, active.length, 13), Math.min(H - 7, cy + 24)]));
     drawStars(cx, cy - 18, stars(tw.t));
     g.fillStyle = h.aura; g.strokeStyle = '#1f2937'; g.lineWidth = 2;
     g.beginPath(); g.arc(cx + 13, cy + 13, 7, 0, TAU); g.fill(); g.stroke();
     g.fillStyle = '#1f2937'; g.font = '800 10px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(lv + 1, cx + 13, cy + 13.5);
   }
+  for (const [key, x, y] of badges) drawStatusIcon(STATUS_PATHS[key], STATUS[key].color, x, y);
 }
 
 // Spotlight the focused tower (hovered or selected): dim everything outside its range, outline the range clearly.
@@ -138,13 +138,8 @@ function drawWisps() {
   g.globalAlpha = 1;
 }
 
-const ENEMY_STATUS_ICONS = [
-  ['expose', '#f0abfc', MOON_SKILL_ICONS.seal],
-  ['stun', '#fde68a', MOON_SKILL_ICONS.clone],
-  ['poison', '#c4b5fd', MOON_SKILL_ICONS.venom],
-  ['bounty', '#fcd34d', MOON_SKILL_ICONS.bounty],
-  ['slowT', '#bae6fd', 'M11 2h2v20h-2zM2 11h20v2H2zM4 5l1-1 15 15-1 1zM19 4l1 1L5 20l-1-1z'],
-].map(([key, color, path]) => ({ key, color, path: new Path2D(path) }));
+const STATUS_PATHS = Object.fromEntries(Object.entries(STATUS).map(([id, effect]) => [id, new Path2D(effect.path)]));
+const ENEMY_STATUS_KEYS = ['expose', 'stun', 'poison', 'bounty'];
 
 function drawStatusIcon(path, color, x, y) {
   g.save(); g.translate(x, y);
@@ -153,12 +148,15 @@ function drawStatusIcon(path, color, x, y) {
   g.restore();
 }
 
+function statusX(centerX, index, count, gap) {
+  const half = (count - 1) * gap / 2;
+  return Math.max(8 + half, Math.min(W - 12 - half, centerX)) - half + index * gap;
+}
+
 const TRAP_ICON = new Path2D(MOON_SKILL_ICONS.trap);
 function drawRoadTraps() {
   for (const trap of roadTraps) if (trap.remaining > 0) drawStatusIcon(TRAP_ICON, trap.shot.color, ...pos(trap.d, trap.route));
 }
-
-const SHIELD_ICON = new Path2D(MOON_SKILL_ICONS.seal);
 
 function drawEnemies() {
   const badges = [];
@@ -173,12 +171,15 @@ function drawEnemies() {
     g.fillStyle = 'rgba(20,20,20,.7)'; g.beginPath(); g.roundRect(x - bw / 2, by, bw, 6, 3); g.fill();
     g.fillStyle = k > 0.5 ? '#4ade80' : k > 0.25 ? '#facc15' : '#f87171';
     g.beginPath(); g.roundRect(x - bw / 2 + 1, by + 1, (bw - 2) * k, 4, 2); g.fill();
-    const active = ENEMY_STATUS_ICONS.filter(({ key }) => key === 'slowT' ? e.slowT > 0 : e[key]);
-    if (e.shield > 0) active.push({ path: SHIELD_ICON, color: '#67e8f9', count: e.shield });
-    active.forEach(({ path, color, count }, i) => badges.push([path, color, x + (i - (active.length - 1) / 2) * 16, Math.max(8, by - 8), count]));
+    const active = ENEMY_STATUS_KEYS.filter(key => e[key]);
+    if (e.slowT > 0) active.push('slow');
+    if (e.shield > 0) active.push('shield');
+    if (e.mad) active.push('enrage');
+    if (ENEMIES[e.kind].regen && e.hp < e.max) active.push('regen');
+    active.forEach((key, i) => badges.push([key, statusX(x, i, active.length, 16), Math.max(8, by - 8), key === 'shield' ? e.shield : 0]));
   }
-  for (const [path, color, x, y, count] of badges) {
-    drawStatusIcon(path, color, x, y);
+  for (const [key, x, y, count] of badges) {
+    drawStatusIcon(STATUS_PATHS[key], STATUS[key].color, x, y);
     if (count) {
       g.save(); g.font = 'bold 8px system-ui'; g.textAlign = 'center';
       g.lineWidth = 2; g.strokeStyle = '#102737'; g.strokeText(count, x + 6, y + 5);

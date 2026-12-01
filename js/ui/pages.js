@@ -15,7 +15,8 @@ function renderLobby(rolledTrait) {
   }));
   justBought = null;
   for (const b of document.querySelectorAll('.pullBtn')) {
-    const cost = PULL_COST * b.dataset.n; b.querySelector('.cost span').textContent = cost; b.disabled = save.gems < cost;
+    const cost = (b.hasAttribute('data-moon') ? MOON_PULL_COST : PULL_COST) * b.dataset.n;
+    b.querySelector('.cost span').textContent = cost.toLocaleString('en-US'); b.disabled = save.gems < cost;
   }
   const open = [...$('rates').children].map(d => d.open);      // keep dropdowns open across re-renders
   $('rates').replaceChildren(...RARITY.map((R, r) => {
@@ -36,7 +37,6 @@ function renderLobby(rolledTrait) {
   }));
   $('featured').innerHTML = [...POOLS[RARITY.length - 1], ...POOLS[RARITY.length - 2]]
     .map(lv => `<img src="${TOWER_IMG[lv]}" alt=""${owned(lv) ? '' : ' class="locked"'}>`).join('');
-  $('moonPull').disabled = save.gems < MOON_PULL_COST;
   renderTraits(rolledTrait === true);
 }
 // Traits page: pick an owned hero and roll with a Scroll or gems.
@@ -89,9 +89,9 @@ $('applyTrait').onclick = () => {
 };
 
 // Pull n times. One pull shows the card; several show one tile per hero gained, rarest first.
-function pullMany(n) {
-  if (save.gems < PULL_COST * n) return;
-  const res = Array.from({ length: n }, pull), el = $('pullShow');
+function pullMany(n, moon = false) {
+  if (save.gems < (moon ? MOON_PULL_COST : PULL_COST) * n) return;
+  const res = Array.from({ length: n }, moon ? pullMoon : pull), el = $(moon ? 'moonResult' : 'pullShow');
   const top = Math.max(...res.map(r => cardRarity(r.lv))), R = RARITY[top];
   const tag = r => r.isNew ? 'NEW!' : r.starUp ? 'Star up!' : '';
   if (n === 1) {
@@ -137,7 +137,7 @@ function pullFx(r, lv, more, sound) {
   el.onclick = e => { if (e.target.id === 'skipFx' || flipped) close(); };
 }
 
-for (const b of document.querySelectorAll('.pullBtn')) b.onclick = () => pullMany(+b.dataset.n);
+for (const b of document.querySelectorAll('.pullBtn')) b.onclick = () => pullMany(+b.dataset.n, b.hasAttribute('data-moon'));
 $('rates').onclick = e => { const b = e.target.closest('[data-k]'); if (b) showUnit(+b.dataset.k, false); };
 
 for (const button of $('bannerTabs').children) button.onclick = () => {
@@ -148,20 +148,13 @@ for (const button of $('bannerTabs').children) button.onclick = () => {
     tab.setAttribute('aria-pressed', selected);
   }
 };
-$('moonCost').textContent = MOON_PULL_COST.toLocaleString('en-US');
-$('moonRates').innerHTML = MOON_POOL.map(({ lv, w }) => {
-  const T = TOWERS[lv];
-  return `<button type="button" data-k="${lv}"><img src="${TOWER_IMG[lv]}" alt=""><span><b>${T.name}</b><small><svg class="sic" viewBox="0 0 24 24" fill="currentColor">${skillIcon(T.skill)}</svg>${T.skill.name}</small></span><strong>${w / 10}%</strong></button>`;
+$('moonFeatured').innerHTML = MOON_POOL.slice(0, 5).map(({ lv }) => `<img src="${TOWER_IMG[lv]}" alt="${TOWERS[lv].name}">`).join('');
+$('moonRates').innerHTML = [5, 4, 3].map(r => {
+  const R = RARITY[r], pool = MOON_POOL.filter(({ lv }) => cardRarity(lv) === r);
+  return `<details class="r-${R.name.toLowerCase()}" style="--c:${R.color}"><summary><b style="color:${R.color}">${R.name}</b><span>${pool.reduce((sum, card) => sum + card.w, 0) / 10}% · ${pool.length} critters</span></summary>
+    <div class="rateList">${pool.map(({ lv, w }) => `<button type="button" data-k="${lv}"><img src="${TOWER_IMG[lv]}" alt=""><small>${TOWERS[lv].name}</small><small>${w / 10}%</small></button>`).join('')}</div></details>`;
 }).join('');
 $('moonRates').onclick = e => {
   const card = e.target.closest('[data-k]');
   if (card) showUnit(Number(card.dataset.k), false, true);
-};
-$('moonPull').onclick = () => {
-  const result = pullMoon();
-  if (!result) return;
-  const { lv, got, refund, isNew, starUp } = result, T = TOWERS[lv];
-  $('moonResult').innerHTML = `<img src="${TOWER_IMG[lv]}" alt=""><div><b>${T.name}</b><small>+${got} card${got === 1 ? '' : 's'}${isNew ? ' · New!' : starUp ? ' · Star up!' : ''}${refund ? ` · +${refund} gems refunded` : ''}</small></div>`;
-  renderLobby();
-  pullFx(T.rarity, lv, 0, () => sfx('boss'));
 };

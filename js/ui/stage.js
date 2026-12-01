@@ -40,14 +40,10 @@ const AIC = {                                                 // ability chip ic
   split: '<circle cx="8" cy="12" r="5"/><circle cx="17" cy="12" r="4"/>',
   summon: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M11 7h2v4h4v2h-4v4h-2v-4H7v-2h4z"/>',
   dash: '<path d="M4 5l7 7-7 7V5zm8 0l7 7-7 7V5z"/>',
-  regen: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
   dodge: '<path d="M3 17c4 0 4-10 9-10s5 10 9 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   armor: '<path d="M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5z"/>',
-  enrage: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 3 1 4 2 4 0-4-1-7 1-10z"/>',
-  freeze: '<path d="M11 2h2v20h-2zM2 11h20v2H2zM4.9 6.3l1.4-1.4 12.8 12.8-1.4 1.4zM17.7 4.9l1.4 1.4L6.3 19.1l-1.4-1.4z"/>',
   noSlow: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M5.6 4.2l14.2 14.2-1.4 1.4L4.2 5.6z"/>',
   blink: '<path d="M2 6h3v3H2zm5 0h3v3H7zm5 0h3v3h-3zm4-4 6 5.5-6 5.5V9h-2V6h2z"/>',
-  shield: '<path d="M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5z"/><path d="M9 11l2 2 4-5" fill="none" stroke="#fff" stroke-width="1.5"/>',
 };
 function abilities(E, m) {                                    // [icon, short label, full sentence]
   const pc = v => Math.round(v * 100) + '%', nm = k => m.enemies[k].name, s = [];
@@ -58,8 +54,8 @@ function abilities(E, m) {                                    // [icon, short la
   if (E.dodge) s.push(['dodge', `Dodge ${pc(E.dodge)}`, `Dodges ${pc(E.dodge)} of shots`]);
   if (E.armor) s.push(['armor', `Armor ${pc(E.armor)}`, `Armor: takes ${pc(E.armor)} less damage`]);
   if (E.enrage) s.push(['enrage', 'Enrage', `Below ${pc(E.enrage.below)} HP it enrages: ×${E.enrage.speed} speed`]);
-  if (E.freeze) s.push(['freeze', 'Freeze', `Freezes nearby critters for ${E.freeze.t}s when defeated`]);
-  if (E.freezeAura) s.push(['freeze', 'Freeze aura', `Freezes nearby critters for ${E.freezeAura.t}s every ${E.freezeAura.every}s`]);
+  if (E.freeze) s.push(['freeze', 'Freeze', `Applies Frozen to nearby critters for ${E.freeze.t}s on defeat, stopping attacks and skills`]);
+  if (E.freezeAura) s.push(['freeze', 'Freeze aura', `Applies Frozen to nearby critters for ${E.freezeAura.t}s every ${E.freezeAura.every}s, stopping attacks and skills`]);
   if (E.noSlow) s.push(['noSlow', 'No slow', `Can't be slowed`]);
   if (E.blink) s.push(['blink', 'Blink', `Warps ${E.blink.distance} ahead every ${E.blink.every}s while far from the goal`]);
   if (E.shield) s.push(['shield', `${E.shield}-hit shield`, `Blocks the first ${E.shield} direct hits. Poison can still deal damage.`]);
@@ -97,8 +93,8 @@ function showInfo(m, view) {
         ${k.includes('.') ? `<small>From ${mapById(k.split('.')[0]).name}</small>` : ''}
         ${bar('HP', E.hp * difficulty, maxHp * difficulty)}${bar('Speed', E.speed, maxSp)}
         <div class="chips"><span class="chip leak">${RIC.heart}−${E.leak}</span><span class="chip gold"><i class="coin"></i>+${E.gold}</span>
-          ${ab.map(([ic, short, full]) => `<button type="button" class="chip ab" data-full="${full}"><svg viewBox="0 0 24 24" fill="currentColor">${AIC[ic]}</svg>${short}</button>`).join('')}</div>
-        <small class="adesc">${ab.length ? 'Tap an ability for details' : 'No special ability'}</small></div>`;
+          ${ab.map(([ic, short, full], i) => `<button type="button" class="chip ab${i === 0 ? ' on' : ''}" data-full="${full}">${STATUS[ic] ? statusSvg(ic) : `<svg viewBox="0 0 24 24" fill="currentColor">${AIC[ic]}</svg>`}${short}</button>`).join('')}</div>
+        <small class="adesc">${ab[0]?.[2] || 'No special ability'}</small></div>`;
       el.onclick = e => { const c = e.target.closest('.ab'); if (!c) return;
         el.querySelectorAll('.ab').forEach(x => x.classList.toggle('on', x === c)); el.querySelector('.adesc').textContent = c.dataset.full; };
       return el;

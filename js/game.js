@@ -1,6 +1,5 @@
 // Game state and rules. Knows nothing about drawing beyond triggering fx.
-let map, routes, ROAD, startLives, walls, grid, cd, frost, born, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, spawnIndex, pause, over, bossKills, best = 1;
-try { best = +localStorage.getItem('critBest') || 1 } catch (e) {}
+let map, routes, ROAD, startLives, walls, grid, cd, frost, born, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, spawnIndex, pause, over, bossKills, best = save.bestWave;
 let runDifficulty = 1;
 let roadTraps = [];
 const STAGE_DIFFICULTIES = [1, 2, 3, 4, 5];
@@ -41,6 +40,15 @@ const rangeOf = tw => {
 };
 const outgoingBuffOf = k => trait(k).outgoingBuff || 1;
 const auraStrength = (k, lv) => (1 + lv * 0.25) * outgoingBuffOf(k);
+const AURA_STATUS = { dmg: 'damage', spd: 'speed', rng: 'range' };
+function towerStatuses(tw, frozen = 0) {
+  const active = [];
+  if (frozen > 0) active.push({ key: 'freeze', seconds: frozen, source: tw.frozenBy });
+  for (const [stat, key] of Object.entries(AURA_STATUS)) if (tw.bf?.[stat]) active.push({ key, bonus: tw.bf[stat], source: tw.buffBy?.[stat] });
+  if (tw.haste > 0) active.push({ key: 'haste', bonus: tw.hasteBonus, seconds: tw.haste, source: tw.hasteBy });
+  if (tw.richT > 0) active.push({ key: 'rich', gold: tw.richN, seconds: tw.richT, source: tw.richBy });
+  return active;
+}
 const farmOf = tw => Math.round(TOWERS[tw.t].farm * ((tw.lv || 0) + 1) * (1 + cardBonus(tw.t)) * (trait(tw.t).farm || 1));   // gold per tick; card stars add gold like they add damage
 const cdOf = tw => TOWERS[tw.t].cd * (trait(tw.t).cd || 1) / (1 + (tw.bf ? tw.bf.spd : 0)) / (tw.haste > 0 ? 1 + tw.hasteBonus : 1);
 const baseHp = () => 18 * 1.22 ** (wave - 1) * waveK(wave).hp;   // a plain enemy's hp this wave
@@ -135,9 +143,9 @@ function spawn(kind, d = 0, hpK = 1, mini = false, route = 0) {
   enemies.push({ kind, d: Math.max(0, d), route, hp, max: hp, v: (38 + wave) * T.speed * K.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU, t: 0, mini, mad: false,
     shield: T.shield || 0, blinkCd: T.blink?.every || 0 });
 }
-function freezeAt(x, y, r, t) {                               // towers within r stop for t seconds
+function freezeAt(x, y, r, t, source) {                               // towers within r stop for t seconds
   ring(x, y, '#7dd3fc'); burst(x, y, '#e0f2fe', 14, 120);
-  grid.forEach((tw, i) => { if (tw && Math.hypot(center(i)[0] - x, center(i)[1] - y) < r) { cd[i] = Math.max(cd[i], t); frost[i] = t; } });
+  grid.forEach((tw, i) => { if (tw && Math.hypot(center(i)[0] - x, center(i)[1] - y) < r) { cd[i] = Math.max(cd[i], t); frost[i] = t; tw.frozenBy = source; } });
 }
 
 // Enemy abilities (set per enemy in js/maps/<id>/enemies.js): dodge, armor, noSlow, regen, dash, enrage,
@@ -158,12 +166,22 @@ function hit(e, s) {
   burst(x, y, T.body, T.size / 3, 130 + T.size); floatText(x, y - 30, '+' + g, '#fde047', 15);
   if (roleOf(e.kind) === 'boss') { bossKills++; fx.shake = 0.4; ring(x, y, '#facc15'); }
   if (T.split && !e.mini) for (let k = 0; k < T.split.n; k++) born.push([T.split.kind, e.d - k * 12, T.split.hp, true, e.route]);
-  if (T.freeze) freezeAt(x, y, T.freeze.r, T.freeze.t);
+  if (T.freeze) freezeAt(x, y, T.freeze.r, T.freeze.t, T.name);
+  if (e.expose?.burst && !s.sealBlast) {
+    const { radius, damage } = e.expose.burst;
+    ring(x, y, '#c084fc');
+    for (const other of enemies) {
+      if (other.hp <= 0) continue;
+      const [ox, oy] = enemyPos(other);
+      if (Math.hypot(ox - x, oy - y) > radius) continue;
+      hit(other, { dmg: damage, T: {}, color: '#c084fc', sealBlast: true });
+    }
+  }
 }
 
 function enemyStatus(e, key, duration, power) {
   const active = e[key];
-  if (!active || power >= active.power) e[key] = { remaining: Math.max(duration, active?.remaining || 0), power, tick: active?.tick ?? 1 };
+  if (!active || power >= active.power) e[key] = { ...active, remaining: Math.max(duration, active?.remaining || 0), power, tick: active?.tick ?? 1 };
 }
 
 function advanceEnemyStatuses(e, dt) {
@@ -175,7 +193,13 @@ function advanceEnemyStatuses(e, dt) {
     }
   }
   for (const key of ['expose', 'stun', 'poison', 'bounty']) {
-    if (e[key] && (e[key].remaining -= dt) <= 1e-9) delete e[key];
+    const active = e[key];
+    if (!active || (active.remaining -= dt) > 1e-9) continue;
+    if (key === 'stun' && active.afterSlow && !ENEMIES[e.kind].noSlow && (e.slowT <= 0 || e.slowK > active.afterSlow)) {
+      e.slowT = SLOW_TIME;
+      e.slowK = active.afterSlow;
+    }
+    delete e[key];
   }
 }
 
@@ -208,8 +232,15 @@ function castMoonSkill(tw, [cx, cy], candidates) {
     return true;
   }
   for (const e of targets) {
-    if (S.expose) enemyStatus(e, 'expose', S.duration, S.expose);
-    if (S.stun) enemyStatus(e, 'stun', S.stun * (roleOf(e.kind) === 'boss' ? .5 : 1), 1);
+    if (S.expose) {
+      enemyStatus(e, 'expose', S.duration, S.expose);
+      const damage = Math.round(shot.dmg * 1.8);
+      if (S.sealBurst && damage >= (e.expose.burst?.damage || 0)) e.expose.burst = { radius: S.sealBurst, damage };
+    }
+    if (S.stun) {
+      enemyStatus(e, 'stun', S.stun * (roleOf(e.kind) === 'boss' ? .5 : 1), 1);
+      if (S.afterSlow) e.stun.afterSlow = S.afterSlow;
+    }
     if (S.poison) enemyStatus(e, 'poison', S.duration, Math.max(1, Math.round(dmgOf(tw) * S.poison)));
     if (S.bounty) enemyStatus(e, 'bounty', S.duration, S.bounty);
     if (S.mult) hit(e, shot);
@@ -238,10 +269,14 @@ function cast(tw, i) {
     grid.forEach((o, j) => {
       if (!o || j === i || !near(j, cx, cy, rangeOf(tw))) return;
       if (S.haste) {
-        o.hasteBonus = Math.max(outgoingBuffOf(tw.t), o.haste > 0 ? o.hasteBonus : 0);
+        const strength = outgoingBuffOf(tw.t);
+        if (!(o.haste > 0) || strength >= o.hasteBonus) { o.hasteBonus = strength; o.hasteBy = T.name; }
         o.haste = S.haste;
       }
-      if (S.rich) { o.richN = Math.max(n, o.richT > 0 ? o.richN : 0); o.richT = S.rich.t; }   // two squirrels: keep the bigger bonus
+      if (S.rich) {
+        if (!(o.richT > 0) || n >= o.richN) { o.richN = n; o.richBy = T.name; }
+        o.richT = S.rich.t;
+      }
       pts.push(center(j));
     });
   }
@@ -287,11 +322,15 @@ function updateWisps(tw, i, dt) {
 
 // Support auras: each tower takes the strongest of each buff kind from supports in range (no stacking).
 function applyBuffs() {
-  grid.forEach(tw => { if (tw) tw.bf = { dmg: 0, spd: 0, rng: 0 }; });
+  grid.forEach(tw => { if (tw) { tw.bf = { dmg: 0, spd: 0, rng: 0 }; tw.buffBy = {}; } });
   grid.forEach((s, j) => {
     const B = s && TOWERS[s.t].buff; if (!B) return;
     const [sx, sy] = center(j), k = auraStrength(s.t, s.lv);
-    grid.forEach((tw, i) => { if (tw && i !== j && near(i, sx, sy, rangeOf(s))) for (const b in B) tw.bf[b] = Math.max(tw.bf[b], B[b] * k); });
+    const range = rangeOf(s);
+    grid.forEach((tw, i) => {
+      if (!tw || i === j || !near(i, sx, sy, range)) return;
+      for (const b in B) if (B[b] * k > tw.bf[b]) { tw.bf[b] = B[b] * k; tw.buffBy[b] = TOWERS[s.t].name; }
+    });
   });
 }
 
@@ -319,7 +358,7 @@ function update(dt) {
       e.t = 0; ring(x, y, T.body); floatText(x, y - 40, 'Summon!', '#fde68a', 14);
       for (let k = 0; k < T.summon.n; k++) born.push([T.summon.kind, e.d - 14 - k * 14, T.summon.hp, true, e.route]);
     }
-    if (T.freezeAura && e.t >= T.freezeAura.every) { e.t = 0; freezeAt(x, y, T.freezeAura.r, T.freezeAura.t); }
+    if (T.freezeAura && e.t >= T.freezeAura.every) { e.t = 0; freezeAt(x, y, T.freezeAura.r, T.freezeAura.t, T.name); }
     if (T.blink && !stopped && (e.blinkCd -= dt) <= 0 && remainingRoad(e) > T.blink.distance + 24) {
       e.blinkCd = T.blink.every;
       ring(x, y, '#c084fc');
@@ -393,5 +432,5 @@ function update(dt) {
   for (let i = 0; i < N; i++) { frost[i] = Math.max(0, frost[i] - dt); pop[i] = Math.max(0, pop[i] - dt * 2.5); kick[i] = Math.max(0, kick[i] - dt * 6); }
 
   if (lives <= 0) endRun();
-  if (!map.waves && wave > best) { best = wave; try { localStorage.setItem('critBest', best) } catch (e) {} }
+  if (!map.waves && wave > best) { best = save.bestWave = wave; persist(); }
 }

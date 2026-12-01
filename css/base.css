@@ -59,6 +59,19 @@ section { width: 100%; display: flex; flex-direction: column; align-items: cente
 
 #lobby { max-width: 420px; padding-top: 0; padding-bottom: 78px; flex: 1; }
 #topbar { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#saveTransfer, #statusGuide { width: min(92vw, 360px); padding: 0; border: 0; border-radius: 16px; color: #1f3b2b; }
+#saveTransfer::backdrop, #statusGuide::backdrop { background: rgba(15,30,20,.55); }
+#statusList { display: grid; gap: 7px; }
+#statusList section { display: grid; gap: 3px; padding: 6px 0; }
+#statusList h3, #statusList p { margin: 0; }
+#statusList h3 { font-size: 1rem; }
+#statusList p { font-size: .83rem; }
+.statusIcon { width: 17px; height: 17px; margin-right: 4px; vertical-align: -4px; }
+.savePanel { display: grid; gap: 10px; padding: 16px; }
+.savePanel .head { margin: 0; justify-content: space-between; }
+.savePanel h2, #saveSummary { margin: 0; }
+.savePanel input { width: 100%; min-width: 0; }
+#saveSummary:empty { display: none; }
 #lobby h1 { margin: 0; font-size: 1.5rem; font-weight: 900; color: #1f3b2b; text-shadow: 0 3px 0 #fff; }
 .res { display: flex; gap: 6px; justify-content: center; }
 #gemPill { padding: 5px 11px 5px 7px; font-size: .9rem; border-radius: 999px; box-shadow: 0 2px 0 #9cc7a8; }

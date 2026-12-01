@@ -1,11 +1,11 @@
 /* Gacha rate table: one native dropdown per rarity. */
-#rates { width: 100%; display: flex; flex-direction: column; gap: 5px; }
-#rates details { border: 2px solid var(--c); border-radius: 10px; background: #fff; }
-#rates summary { display: flex; align-items: center; gap: 6px; padding: 6px 10px; cursor: pointer; list-style: none; font-size: .95rem; }
-#rates summary::-webkit-details-marker { display: none; }
-#rates summary::before { content: '▸'; color: var(--c); transition: transform .2s; }
-#rates details[open] summary::before { transform: rotate(90deg); }
-#rates summary span { margin-left: auto; font-weight: 700; color: #1f3b2b; }
+.gachaRates { width: 100%; display: flex; flex-direction: column; gap: 5px; }
+.gachaRates details { border: 2px solid var(--c); border-radius: 10px; background: #fff; }
+.gachaRates summary { display: flex; align-items: center; gap: 6px; padding: 6px 10px; cursor: pointer; list-style: none; font-size: .95rem; }
+.gachaRates summary::-webkit-details-marker { display: none; }
+.gachaRates summary::before { content: '▸'; color: var(--c); transition: transform .2s; }
+.gachaRates details[open] summary::before { transform: rotate(90deg); }
+.gachaRates summary span { margin-left: auto; font-weight: 700; color: #1f3b2b; }
 .rateList { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; padding: 0 8px; }
 .rateList button { flex-direction: column; align-items: center; text-align: center; gap: 0; padding: 4px 2px; background: none; box-shadow: none; border-radius: 10px; }
 .rateList button:active { transform: scale(.94); box-shadow: none; }
@@ -13,8 +13,8 @@
 .rateList img { width: 40px; height: 40px; }
 .rateList small { font-size: .72rem; font-weight: 700; color: #1f3b2b !important; }
 .rateList .new img { filter: grayscale(1) opacity(.45); }
-#rates .rateEach { display: block; padding: 2px 10px 6px; }
-.rainbow, #rates .r-secret summary b { background: linear-gradient(90deg, #f43f5e, #f59e0b, #84cc16, #06b6d4, #8b5cf6, #f43f5e) 0 0 / 200% 100%;
+.gachaRates .rateEach { display: block; padding: 2px 10px 6px; }
+.rainbow, .gachaRates .r-secret summary b { background: linear-gradient(90deg, #f43f5e, #f59e0b, #84cc16, #06b6d4, #8b5cf6, #f43f5e) 0 0 / 200% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent !important; animation: slide 3s linear infinite; }
 @keyframes slide { to { background-position: 200% 0; } }
 
