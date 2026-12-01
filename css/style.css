@@ -94,6 +94,13 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 #pullShow { min-height: 96px; width: 200px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 3px dashed #cbd5e1; border-radius: 14px; text-align: center; }
 #pullShow img { width: 56px; height: 56px; }
 #pullShow small { color: #5b7a66; }
+#pullShow.multi { width: 100%; gap: 6px; }
+.pullGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; width: 100%; }
+.pullGrid div { display: flex; flex-direction: column; align-items: center; border: 2px solid; border-radius: 10px; padding: 3px 2px; }
+.pullGrid img { width: 40px; height: 40px; }
+.pullGrid small { font-weight: 700; color: #1f3b2b; }
+.pullGrid i { font-style: normal; font-size: .65rem; font-weight: 800; color: #db2777; }
+.pullBtn { padding: 10px 14px; gap: 5px; }
 #pullShow.reveal { border-style: solid; animation: pop .3s ease-out; }
 #cards { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .cardSlot { display: flex; flex-direction: column; align-items: center; background: #fff; border: 2px solid; border-radius: 12px; padding: 6px 4px; font-size: .85rem; }

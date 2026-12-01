@@ -105,7 +105,9 @@ function renderLobby() {
     el.querySelector('button').onclick = () => { if (buy(u)) { sfx('merge'); renderLobby(); } };
     return el;
   }));
-  $('pullCost').textContent = PULL_COST; $('pull').disabled = save.gems < PULL_COST;
+  for (const b of document.querySelectorAll('.pullBtn')) {
+    const cost = PULL_COST * b.dataset.n; b.querySelector('.cost span').textContent = cost; b.disabled = save.gems < cost;
+  }
   $('pullInfo').textContent = RARITY.map(t => `${t.name} ${t.w}%`).join(' · ') + '\nGuaranteed: ' +
     RARITY.map((_, r) => r).filter(r => RARITY[r].pity).map(r => `${RARITY[r].name}${r < RARITY.length - 1 ? '+' : ''} in ${RARITY[r].pity - save.pity[r]}`).join(' · ');
   $('cards').replaceChildren(...CARDS.map((_, lv) => {
@@ -116,15 +118,28 @@ function renderLobby() {
     return el;
   }));
 }
-$('pull').onclick = () => {
-  const res = pull(); if (!res) return;
-  const { lv, got, isNew, starUp } = res, R = RARITY[cardRarity(lv)], el = $('pullShow');
-  const tag = isNew ? 'NEW!' : starUp ? 'Star up!' : nextStarAt(lv) ? `${save.cards[lv]}/${nextStarAt(lv)}` : 'Max stars';
-  el.innerHTML = `<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}!</b>
-    ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · +${got} card${got > 1 ? 's' : ''} · ${tag}</small>`;
+// Pull n times. One pull shows the card; several show one tile per hero gained, rarest first.
+function pullMany(n) {
+  if (save.gems < PULL_COST * n) return;
+  const res = Array.from({ length: n }, pull), el = $('pullShow');
+  const top = Math.max(...res.map(r => cardRarity(r.lv))), R = RARITY[top];
+  const tag = r => r.isNew ? 'NEW!' : r.starUp ? 'Star up!' : '';
+  if (n === 1) {
+    const { lv, got } = res[0];
+    el.innerHTML = `<img src="${TOWER_IMG[lv]}" alt=""><b style="color:${R.color}">${R.name}!</b>
+      ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · +${got} card${got > 1 ? 's' : ''} · ${tag(res[0]) || (nextStarAt(lv) ? `${save.cards[lv]}/${nextStarAt(lv)}` : 'Max stars')}</small>`;
+  } else {
+    const by = new Map();                                     // hero -> merged result of all its pulls
+    for (const r of res) { const a = by.get(r.lv) || { lv: r.lv, got: 0, isNew: false, starUp: 0 }; a.got += r.got; a.isNew ||= r.isNew; a.starUp += r.starUp; by.set(r.lv, a); }
+    const list = [...by.values()].sort((a, b) => cardRarity(b.lv) - cardRarity(a.lv) || b.got - a.got);
+    el.innerHTML = `<b style="color:${R.color}">${n} pulls · best: ${R.name}!</b><div class="pullGrid">${list.map(r =>
+      `<div style="border-color:${RARITY[cardRarity(r.lv)].color}"><img src="${TOWER_IMG[r.lv]}" alt="${CARDS[r.lv].name}"><small>+${r.got}</small>${tag(r) ? `<i>${tag(r)}</i>` : ''}</div>`).join('')}</div>`;
+  }
+  el.classList.toggle('multi', n > 1);
   el.style.borderColor = R.color; el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal');
-  sfx(cardRarity(lv) >= 2 ? 'boss' : cardRarity(lv) ? 'merge' : 'summon'); renderLobby();
-};
+  sfx(top >= 2 ? 'boss' : top ? 'merge' : 'summon'); renderLobby();
+}
+for (const b of document.querySelectorAll('.pullBtn')) b.onclick = () => pullMany(+b.dataset.n);
 function onRunEnd(gems) {                                     // called by endRun() in game.js
   $('rWave').textContent = wave; $('rGems').textContent = gems; $('rTotal').textContent = save.gems;
   $('rDetail').textContent = `${wave - 1} waves × ${GEMS_PER_WAVE} + ${bossKills} bosses × ${GEMS_PER_BOSS}`;
