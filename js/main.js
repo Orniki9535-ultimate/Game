@@ -315,13 +315,20 @@ function renderLobby() {
     const d = document.createElement('details');
     d.className = 'r-' + R.name.toLowerCase(); d.open = !!open[r]; d.style.setProperty('--c', R.color);
     d.innerHTML = `<summary><b style="color:${R.color}">${R.name}</b><span>${R.w}% · ${POOLS[r].length} critters</span></summary>
-      <div class="rateList">${POOLS[r].map(lv => `<div class="${save.cards[lv] ? '' : 'new'}"><img src="${TOWER_IMG[lv]}" alt="">
-        <small>${owned(lv) ? '' : '🔒 '}${CARDS[lv].name}</small>${starsHTML(stars(lv))}</div>`).join('')}</div>
+      <div class="rateList">${POOLS[r].map(lv => `<button type="button" data-k="${lv}" class="${save.cards[lv] ? '' : 'new'}${owned(lv) ? '' : ' locked'}"><img src="${TOWER_IMG[lv]}" alt="">
+        <small>${owned(lv) ? CARDS[lv].name : '???'}</small>${starsHTML(stars(lv))}</button>`).join('')}</div>
       <small class="rateEach">Each critter: ${+(R.w / POOLS[r].length).toFixed(2)}%</small>`;
     return d;
   }));
-  $('pullInfo').textContent = 'Guaranteed: ' +
-    RARITY.map((_, r) => r).filter(r => RARITY[r].pity).map(r => `${RARITY[r].name}${r < RARITY.length - 1 ? '+' : ''} in ${RARITY[r].pity - save.pity[r]}`).join(' · ');
+  $('pity').replaceChildren(...RARITY.map((R, r) => {           // one bar per rarity with a pity counter
+    if (!R.pity) return '';
+    const d = document.createElement('div'), left = R.pity - save.pity[r];
+    d.className = 'pityBar'; d.style.setProperty('--c', R.color);
+    d.innerHTML = `<span>${R.name}${r < RARITY.length - 1 ? '+' : ''}</span><i><i style="width:${save.pity[r] / R.pity * 100}%"></i></i><small>in ${left}</small>`;
+    return d;
+  }));
+  $('featured').innerHTML = [...POOLS[RARITY.length - 1], ...POOLS[RARITY.length - 2]]
+    .map(lv => `<img src="${TOWER_IMG[lv]}" alt=""${owned(lv) ? '' : ' class="locked"'}>`).join('');
   renderTraits();
 }
 // Traits page: pick an owned hero, spend a scroll to roll its trait. Odds come straight from TRAITS / TRAIT_TIERS.
@@ -363,7 +370,7 @@ function pullMany(n) {
     const refund = res.reduce((s, r) => s + r.refund, 0);
     const list = [...by.values()].sort((a, b) => cardRarity(b.lv) - cardRarity(a.lv) || b.got - a.got);
     el.innerHTML = `<b style="color:${R.color}">${n} pulls · best: ${R.name}!${refund ? ` · +${gemIcon}${refund} refund` : ''}</b><div class="pullGrid">${list.map(r =>
-      `<div style="border-color:${RARITY[cardRarity(r.lv)].color}">${tagsHTML(CARDS[r.lv])}<img src="${TOWER_IMG[r.lv]}" alt="${CARDS[r.lv].name}"><small>+${r.got}</small>${tag(r) ? `<i>${tag(r)}</i>` : ''}</div>`).join('')}</div>`;
+      `<div class="r-${RARITY[cardRarity(r.lv)].name.toLowerCase()}" style="--rc:${RARITY[cardRarity(r.lv)].color}"><i class="rtag">${RARITY[cardRarity(r.lv)].name}</i>${tagsHTML(CARDS[r.lv])}<img src="${TOWER_IMG[r.lv]}" alt="${CARDS[r.lv].name}"><small>+${r.got}</small>${tag(r) ? `<i class="ptag">${tag(r)}</i>` : ''}</div>`).join('')}</div>`;
   }
   el.classList.toggle('multi', n > 1);
   el.style.borderColor = R.color; el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal');
@@ -397,6 +404,7 @@ function pullFx(r, lv, more, sound) {
 }
 
 for (const b of document.querySelectorAll('.pullBtn')) b.onclick = () => pullMany(+b.dataset.n);
+$('rates').onclick = e => { const b = e.target.closest('[data-k]'); if (b) showUnit(+b.dataset.k); };
 function onRunEnd(r) {                                        // called by endRun() in game.js
   $('rTitle').textContent = r.won ? 'Stage clear!' : 'Game over';
   $('rStars').innerHTML = r.won ? starRow(r.stars) : '';
