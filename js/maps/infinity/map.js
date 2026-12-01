@@ -3,7 +3,7 @@
 // it loops back to the first, with enemy hp x`rotate.hp` and speed +`rotate.speed` per loop (compounding hp).
 MAPS.push({
   id: 'infinity', name: 'Infinity', label: 'Endless', color: '#2563eb',
-  waves: 0, hp: 1, speed: 1, lives: 10, goldK: 1, clear: 0, rotate: { every: 10, hp: 2.2, speed: 0.15 },
+  waves: 0, hp: 1, speed: 1, lives: 10, goldK: 1, clear: 0, scrollsPerBoss: 1, rotate: { every: 10, hp: 2.2, speed: 0.15 },
   path: [[180, 420], [180, 340], [20, 340], [20, 20], [180, 20], [180, 180], [340, 180], [340, 20], [260, 20], [260, 260], [100, 260], [100, 100]],
   ground: ['#3b2a6b', '#120c2a'], spot: 'rgba(196,181,253,.12)', road: ['#1e1240', '#5b4bb5', '#c4b5fd'],
   air: { color: '#e9d5ff', n: 26, vx: -6, vy: -8, r: 1.5 },   // twinkling stardust

@@ -29,13 +29,23 @@
     <div id="dots"></div>
     <div id="parade"></div>
     <button id="play" class="primary huge">Play</button>
-    <div class="row"><button id="toTeam" class="small">Team</button><button id="toUp" class="small">Upgrade</button><button id="toGacha" class="small">Gacha</button></div>
+    <div class="row"><button id="toTeam" class="small">Team</button><button id="toUp" class="small">Upgrade</button><button id="toGacha" class="small">Gacha</button><button id="toTraits" class="small">Traits</button></div>
   </div>
   <div id="enemyPanel" class="panel" hidden>
     <div class="head"><button class="back small">‹ Back</button><h2 id="enemyTitle">Enemies</h2></div>
     <p id="enemyNote" hidden></p>
     <div id="enemyList"></div>
     <button id="enemyPlay" class="primary">Play this stage</button>
+  </div>
+  <div id="traitPanel" class="panel" hidden>
+    <div class="head"><button class="back small">‹ Back</button><h2>Traits</h2></div>
+    <div id="traitBox">
+      <div id="traitShow"></div>
+      <button id="rollBtn" class="primary">Roll trait <span class="cost">📜 1</span></button>
+      <small>📜 Trait Scrolls: <b id="scrolls">0</b> · bosses in Infinity drop them</small>
+    </div>
+    <div id="traitHeroes"></div>
+    <details id="traitOdds"><summary>Trait chances</summary><div></div></details>
   </div>
   <div id="teamPanel" class="panel" hidden>
     <div class="head"><button class="back small">‹ Back</button><h2>Team <b id="teamN">5</b>/5</h2></div>

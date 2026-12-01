@@ -21,9 +21,9 @@ function setMap(m) {                                          // pick the stage;
 }
 const spent = tw => TOWERS[tw.t].cost * 2 ** tw.lv;        // gold sunk into a tower = price of its next upgrade
 const refund = tw => Math.floor(spent(tw) * 0.7);
-const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)) * (1 + (tw.bf ? tw.bf.dmg : 0)));
-const rangeOf = tw => TOWERS[tw.t].range * (TOWERS[tw.t].buff || !tw.bf ? 1 : 1 + tw.bf.rng);   // a support's aura radius is never buffed
-const cdOf = tw => TOWERS[tw.t].cd / (1 + (tw.bf ? tw.bf.spd : 0)) / (tw.haste > 0 ? 2 : 1);
+const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)) * (1 + (tw.bf ? tw.bf.dmg : 0)) * (trait(tw.t).dmg || 1));
+const rangeOf = tw => TOWERS[tw.t].range * (TOWERS[tw.t].buff ? 1 : (1 + (tw.bf ? tw.bf.rng : 0)) * (trait(tw.t).range || 1));   // a support's aura radius is never buffed
+const cdOf = tw => TOWERS[tw.t].cd * (trait(tw.t).cd || 1) / (1 + (tw.bf ? tw.bf.spd : 0)) / (tw.haste > 0 ? 2 : 1);
 const baseHp = () => 18 * 1.22 ** (wave - 1) * waveK(wave).hp;   // a plain enemy's hp this wave
 const near = (i, x, y, r) => { const [a, b] = center(i); return Math.hypot(a - x, b - y) <= r; };
 
@@ -81,7 +81,7 @@ function endRun(won = false) {
     r.bonus = map.clear * (save.stars[map.id] ? 1 : 2);
     save.stars[map.id] = Math.max(save.stars[map.id] || 0, r.stars);
   }
-  r.gems = runReward(cleared, bossKills) + r.bonus; grantReward(r.gems); onRunEnd(r);
+  r.gems = runReward(cleared, bossKills) + r.bonus; r.scrolls = bossKills * (map.scrollsPerBoss || 0); grantReward(r.gems, r.scrolls); onRunEnd(r);
 }
 
 // Infinity: which stage's enemies wave w uses, and how many times the stages have looped.
@@ -114,9 +114,9 @@ function hit(e, s) {
   const dmg = Math.max(1, Math.round(s.dmg * (1 - (T.armor || 0))));
   e.hp -= dmg; e.flash = 0.1;
   if (s.T.slow && !T.noSlow) { e.slowT = SLOW_TIME; e.slowK = s.T.slow; }
-  burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, dmg, T.armor ? '#cbd5e1' : '#fff', 12); sfx('hit');
+  burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, dmg, s.crit ? '#fde047' : T.armor ? '#cbd5e1' : '#fff', s.crit ? 16 : 12); sfx('hit');
   if (e.hp > 0) return;
-  const g = e.mini ? 1 : T.gold; gold += g; sfx('kill');
+  const g = (e.mini ? 1 : T.gold) + (s.gold || 0); gold += g; sfx('kill');
   burst(x, y, T.body, T.size / 3, 130 + T.size); floatText(x, y - 30, '+' + g, '#fde047', 15);
   if (roleOf(e.kind) === 'boss') { bossKills++; fx.shake = 0.4; ring(x, y, '#facc15'); }
   if (T.split && !e.mini) for (let k = 0; k < T.split.n; k++) born.push([T.split.kind, e.d - k * 12, T.split.hp, true]);
@@ -220,7 +220,7 @@ function update(dt) {
   applyBuffs();
   grid.forEach((tw, i) => {
     if (!tw) return;
-    const T = TOWERS[tw.t], [cx, cy] = center(i);
+    const T = TOWERS[tw.t], tr = trait(tw.t), [cx, cy] = center(i);
     tw.haste = (tw.haste || 0) - dt;
     if (frost[i] <= 0) {                                       // frozen towers' wisps and skills wait too
       if (T.wisps) updateWisps(tw, i, dt);
@@ -229,7 +229,7 @@ function update(dt) {
     if (T.buff || T.wisps || (cd[i] -= dt) > 0) return;
     if (T.walls) { if (walls.filter(w => w.owner === tw).length < T.walls) placeWall(tw, i); cd[i] = T.cd; return; }
     if (T.farm) {
-      const n = T.farm * (tw.lv + 1); gold += n; cd[i] = T.cd; kick[i] = 1;
+      const n = Math.round(T.farm * (tw.lv + 1) * (tr.farm || 1)); gold += n; cd[i] = T.cd * (tr.cd || 1); kick[i] = 1;
       floatText(cx, cy - 22, '+' + n, '#fde047', 14); sfx('kill'); return;
     }
     let tgt = null, top = -1;                                // furthest along, or most hp for 'strong'
@@ -238,7 +238,8 @@ function update(dt) {
       if (e.hp > 0 && Math.hypot(x - cx, y - cy) < rangeOf(tw) && score > top) { top = score; tgt = e; }
     }
     if (!tgt) return;
-    shots.push({ x: cx, y: cy - 6, tgt, T, dmg: dmgOf(tw), color: T.aura, size: 3 + tw.lv * 0.6 + (T.splash ? 2 : 0) });
+    const crit = Math.random() < (tr.crit || 0);
+    shots.push({ x: cx, y: cy - 6, tgt, T, dmg: dmgOf(tw) * (crit ? 2 : 1), crit, gold: tr.gold || 0, color: T.aura, size: 3 + tw.lv * 0.6 + (T.splash ? 2 : 0) });
     cd[i] = cdOf(tw); kick[i] = 1; sfx('shoot');
   });
 

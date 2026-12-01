@@ -1,7 +1,8 @@
 // Progress kept between runs: gem balance and upgrade levels, saved in this browser.
 const owned = k => k >= 0 && (TOWERS[k].rarity < 2 || save.cards[k] > 0);   // Epic+ towers unlock on first pull
 let save = { gems: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), team: TOWERS.slice(0, TEAM_SIZE).map(t => t.id),
-  cards: CARDS.map(() => 0), pity: RARITY.map(() => 0), stars: {} };   // stars: best 1-3 per cleared map id
+  cards: CARDS.map(() => 0), pity: RARITY.map(() => 0), stars: {},
+  traits: CARDS.map(() => null), scrolls: 0 };   // stars: best 1-3 per cleared map id
 try {
   const s = JSON.parse(localStorage.getItem('critSave'));
   if (s) {
@@ -10,6 +11,9 @@ try {
     save.cards = save.cards.map((_, i) => Math.max(0, (s.cards || [])[i] | 0));
     const t = Array.isArray(s.team) ? [...new Set(s.team)].filter(id => owned(TOWERS.findIndex(T => T.id === id))) : [];
     if (t.length === TEAM_SIZE) save.team = t;
+    save.traits = save.traits.map((_, i) => { const t = (s.traits || [])[i];          // [trait, tier] or null
+      return Array.isArray(t) && TRAITS[t[0]] && TRAIT_TIERS[t[1]] ? [t[0] | 0, t[1] | 0] : null });
+    save.scrolls = Math.max(0, s.scrolls | 0);
     for (const m of MAPS) if ((s.stars || {})[m.id] > 0) save.stars[m.id] = Math.min(3, s.stars[m.id] | 0);
     if (Array.isArray(s.pity)) save.pity = save.pity.map((_, i) => Math.max(0, s.pity[i] | 0));
   }
@@ -23,7 +27,15 @@ function buy(u) {
 }
 const runReward = (cleared, bosses) => cleared * GEMS_PER_WAVE + bosses * GEMS_PER_BOSS;
 const unlocked = m => !m.needs || save.stars[m.needs] > 0;
-function grantReward(n) { save.gems += n; persist(); }
+function grantReward(n, scrolls = 0) { save.gems += n; save.scrolls += scrolls; persist(); }
+// Traits: a scroll rerolls an owned hero's trait and tier (the old one can come back).
+const pickW = list => { let x = Math.random() * list.reduce((a, t) => a + t.w, 0); return Math.max(0, list.findIndex(t => (x -= t.w) < 0)); };
+const trait = k => { const t = save.traits[k], T = t && TRAITS[t[0]]; return !T ? {} : T.all || { [T.stat]: T.v[t[1]] }; };  // e.g. { dmg: 1.1 }; {} = none
+function rollTrait(k) {
+  if (!owned(k) || save.scrolls < 1) return false;
+  const t = pickW(TRAITS); save.traits[k] = [t, TRAITS[t].all ? 0 : pickW(TRAIT_TIERS)];
+  save.scrolls--; persist(); return true;
+}
 
 const teamTowers = () => save.team.map(id => TOWERS.findIndex(T => T.id === id));   // indexes into TOWERS
 function toggleTeam(id) {                                     // add/remove a tower; ignores additions to a full team or of a locked tower

@@ -43,8 +43,30 @@ const TOWERS = [];
 
 // Stages, filled by js/maps/<id>/map.js in lobby order. Each map carries its road, theme and difficulty:
 // waves (0 = endless), hp/speed (enemy multipliers), lives, goldK (starting gold multiplier), clear (gem bonus,
-// doubled on first clear), needs (map id that must be cleared first), finalBosses (bosses in the last wave).
+// doubled on first clear), needs (map id that must be cleared first), finalBosses (bosses in the last wave), scrollsPerBoss (Trait Scrolls per boss killed).
 const MAPS = [];
+
+// Traits: one permanent bonus per hero, rolled in the Gacha screen with a Trait Scroll (dropped by bosses on maps with `scrollsPerBoss`).
+// A roll picks a trait by `w`, then a tier (I/II/III) by TRAIT_TIERS[].w. `v[tier]` is the value of the trait's stat:
+// dmg/cd/range/farm multiply the hero's stat (cd lower = faster), crit = chance of a x2 hit, gold = extra gold per kill.
+// Any hero can roll Rich, but only gold makers (farm) get anything from it.
+// A trait with `all` has a single tier (no I/II/III) and applies every stat in it at once.
+const TRAIT_TIERS = [
+  { name: 'I',   w: 70, color: '#64748b' },
+  { name: 'II',  w: 25, color: '#0284c7' },
+  { name: 'III', w: 5,  color: '#c026d3' },
+];
+const pct = v => Math.round(Math.abs(v - 1) * 100) + '%';
+const TRAITS = [
+  { name: 'Sharp',     w: 30, stat: 'dmg',   v: [1.05, 1.1, 1.15], desc: v => '+' + pct(v) + ' damage' },
+  { name: 'Swift',     w: 25, stat: 'cd',    v: [0.95, 0.9, 0.85], desc: v => '+' + pct(v) + ' attack speed' },
+  { name: 'Eagle Eye', w: 20, stat: 'range', v: [1.1, 1.15, 1.2],  desc: v => '+' + pct(v) + ' range' },
+  { name: 'Lucky',     w: 10, stat: 'crit',  v: [0.1, 0.15, 0.2],  desc: v => Math.round(v * 100) + '% crit (x2)' },
+  { name: 'Greedy',    w: 5,  stat: 'gold',  v: [1, 2, 3],         desc: v => '+' + v + ' gold per kill' },
+  { name: 'Rich',      w: 10, stat: 'farm',  v: [1.2, 1.4, 1.6],   desc: v => '+' + pct(v) + ' gold made (gold makers only)' },
+  { name: 'Mighty',    w: 2,  color: '#f59e0b', all: { dmg: 1.1, cd: 0.9, range: 1.1, crit: 0.1, gold: 1, farm: 1.2 },
+    desc: () => '+10% damage, speed, range, crit · +1 gold per kill · +20% gold made' },
+];
 
 const CARDS = TOWERS;                                         // every tower is also a gacha card (same index)
 const cardRarity = i => CARDS[i].rarity;
