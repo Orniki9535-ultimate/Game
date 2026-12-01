@@ -35,7 +35,11 @@
     <div class="head"><button class="back small">‹ Back</button><h2>Gacha</h2></div>
     <div id="gacha">
       <div id="pullShow"><span>Pull a critter card!</span></div>
-      <button id="pull" class="primary">Pull <span class="cost"><svg class="ic"><use href="#gem"/></svg><span id="pullCost">10</span></span></button>
+      <div class="row">
+        <button class="primary pullBtn" data-n="1">×1 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span></span></span></button>
+        <button class="primary pullBtn" data-n="10">×10 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span></span></span></button>
+        <button class="primary pullBtn" data-n="100">×100 <span class="cost"><svg class="ic"><use href="#gem"/></svg><span></span></span></button>
+      </div>
       <small id="pullInfo"></small>
     </div>
     <div id="cards"></div>
