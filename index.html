@@ -119,14 +119,18 @@
     </div>
   </div>
   <div id="result" hidden>
+    <div class="rays"></div>
     <div class="card">
-      <h2 id="rTitle">Game over</h2>
+      <h2 id="rTitle" class="banner2">Game over</h2>
       <div id="rStars" class="bigStars"></div>
-      <p id="rMsg"></p>
+      <div id="rStats" class="rstats"></div>
       <div class="reward">+<b id="rGems">0</b><svg class="ic"><use href="#gem"/></svg></div>
-      <small id="rDetail"></small>
+      <div id="rDetail" class="rtable"></div>
       <small>Total: <b id="rTotal">0</b> gems</small>
-      <div class="row"><button id="again" class="primary">Play again</button><button id="toLobby">Lobby</button></div>
+      <div class="row">
+        <button id="again" class="primary"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M16 10a6 6 0 1 1-2-4.5"/><path d="M15 2.5v3.5h-3.5" stroke-linejoin="round"/></svg>Play again</button>
+        <button id="toLobby"><svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Lobby</button>
+      </div>
     </div>
   </div>
 </div>

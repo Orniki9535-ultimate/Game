@@ -28,6 +28,7 @@ const SFX = {
   boss:   () => { tone(110, 0.5, 'sawtooth', 0.08, 0.7); tone(98, 0.6, 'sawtooth', 0.07, 0.7, 0.35); },
   pause:  () => { tone(660, 0.1, 'triangle', 0.06); tone(440, 0.14, 'triangle', 0.06, 1, 0.09); },
   resume: () => { tone(440, 0.1, 'triangle', 0.06); tone(660, 0.14, 'triangle', 0.06, 1, 0.09); },
+  star:   () => tone(1046, 0.16, 'triangle', 0.07, 1.5),
   over:   () => [392, 330, 262].forEach((f, i) => tone(f, 0.25, 'triangle', 0.07, 1, i * 0.2)),
 };
 const lastPlayed = {};
