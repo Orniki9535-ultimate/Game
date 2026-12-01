@@ -58,3 +58,8 @@ function pull() {
   save.cards[lv] += got; persist();
   return { lv, got, isNew: before === 0, starUp: stars(lv) - before };
 }
+
+// Cheat for testing: open the game with ?gems=N to add N gems to this browser's save.
+// The parameter is stripped right away so a refresh doesn't add them again.
+const cheatGems = Math.min(1e6, Math.max(0, parseInt(new URLSearchParams(location.search).get('gems')) || 0));
+if (cheatGems) { save.gems += cheatGems; persist(); history.replaceState(null, '', location.pathname + location.hash); }
