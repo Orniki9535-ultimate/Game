@@ -1,5 +1,5 @@
 // Game state and rules. Knows nothing about drawing beyond triggering fx.
-let map, PATH, SEG, LEN, ROAD, startLives, grid, cd, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, pause, over, bossKills, best = 1;
+let map, PATH, SEG, LEN, ROAD, startLives, grid, cd, frost, born, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, pause, over, bossKills, best = 1;
 try { best = +localStorage.getItem('critBest') || 1 } catch (e) {}
 
 const pos = d => {                                            // distance along path -> [x, y]
@@ -24,7 +24,7 @@ const refund = tw => Math.floor(spent(tw) * 0.7);
 const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)));
 
 function start() {
-  grid = Array(N).fill(null); cd = Array(N).fill(0); pop = Array(N).fill(0); kick = Array(N).fill(0);
+  grid = Array(N).fill(null); cd = Array(N).fill(0); frost = Array(N).fill(0); born = []; pop = Array(N).fill(0); kick = Array(N).fill(0);
   sel = -1; pick = teamTowers()[0]; enemies = []; shots = []; gold = Math.round((30 + save.up.gold * 10) * map.goldK); startLives = lives = map.lives + save.up.lives; wave = 1; over = false; bossKills = 0;
   resetFx(); newWave();
 }
@@ -75,15 +75,31 @@ function endRun(won = false) {
   r.gems = runReward(cleared, bossKills) + r.bonus; grantReward(r.gems); onRunEnd(r);
 }
 
+// mini = split-off or summoned: drawn smaller, worth 1 gold, never splits again.
+function spawn(kind, d = 0, hpK = 1, mini = false) {
+  const T = ENEMIES[kind], hp = Math.max(1, Math.round(18 * 1.22 ** (wave - 1) * T.hp * map.hp * hpK));
+  enemies.push({ kind, d: Math.max(0, d), hp, max: hp, v: (38 + wave) * T.speed * map.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU, t: 0, mini, mad: false });
+}
+function freezeAt(x, y, r, t) {                               // towers within r stop for t seconds
+  ring(x, y, '#7dd3fc'); burst(x, y, '#e0f2fe', 14, 120);
+  grid.forEach((tw, i) => { if (tw && Math.hypot(center(i)[0] - x, center(i)[1] - y) < r) { cd[i] = Math.max(cd[i], t); frost[i] = t; } });
+}
+
+// Enemy abilities (set per enemy in js/maps/<id>/enemies.js): dodge, armor, noSlow, regen, dash, enrage,
+// summon, freezeAura, plus on death: split, freeze. Kids from split/summon go to `born` and join next frame.
 function hit(e, s) {
-  const [x, y] = pos(e.d);
-  e.hp -= s.dmg; e.flash = 0.1;
-  if (s.T.slow) { e.slowT = SLOW_TIME; e.slowK = s.T.slow; }
-  burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, s.dmg, '#fff', 12); sfx('hit');
+  const [x, y] = pos(e.d), T = ENEMIES[e.kind];
+  if (T.dodge && Math.random() < T.dodge) { floatText(x, y - 14, 'Miss', '#e5e7eb', 12); return; }
+  const dmg = Math.max(1, Math.round(s.dmg * (1 - (T.armor || 0))));
+  e.hp -= dmg; e.flash = 0.1;
+  if (s.T.slow && !T.noSlow) { e.slowT = SLOW_TIME; e.slowK = s.T.slow; }
+  burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, dmg, T.armor ? '#cbd5e1' : '#fff', 12); sfx('hit');
   if (e.hp > 0) return;
-  const T = ENEMIES[e.kind]; gold += T.gold; sfx('kill');
-  burst(x, y, T.body, T.size / 3, 130 + T.size); floatText(x, y - 30, '+' + T.gold, '#fde047', 15);
+  const g = e.mini ? 1 : T.gold; gold += g; sfx('kill');
+  burst(x, y, T.body, T.size / 3, 130 + T.size); floatText(x, y - 30, '+' + g, '#fde047', 15);
   if (e.kind === 'boss') { bossKills++; fx.shake = 0.4; ring(x, y, '#facc15'); }
+  if (T.split && !e.mini) for (let k = 0; k < T.split.n; k++) born.push([T.split.kind, e.d - k * 12, T.split.hp, true]);
+  if (T.freeze) freezeAt(x, y, T.freeze.r, T.freeze.t);
 }
 
 function update(dt) {
@@ -91,13 +107,23 @@ function update(dt) {
   if (over) return;
   if (spawnQ.length) {
     if ((spawnT -= dt) <= 0) {
-      const kind = spawnQ.shift(), T = ENEMIES[kind], hp = Math.round(18 * 1.22 ** (wave - 1) * T.hp * map.hp);
-      enemies.push({ kind, d: 0, hp, max: hp, v: (38 + wave) * T.speed * map.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU });
+      const kind = spawnQ.shift(); spawn(kind);
       spawnT = kind === 'runner' ? 0.5 : 0.8;
     }
   } else if (!enemies.length && (pause += dt) > 2) { if (wave === map.waves) return endRun(true); wave++; newWave(); }
 
-  for (const e of enemies) { e.d += e.v * (e.slowT > 0 ? e.slowK : 1) * dt; e.flash -= dt; e.slowT -= dt; }
+  for (const e of enemies) {
+    const T = ENEMIES[e.kind], [x, y] = pos(e.d); e.t += dt;
+    if (T.regen && e.hp < e.max) e.hp = Math.min(e.max, e.hp + e.max * T.regen * dt);
+    if (T.enrage && !e.mad && e.hp < e.max * T.enrage.below) { e.mad = true; e.v *= T.enrage.speed; floatText(x, y - 40, 'Enraged!', '#f87171', 16); fx.shake = 0.2; }
+    if (T.summon && e.t >= T.summon.every) {
+      e.t = 0; ring(x, y, T.body); floatText(x, y - 40, 'Summon!', '#fde68a', 14);
+      for (let k = 0; k < T.summon.n; k++) born.push([T.summon.kind, e.d - 14 - k * 14, T.summon.hp, true]);
+    }
+    if (T.freezeAura && e.t >= T.freezeAura.every) { e.t = 0; freezeAt(x, y, T.freezeAura.r, T.freezeAura.t); }
+    const dash = T.dash && e.t % T.dash.every < T.dash.time ? T.dash.k : 1;
+    e.d += e.v * (e.slowT > 0 ? e.slowK : 1) * dash * dt; e.flash -= dt; e.slowT -= dt;
+  }
   for (const e of enemies) if (e.d >= LEN && e.hp > 0) {
     const n = ENEMIES[e.kind].leak; lives -= n; e.hp = 0; fx.shake = 0.25 + n * 0.1; fx.hurt = 0.4; sfx('leak');
     const [x, y] = PATH[PATH.length - 1]; floatText(x, y - 30, '-' + n, '#f87171', 18); burst(x, y, '#ef4444', 12);
@@ -132,7 +158,8 @@ function update(dt) {
   }
   shots = shots.filter(s => !s.done);
   enemies = enemies.filter(e => e.hp > 0);
-  for (let i = 0; i < N; i++) { pop[i] = Math.max(0, pop[i] - dt * 2.5); kick[i] = Math.max(0, kick[i] - dt * 6); }
+  for (const b of born.splice(0)) spawn(...b);
+  for (let i = 0; i < N; i++) { frost[i] = Math.max(0, frost[i] - dt); pop[i] = Math.max(0, pop[i] - dt * 2.5); kick[i] = Math.max(0, kick[i] - dt * 6); }
 
   if (lives <= 0) endRun();
   if (!map.waves && wave > best) { best = wave; try { localStorage.setItem('critBest', best) } catch (e) {} }

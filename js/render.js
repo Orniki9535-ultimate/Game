@@ -85,6 +85,10 @@ function drawBoard() {
     g.fillStyle = h.aura + '88'; g.beginPath(); g.ellipse(cx, cy + 14, 13, 4, 0, 0, TAU); g.fill();
     const sc = 1 + Math.sin(pop[i] * Math.PI) * 0.35, bob = Math.sin(now * 3 + i) * 1 - kick[i] * 2.5, s = 44 * sc;
     g.drawImage(TOWER_SPR[tw.t], cx - s / 2, cy - s / 2 - 2 + bob, s, s);
+    if (frost[i] > 0) {                                       // frozen by an enemy ability
+      g.globalAlpha = Math.min(1, frost[i] * 2); g.fillStyle = 'rgba(186,230,253,.6)'; g.strokeStyle = '#e0f2fe'; g.lineWidth = 2;
+      g.beginPath(); g.roundRect(cx - 18, cy - 20, 36, 38, 8); g.fill(); g.stroke(); g.globalAlpha = 1;
+    }
     drawStars(cx, cy - 18, stars(tw.t));
     g.fillStyle = h.aura; g.strokeStyle = '#1f2937'; g.lineWidth = 2;
     g.beginPath(); g.arc(cx + 13, cy + 13, 7, 0, TAU); g.fill(); g.stroke();
@@ -106,9 +110,10 @@ function drawFocus() {
 
 function drawEnemies() {
   for (const e of [...enemies].sort((a, b) => pos(a.d)[1] - pos(b.d)[1])) {
-    const [x, y] = pos(e.d), size = ENEMIES[e.kind].size, sq = Math.sin(now * (e.kind === 'runner' ? 16 : 9) + e.ph);
+    const [x, y] = pos(e.d), size = ENEMIES[e.kind].size * (e.mini ? 0.7 : 1), sq = Math.sin(now * (e.kind === 'runner' ? 16 : 9) + e.ph);
     g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 13, size * 0.36 - sq, size * 0.1, 0, 0, TAU); g.fill();
     const s = size * 56 / 44, w = s * (1 + sq * 0.06), h = s * (1 - sq * 0.06), top = y + 12 - h * 0.77;
+    if (e.mad) { g.fillStyle = `rgba(239,68,68,${0.3 + 0.15 * Math.sin(now * 12)})`; g.beginPath(); g.ellipse(x, top + h * 0.55, w * 0.55, h * 0.5, 0, 0, TAU); g.fill(); }
     g.drawImage(ENEMY_SPR[e.kind][e.flash > 0 ? 1 : 0], x - w / 2, top, w, h);
     if (e.slowT > 0) { g.fillStyle = 'rgba(125,211,252,.4)'; g.beginPath(); g.ellipse(x, top + h * 0.55, w * 0.42, h * 0.4, 0, 0, TAU); g.fill(); }
     const k = Math.max(0, e.hp / e.max), bw = Math.max(32, size * 0.8), by = top + h * (e.kind === 'boss' ? 0.04 : 0.2) - 9;
