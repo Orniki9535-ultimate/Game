@@ -88,6 +88,7 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 .reward .ic { width: 30px; height: 30px; }
 #result .row, #confirmEnd .row { margin-top: 8px; }
 #confirmEnd { background: rgba(15,30,20,.45); border-radius: inherit; }
+#bar[inert], #btns[inert] { opacity: .5; }
 #toast { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: #fff; color: #14532d; font-weight: 800; padding: 8px 16px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0,0,0,.25); pointer-events: none; white-space: nowrap; animation: pop .25s ease-out; }
 @keyframes pop { from { transform: scale(.7); opacity: 0; } }
 
