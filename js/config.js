@@ -41,7 +41,7 @@ const TEAM_SIZE = 5, MAX_LV = 5, DMG_GROWTH = 2.3, SLOW_TIME = 1.5;
 // Filled by js/units/<id>/unit.js. Saves index cards by position, so keep the <script> order in index.html
 // and add new units at the end.
 const TOWERS = [];
-const MOON_PULL_COST = 1000;
+const MOON_PULL_COST = 500;
 const MOON_SKILL_ICONS = {
   seal: 'M5 2h14v5l-3 3v7l-4 5-4-5v-7L5 7zm6 3v5h2V5zm0 8v5h2v-5z',
   clone: 'M3 5h8v3H6v10H3zm5 5h5V7l8 5v7H8z',
