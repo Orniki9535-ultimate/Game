@@ -532,8 +532,8 @@ sndBtn.onclick = () => { setMuted(!muted); sndBtn.classList.toggle('muted', mute
 let hiddenAt = 0;
 function catchUp(sec) {
   const m = muted; muted = true;
-  // ponytail: capped at 1h of game time so a tab left overnight doesn't hang on return
-  for (sec = Math.min(sec, 3600); sec > 0 && !over; sec -= 0.1) update(Math.min(sec, 0.1) * speed);
+  // ponytail: capped at 2.5h of game time so a tab left overnight doesn't hang on return
+  for (sec = Math.min(sec, 9000); sec > 0 && !over; sec -= 0.1) update(Math.min(sec, 0.1) * speed);
   muted = m;
 }
 document.addEventListener('visibilitychange', () => {
