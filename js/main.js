@@ -128,7 +128,7 @@ function renderLobby() {
   $('cards').replaceChildren(...CARDS.map((_, lv) => {
     const n = save.cards[lv], R = RARITY[cardRarity(lv)], el = document.createElement('div');
     el.className = 'cardSlot' + (n ? '' : ' locked') + ' r-' + R.name.toLowerCase(); el.style.borderColor = R.color;
-    el.innerHTML = `<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
+    el.innerHTML = `${tagsHTML(CARDS[lv])}<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
       ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · ${nextStarAt(lv) ? `${n}/${nextStarAt(lv)}` : 'MAX'}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>`;
     return el;
   }));
