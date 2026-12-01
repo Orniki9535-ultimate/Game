@@ -17,8 +17,9 @@ function onRunEnd(r) {                                        // called by endRu
   const newBest = !map.waves && best > runBest;
   $('rStats').innerHTML = `<span>${RIC.flag}Wave <b>${wave}</b></span>${r.won ? `<span>${RIC.heart}<b>${lives}</b> lives</span>` : ''}${newBest ? '<span class="newBest">NEW BEST!</span>' : ''}`;
   const row = (ic, label, v) => `<div>${ic}<span>${label}</span><b>${v}</b></div>`;
-  $('rDetail').innerHTML = row(RIC.flag, `Waves cleared ${r.cleared} × ${GEMS_PER_WAVE}`, r.cleared * GEMS_PER_WAVE) +
-    row(RIC.crown, `Bosses ${bossKills} × ${GEMS_PER_BOSS}`, bossKills * GEMS_PER_BOSS) +
+  const perWave = GEMS_PER_WAVE * runDifficulty, perBoss = GEMS_PER_BOSS * runDifficulty;
+  $('rDetail').innerHTML = row(RIC.flag, `Waves cleared ${r.cleared} × ${perWave}`, r.cleared * perWave) +
+    row(RIC.crown, `Bosses ${bossKills} × ${perBoss}`, bossKills * perBoss) +
     (r.bonus ? row(RIC.trophy, 'Clear bonus', r.bonus) : '') + (r.scrolls ? row(RIC.scroll, 'Trait Scrolls', '+' + r.scrolls) : '');
   const total = $('rTotal'), gems = $('rGems'), t0 = performance.now(), dur = calm ? 0 : 900;
   total.textContent = save.gems - r.gems; cancelAnimationFrame(countT);
@@ -29,6 +30,6 @@ function onRunEnd(r) {                                        // called by endRu
   })(t0);
   res.hidden = false;
 }
-$('play').onclick = () => { setMap(MAPS[cur]); show('game'); };
+$('play').onclick = () => playStage(MAPS[cur]);
 $('again').onclick = () => show('game');
 $('toLobby').onclick = () => show('lobby');

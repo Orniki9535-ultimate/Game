@@ -1,6 +1,8 @@
 // Game state and rules. Knows nothing about drawing beyond triggering fx.
 let map, PATH, SEG, LEN, ROAD, startLives, walls, grid, cd, frost, born, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, pause, over, bossKills, best = 1;
 try { best = +localStorage.getItem('critBest') || 1 } catch (e) {}
+let runDifficulty = 1;
+const STAGE_DIFFICULTIES = [1, 2, 3, 4, 5];
 
 const pos = d => {                                            // distance along path -> [x, y]
   for (let i = 0; i < SEG.length; i++) {
@@ -15,7 +17,8 @@ const segDist = (x, y, [ax, ay], [bx, by]) => {
   return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay));
 };
 const roadOf = P => Array.from({ length: N }, (_, i) => P.slice(1).some((b, k) => segDist(...center(i), P[k], b) < 28)); // unbuildable cells
-function setMap(m) {                                          // pick the stage; start() then plays it
+function setMap(m, difficulty = 1) {                          // pick the stage; start() then plays it
+  runDifficulty = m.waves && STAGE_DIFFICULTIES.includes(difficulty) ? difficulty : 1;
   map = m; PATH = m.path; ROAD = roadOf(PATH); ENEMIES = m.enemies; ENEMY_SPR = m.spr;
   SEG = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1])); LEN = SEG.reduce((a, b) => a + b);
 }
@@ -80,10 +83,12 @@ function endRun(won = false) {
   const cleared = won ? wave : wave - 1, r = { won, cleared, bonus: 0, stars: 0 };
   if (won) {
     r.stars = lives >= startLives ? 3 : lives * 2 >= startLives ? 2 : 1;
-    r.bonus = map.clear * (save.stars[map.id] ? 1 : 2);
+    r.bonus = map.clear * (save.stars[map.id] ? 1 : 2) * runDifficulty;
     save.stars[map.id] = Math.max(save.stars[map.id] || 0, r.stars);
   }
-  r.gems = runReward(cleared, bossKills) + r.bonus; r.scrolls = bossKills * (map.scrollsPerBoss || 0); grantReward(r.gems, r.scrolls); onRunEnd(r);
+  r.gems = runReward(cleared, bossKills) * runDifficulty + r.bonus;
+  r.scrolls = bossKills * (map.scrollsPerBoss || 0) * runDifficulty;
+  grantReward(r.gems, r.scrolls); onRunEnd(r);
 }
 
 // Infinity: which stage's enemies wave w uses, and how many times the stages have looped.
@@ -93,7 +98,7 @@ function stageOf(w) {
 }
 // Enemy stat multipliers for wave w: the map's own, or on Infinity the current stage's grown by loop.
 function waveK(w) {
-  if (!map.rotate) return { hp: map.hp, speed: map.speed };
+  if (!map.rotate) return { hp: map.hp * runDifficulty, speed: map.speed };
   const { src, loop } = stageOf(w);
   return { hp: map.hp * src.hp * map.rotate.hp ** loop, speed: map.speed * src.speed * (1 + map.rotate.speed * loop) };
 }
