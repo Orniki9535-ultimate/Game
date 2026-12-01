@@ -15,7 +15,7 @@ function showUnit(k, teamBtn = true) {   // roster card tap: stats, skills and t
   const stat = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`, ab = abilityLines(k, 0);
   $('unitBody').innerHTML = `<i class="rtag" style="background:${R.color}">${R.name}</i><img src="${TOWER_IMG[k]}" alt=""${lock ? ' class="locked"' : ''}>
     <h2 style="color:${R.color}">${lock ? '???' : T.name}</h2>${starsHTML(stars(k))}<p><i>${lock ? 'Pull it in the Gacha to find out' : T.desc}</i></p>${lock ? '' : traitHTML(k)}
-    <div class="stats">${T.farm ? stat('Gold', '+' + Math.round(T.farm * (trait(k).farm || 1))) : stat('Damage', T.buff || T.walls ? '–' : dmgOf({ t: k, lv: 0 }))}
+    <div class="stats">${T.farm ? stat('Gold', '+' + farmOf({ t: k })) : stat('Damage', T.buff || T.walls ? '–' : dmgOf({ t: k, lv: 0 }))}
       ${stat('Every', +cdOf({ t: k }).toFixed(2) + 's')}${stat('Range', Math.round(rangeOf({ t: k })) || '–')}${stat('Cost', coin(T.cost))}</div>
     ${lock ? '<div class="abil"><b>Skills</b><p>???</p></div>' : ab.length ? `<div class="abil"><b>Skills</b>${ab.map(l => `<p>${l}</p>`).join('')}</div>` : ''}`;
   const btn = $('unitAct'); btn.hidden = !teamBtn;             // the Gacha page shows info only

@@ -22,7 +22,9 @@ function setMap(m) {                                          // pick the stage;
 const spent = tw => TOWERS[tw.t].cost * 2 ** tw.lv;        // gold sunk into a tower = price of its next upgrade
 const refund = tw => Math.floor(spent(tw) * 0.7);
 const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)) * (1 + (tw.bf ? tw.bf.dmg : 0)) * (trait(tw.t).dmg || 1));
-const rangeOf = tw => TOWERS[tw.t].range * (TOWERS[tw.t].buff ? 1 : (1 + (tw.bf ? tw.bf.rng : 0)) * (trait(tw.t).range || 1));   // a support's aura radius is never buffed
+// A support's aura radius is never buffed; it grows +10% per in-run level and +4% per card star instead.
+const rangeOf = tw => TOWERS[tw.t].range * (TOWERS[tw.t].buff ? 1 + (tw.lv || 0) * 0.1 + stars(tw.t) * 0.04 : (1 + (tw.bf ? tw.bf.rng : 0)) * (trait(tw.t).range || 1));
+const farmOf = tw => Math.round(TOWERS[tw.t].farm * ((tw.lv || 0) + 1) * (1 + cardBonus(tw.t)) * (trait(tw.t).farm || 1));   // gold per tick; card stars add gold like they add damage
 const cdOf = tw => TOWERS[tw.t].cd * (trait(tw.t).cd || 1) / (1 + (tw.bf ? tw.bf.spd : 0)) / (tw.haste > 0 ? 2 : 1);
 const baseHp = () => 18 * 1.22 ** (wave - 1) * waveK(wave).hp;   // a plain enemy's hp this wave
 const near = (i, x, y, r) => { const [a, b] = center(i); return Math.hypot(a - x, b - y) <= r; };
@@ -180,7 +182,7 @@ function applyBuffs() {
   grid.forEach((s, j) => {
     const B = s && TOWERS[s.t].buff; if (!B) return;
     const [sx, sy] = center(j), k = 1 + s.lv * 0.25;
-    grid.forEach((tw, i) => { if (tw && i !== j && near(i, sx, sy, TOWERS[s.t].range)) for (const b in B) tw.bf[b] = Math.max(tw.bf[b], B[b] * k); });
+    grid.forEach((tw, i) => { if (tw && i !== j && near(i, sx, sy, rangeOf(s))) for (const b in B) tw.bf[b] = Math.max(tw.bf[b], B[b] * k); });
   });
 }
 
@@ -228,7 +230,7 @@ function update(dt) {
     if (T.buff || T.wisps || (cd[i] -= dt) > 0) return;
     if (T.walls) { if (walls.filter(w => w.owner === tw).length < T.walls) placeWall(tw, i); cd[i] = T.cd; return; }
     if (T.farm) {
-      const n = Math.round(T.farm * (tw.lv + 1) * (tr.farm || 1)); gold += n; cd[i] = T.cd * (tr.cd || 1); kick[i] = 1;
+      const n = farmOf(tw); gold += n; cd[i] = T.cd * (tr.cd || 1); kick[i] = 1;
       floatText(cx, cy - 22, '+' + n, '#fde047', 14); sfx('kill'); return;
     }
     let tgt = null, top = -1;                                // furthest along, or most hp for 'strong'

@@ -40,7 +40,7 @@ function tipHTML(k, lv, tw = { t: k, lv }) {
   const tr = trait(k), every = +cdOf(tw).toFixed(2), up = b => bf[b] ? `<em class="bup">+${Math.round(bf[b] * 100)}%</em>` : '';
   const stat = (n, v, b) => `<div><small>${n}</small><b>${v}</b>${b ? up(b) : ''}</div>`;
   let stats = '';
-  if (T.farm) s.push(`Makes <b>+${Math.round(T.farm * (lv + 1) * (tr.farm || 1))}</b> gold every ${every}s`);
+  if (T.farm) s.push(`Makes <b>+${farmOf(tw)}</b> gold every ${every}s`);
   else stats = `<div class="tstats">${stat('Damage', T.buff || T.walls ? '–' : dmgOf(tw), 'dmg')}${stat('Every', every + 's', 'spd')}${stat('Range', Math.round(rangeOf(tw)) || '–', !T.buff && 'rng')}</div>`;
   const buffs = Object.keys(BUFF_NAMES).filter(b => bf[b]);
   if (buffs.length) s.push(`<span class="bup">▲ Support buff: ${buffs.map(b => `+${Math.round(bf[b] * 100)}% ${BUFF_NAMES[b]}`).join(', ')}</span>`);
@@ -64,7 +64,7 @@ function abilityLines(k, lv) {                                // special abiliti
   if (T.splash) s.push(`Splash: hits all within ${T.splash}`);
   if (T.slow) s.push(`Slow: ${Math.round((1 - T.slow) * 100)}% for ${SLOW_TIME}s`);
   if (T.target === 'strong') s.push('Targets the enemy with most HP');
-  if (T.buff) s.push('Support: ' + Object.entries(T.buff).map(([b, v]) => `+${Math.round(v * (1 + lv * 0.25) * 100)}% ${BUFF_NAMES[b]}`).join(', ') + ` to allies within ${T.range}`);
+  if (T.buff) s.push('Support: ' + Object.entries(T.buff).map(([b, v]) => `+${Math.round(v * (1 + lv * 0.25) * 100)}% ${BUFF_NAMES[b]}`).join(', ') + ` to allies within ${Math.round(rangeOf({ t: k, lv }))}`);
   if (T.walls) s.push(`Summoner: up to ${T.walls} road walls, a new one every ${T.cd}s`);
   if (T.wisps) s.push(`Summoner: ${T.wisps} wisps strike for the damage above`);
   if (T.skill) s.push(`<svg class="sic" viewBox="0 0 24 24" fill="currentColor" style="color:${T.skill.col || T.aura}">${SIC[T.skill.fx]}</svg><b>${T.skill.name}</b>: ${T.skill.desc} (every ${T.skill.cd}s)`);
