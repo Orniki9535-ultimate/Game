@@ -254,6 +254,8 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 @keyframes shine { 50% { filter: drop-shadow(0 0 4px #f472b6) drop-shadow(0 0 7px #fde047); transform: scale(1.12); } }
 #tip { position: fixed; z-index: 9; pointer-events: none; max-width: 240px; padding: 8px 10px; border-radius: 10px;
   background: rgba(15,30,22,.92); color: #f0fdf4; font-size: .8rem; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.tstats { display: grid; grid-template-columns: repeat(3, auto); gap: 0 12px; margin: 4px 0; } .tstats small { display: block; font-size: .68rem; }
+.tstats b { font-size: .9rem; } .bup { color: #4ade80; font-style: normal; font-weight: 800; margin-left: 3px; } span.bup { margin: 0; }
 #tip small { color: #a7c4b2; } #tip > b:first-child { filter: brightness(1.9); } #tip i { color: #d1fae5; }
 .tcard, #bar button, #pullShow, .pullGrid div { position: relative; }
 .pullGrid .tags { top: 2px; right: 2px; }
