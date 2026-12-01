@@ -154,6 +154,6 @@ for (const button of $('bannerTabs').children) button.onclick = () => {
   if (banner === BANNERS[button.dataset.banner]) return;
   banner = BANNERS[button.dataset.banner];
   for (const tab of $('bannerTabs').children) { tab.classList.toggle('on', tab === button); tab.setAttribute('aria-pressed', tab === button); }
-  const el = $('pullShow'); el.className = ''; el.style.borderColor = ''; el.innerHTML = '<span>Pull a critter card!</span>';
+  const el = $('pullShow'); el.className = 'gachaResult'; el.style.borderColor = ''; el.innerHTML = '<span>Pull a critter card!</span>';
   renderLobby();
 };

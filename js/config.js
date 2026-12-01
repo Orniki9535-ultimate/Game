@@ -54,6 +54,22 @@ const MOON_SKILL_ICONS = {
   bounty: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zm-1 4h2v2h3v2h-5v1h5v5h-3v2h-2v-2H8v-2h6v-1H8V8h3z',
   shuriken: 'M10 2l4 5 7-2-2 7 3 3-7 1-1 6-5-4-7 1 2-7-2-3 7-1zm2 8a2 2 0 1 0 0 4 2 2 0 1 0 0-4z',
 };
+const STATUS = {
+  damage: { name: 'Damage up', color: '#fca5a5', path: 'M12 2l4 5-2 2 4 4-2 2-4-4-5 5 2 2-2 2-5-5 2-2 2 2 5-5-2-2z', info: 'Support aura increases an ally’s damage.' },
+  speed: { name: 'Attack speed up', color: '#fde047', path: MOON_SKILL_ICONS.spark, info: 'Support aura raises an ally’s attack speed.' },
+  range: { name: 'Range up', color: '#93c5fd', path: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 1 1 0-14zm0 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6z', info: 'Support aura increases an ally’s attack range.' },
+  haste: { name: 'Haste', color: '#86efac', path: 'M3 3l8 9-8 9 3 1 9-10-9-10zm8 0 8 9-8 9 3 1 9-10-9-10z', info: 'A skill temporarily increases an ally’s attack speed.' },
+  rich: { name: 'Golden Rain', color: '#fcd34d', path: MOON_SKILL_ICONS.bounty, info: 'An affected ally earns extra gold for each enemy it defeats.' },
+  freeze: { name: 'Frozen', color: '#bae6fd', path: 'M11 2h2v20h-2zM2 11h20v2H2zM4 5l1-1 15 15-1 1zM19 4l1 1L5 20l-1-1z', info: 'An enemy ability temporarily stops a critter’s attacks and skills.' },
+  expose: { name: 'Exposed', color: '#f0abfc', path: MOON_SKILL_ICONS.seal, info: 'The marked enemy takes more damage.' },
+  stun: { name: 'Stopped', color: '#fde68a', path: 'M5 3h5v18H5zm9 0h5v18h-5z', info: 'The enemy temporarily stops moving and biting walls.' },
+  poison: { name: 'Poisoned', color: '#c4b5fd', path: MOON_SKILL_ICONS.venom, info: 'The enemy takes damage over time, including through hit-count shields.' },
+  bounty: { name: 'Bounty', color: '#fbbf24', path: MOON_SKILL_ICONS.bounty, info: 'Defeating the marked enemy awards extra gold.' },
+  slow: { name: 'Slowed', color: '#a5f3fc', path: 'M3 3h18v3h-2c0 4-2 5-4 6 2 1 4 2 4 6h2v3H3v-3h2c0-4 2-5 4-6-2-1-4-2-4-6H3zm5 3c0 3 2 4 4 5 2-1 4-2 4-5zm0 12h8c-.5-3-2-4-4-5-2 1-3.5 2-4 5z', info: 'The enemy walks more slowly for a short time.' },
+  shield: { name: 'Hit shield', color: '#67e8f9', path: 'M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5zm0 4-4 2v4c0 3 1 4 4 6 3-2 4-3 4-6V8z', info: 'The number shows how many direct hits the enemy can still block.' },
+  enrage: { name: 'Enraged', color: '#fb923c', path: 'M12 2c1 4 6 6 9 11 2 5-2 9-8 9-7 0-11-4-9-9 1-3 3-5 5-7 0 3 1 4 2 5 2-3 2-6 1-9z', info: 'Some enemies move faster once their health drops below a threshold.' },
+  regen: { name: 'Regenerating', color: '#86efac', path: 'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z', info: 'The enemy recovers health over time.' },
+};
 
 // Stages, filled by js/maps/<id>/map.js in lobby order. Each map carries its road, theme and difficulty:
 // waves (0 = endless), hp/speed (enemy multipliers), lives, goldK (starting gold multiplier), clear (gem bonus,
