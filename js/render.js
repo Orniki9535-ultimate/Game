@@ -89,6 +89,15 @@ function drawBoard() {
       g.globalAlpha = Math.min(1, frost[i] * 2); g.fillStyle = 'rgba(186,230,253,.6)'; g.strokeStyle = '#e0f2fe'; g.lineWidth = 2;
       g.beginPath(); g.roundRect(cx - 18, cy - 20, 36, 38, 8); g.fill(); g.stroke(); g.globalAlpha = 1;
     }
+    if (h.skill) {                                            // skill charge ring, white when ready
+      const k = Math.min(1, (tw.sk || 0) / h.skill.cd);
+      g.strokeStyle = k >= 1 ? '#fff' : h.aura; g.lineWidth = 2.5;
+      g.beginPath(); g.arc(cx, cy, 21, -Math.PI / 2, -Math.PI / 2 + k * TAU); g.stroke();
+    }
+    if (tw.bf) [['dmg', '#f87171'], ['spd', '#facc15'], ['rng', '#60a5fa']].filter(([b]) => tw.bf[b]).forEach(([, c], n) => {
+      g.fillStyle = c; g.strokeStyle = '#1f2937'; g.lineWidth = 1.2;                    // buff dots, top-left
+      g.beginPath(); g.arc(cx - 15, cy - 8 + n * 6, 2.6, 0, TAU); g.fill(); g.stroke();
+    });
     drawStars(cx, cy - 18, stars(tw.t));
     g.fillStyle = h.aura; g.strokeStyle = '#1f2937'; g.lineWidth = 2;
     g.beginPath(); g.arc(cx + 13, cy + 13, 7, 0, TAU); g.fill(); g.stroke();
@@ -100,12 +109,31 @@ function drawBoard() {
 // Spotlight the focused tower (hovered or selected): dim everything outside its range, outline the range clearly.
 function drawFocus() {
   const f = focusCell(); if (f < 0 || !grid[f] || over) return;
-  const T = TOWERS[grid[f].t], [x, y] = center(f), r = T.range || 26;   // farms have no range: just light the tower
+  const T = TOWERS[grid[f].t], [x, y] = center(f), r = rangeOf(grid[f]) || 26;   // farms have no range: just light the tower
   g.fillStyle = 'rgba(10,20,15,.5)'; g.beginPath(); g.rect(-20, -20, W + 40, H + 40); g.arc(x, y, r, 0, TAU); g.fill('evenodd');
   g.strokeStyle = T.aura; g.lineWidth = 3; g.shadowColor = T.aura; g.shadowBlur = 12;
   g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); g.shadowBlur = 0;
   g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.setLineDash([6, 6]); g.lineDashOffset = -now * 20;
   g.stroke(); g.setLineDash([]);
+}
+
+function drawWalls() {                                        // summoned log barricades with an hp bar
+  for (const w of walls) {
+    const [x, y] = pos(w.d);
+    g.fillStyle = '#8b5a2b'; g.strokeStyle = '#3b2416'; g.lineWidth = 2;
+    for (const dy of [-7, 1, 9]) { g.beginPath(); g.roundRect(x - 15, y + dy - 4, 30, 8, 4); g.fill(); g.stroke(); }
+    g.fillStyle = 'rgba(20,20,20,.7)'; g.beginPath(); g.roundRect(x - 15, y - 19, 30, 5, 2.5); g.fill();
+    g.fillStyle = '#fbbf24'; g.beginPath(); g.roundRect(x - 14, y - 18, 28 * Math.max(0, w.hp / w.max), 3, 1.5); g.fill();
+  }
+}
+function drawWisps() {
+  for (const tw of grid) if (tw && tw.wisps) for (const w of tw.wisps) {
+    const a = Math.min(1, w.life), y = w.y + Math.sin(now * 6 + w.ph) * 2;
+    g.globalAlpha = a * 0.4; g.fillStyle = TOWERS[tw.t].aura; g.beginPath(); g.arc(w.x, y, 9, 0, TAU); g.fill();
+    g.globalAlpha = a; g.beginPath(); g.arc(w.x, y, 5, 0, TAU); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(w.x, y, 2.4, 0, TAU); g.fill();
+  }
+  g.globalAlpha = 1;
 }
 
 function drawEnemies() {
@@ -149,7 +177,9 @@ function draw(dt) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
   g.drawImage(map.bg, 0, 0, W, H);
-  drawPortal(); drawBoard(); drawEnemies(); drawShots(); drawAir(); drawFx(g); drawFocus();
+  drawPortal(); drawBoard(); drawWalls(); drawEnemies(); drawShots(); drawWisps(); drawAir();
+  if (fx.dim) { g.fillStyle = `rgba(15,10,40,${fx.dim * 0.7})`; g.fillRect(-20, -20, W + 40, H + 40); }   // Total Eclipse
+  drawFx(g); drawFocus();
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (fx.hurt > 0) {
     const v = g.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, 300);

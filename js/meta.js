@@ -43,6 +43,7 @@ const cardBonus = lv => stars(lv) * RARITY[cardRarity(lv)].per;
 const POOLS = RARITY.map((_, r) => CARDS.map((_, i) => i).filter(i => cardRarity(i) === r));
 if (POOLS.some(p => !p.length) || RARITY.reduce((a, r) => a + r.w, 0) !== 100)
   throw new Error('Gacha config: every rarity needs at least one hero and weights must sum to 100');
+if (TOWERS.some(t => (t.rarity >= 3) !== !!t.skill)) throw new Error('Tower config: exactly the Legendary+ heroes need a skill');
 
 // One gacha pull, two steps: 1) roll the rarity at its fixed rate (a due pity can only raise it),
 // 2) pick one hero of that rarity, each equally likely.
