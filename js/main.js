@@ -166,10 +166,10 @@ function showUnit(k) {                                        // roster card tap
   const T = TOWERS[k], R = RARITY[T.rarity], lock = !owned(k), inTeam = save.team.includes(T.id), full = save.team.length >= TEAM_SIZE;
   const stat = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`, ab = abilityLines(k, 0);
   $('unitBody').innerHTML = `<i class="rtag" style="background:${R.color}">${R.name}</i><img src="${TOWER_IMG[k]}" alt=""${lock ? ' class="locked"' : ''}>
-    <h2 style="color:${R.color}">${T.name}</h2>${starsHTML(stars(k))}<p><i>${T.desc}</i></p>${lock ? '' : traitHTML(k)}
+    <h2 style="color:${R.color}">${lock ? '???' : T.name}</h2>${starsHTML(stars(k))}<p><i>${lock ? 'Pull it in the Gacha to find out' : T.desc}</i></p>${lock ? '' : traitHTML(k)}
     <div class="stats">${T.farm ? stat('Gold', '+' + Math.round(T.farm * (trait(k).farm || 1))) : stat('Damage', T.buff || T.walls ? '–' : dmgOf({ t: k, lv: 0 }))}
       ${stat('Every', +cdOf({ t: k }).toFixed(2) + 's')}${stat('Range', Math.round(rangeOf({ t: k })) || '–')}${stat('Cost', coin(T.cost))}</div>
-    ${ab.length ? `<div class="abil"><b>Skills</b>${ab.map(l => `<p>${l}</p>`).join('')}</div>` : ''}`;
+    ${lock ? '<div class="abil"><b>Skills</b><p>???</p></div>' : ab.length ? `<div class="abil"><b>Skills</b>${ab.map(l => `<p>${l}</p>`).join('')}</div>` : ''}`;
   const btn = $('unitAct');
   btn.textContent = lock ? 'Pull it in the Gacha' : inTeam ? 'Remove from team' : full ? 'Team is full' : 'Add to team';
   btn.disabled = lock || (!inTeam && full); btn.classList.toggle('primary', !inTeam);
@@ -204,7 +204,7 @@ function renderTeam() {
     b.className = 'tcard r-' + R.name.toLowerCase() + (save.team.includes(T.id) ? ' on' : '') + (lock ? ' locked' : '');
     b.style.setProperty('--rc', R.color);
     b.setAttribute('aria-pressed', save.team.includes(T.id));
-    b.innerHTML = `<i class="rtag">${R.name}</i>${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt=""><b style="color:${R.color}">${T.name}</b>${starsHTML(stars(k))}${lock ? '' : traitHTML(k)}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc}</small>${coin(T.cost)}`;
+    b.innerHTML = `<i class="rtag">${R.name}</i>${lock ? '' : tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt=""><b style="color:${R.color}">${lock ? '???' : T.name}</b>${starsHTML(stars(k))}${lock ? '' : traitHTML(k)}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc}</small>${coin(T.cost)}`;
     b.onclick = () => showUnit(k);
     return b;
   }));
