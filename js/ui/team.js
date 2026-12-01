@@ -16,6 +16,7 @@ function showUnit(k, teamBtn = true, preview = false) {   // roster card tap: st
   const concealed = lock && !preview;
   $('unitBody').innerHTML = `<i class="rtag" style="background:${R.color}">${R.name}</i><img src="${TOWER_IMG[k]}" alt=""${concealed ? ' class="locked"' : ''}>
     <h2 style="color:${R.color}">${concealed ? '???' : T.name}</h2>${starsHTML(stars(k))}<p><i>${concealed ? 'Pull it in the Gacha to find out' : T.desc}</i></p>${lock ? '' : traitHTML(k)}
+    ${!concealed && T.inspiration ? `<small>Inspired by ${T.inspiration}</small>` : ''}
     <div class="stats">${T.farm ? stat('Gold', '+' + farmOf({ t: k })) : stat('Damage', T.buff || T.walls ? '–' : dmgOf({ t: k, lv: 0 }))}
       ${stat('Every', +cdOf({ t: k }).toFixed(2) + 's')}${stat('Range', Math.round(rangeOf({ t: k })) || '–')}${stat('Cost', coin(T.cost))}</div>
     ${concealed ? '<div class="abil"><b>Skills</b><p>???</p></div>' : ab.length ? `<div class="abil"><b>Skills</b>${ab.map(l => `<p>${l}</p>`).join('')}</div>` : ''}`;

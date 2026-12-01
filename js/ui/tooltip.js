@@ -36,16 +36,29 @@ function traitHTML(k, entry = save.traits[k]) {
 // On the board `tw` is the placed tower, so stats include support buffs (tw.bf) and haste.
 const BUFF_NAMES = { dmg: 'damage', spd: 'attack speed', rng: 'range' };
 const buffText = (b, v) => `+${Math.round(v * 100)}% ${BUFF_NAMES[b]}`;
-function tipHTML(k, lv, tw = { t: k, lv }) {
+function statusSvg(key) {
+  const { path, color } = STATUS[key];
+  return `<svg class="statusIcon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#211b30"/><path d="${path}" transform="translate(3 3) scale(.75)" fill="${color}" fill-rule="evenodd"/></svg>`;
+}
+const statusLabel = key => statusSvg(key) + `<b>${STATUS[key].name}</b>`;
+$('statusHelp').onclick = () => $('statusGuide').showModal();
+$('statusList').innerHTML = [
+  ['On your critters', ['damage', 'speed', 'range', 'haste', 'rich', 'freeze']],
+  ['On monsters', ['expose', 'stun', 'slow', 'poison', 'bounty', 'shield', 'enrage', 'regen']],
+].map(([title, keys]) => `<section><h3>${title}</h3>${keys.map(key => `<p>${statusLabel(key)} · ${STATUS[key].info}</p>`).join('')}</section>`).join('');
+
+function tipHTML(k, lv, tw = { t: k, lv }, frozen = 0) {
   const T = TOWERS[k], R = RARITY[T.rarity], s = [], bf = tw.bf || {};
   const tr = trait(k), every = +cdOf(tw).toFixed(2), up = b => bf[b] ? `<em class="bup">+${Math.round(bf[b] * 100)}%</em>` : '';
   const stat = (n, v, b) => `<div><small>${n}</small><b>${v}</b>${b ? up(b) : ''}</div>`;
   let stats = '';
   if (T.farm) s.push(`Makes <b>+${farmOf(tw)}</b> gold every ${every}s`);
   else stats = `<div class="tstats">${stat('Damage', T.buff || T.walls ? '–' : dmgOf(tw), 'dmg')}${stat('Every', every + 's', 'spd')}${stat('Range', Math.round(rangeOf(tw)) || '–', !T.buff && 'rng')}</div>`;
-  const buffs = Object.keys(BUFF_NAMES).filter(b => bf[b]);
-  if (buffs.length) s.push(`<span class="bup">▲ Support buff: ${buffs.map(b => buffText(b, bf[b])).join(', ')}</span>`);
-  if (tw.richT > 0) s.push(`<span class="bup">▲ Golden Rain: +${tw.richN} gold per kill</span>`);
+  for (const { key, bonus, gold, seconds, source } of towerStatuses(tw, frozen)) {
+    const value = bonus ? ` +${Math.round(bonus * 100)}%` : gold !== undefined ? ` +${gold} gold per kill` : '';
+    const remaining = seconds ? ` · ${Math.ceil(seconds)}s left` : '';
+    s.push(`<span>${statusLabel(key)}${value}${remaining}${source ? ` · from ${source}` : ''}</span>`);
+  }
   s.push(...abilityLines(k, lv));
   return `<b style="color:${R.color}">${T.name}</b> <small>${R.name} · Lv ${lv + 1}</small><br><i>${T.desc}</i>${save.traits[k] ? '<br>' + traitHTML(k) : ''}${stats}${stats ? '' : '<br>'}${s.join('<br>')}`;
 }
@@ -66,12 +79,20 @@ const skillIcon = S => MOON_SKILL_ICONS[S.icon] ? `<path d="${MOON_SKILL_ICONS[S
 function abilityLines(k, lv) {                                // special abilities, shared by the tooltip and the unit info popup
   const T = TOWERS[k], s = [];
   if (T.splash) s.push(`Splash: hits all within ${T.splash}`);
-  if (T.slow) s.push(`Slow: ${Math.round((1 - T.slow) * 100)}% for ${SLOW_TIME}s`);
+  if (T.slow) s.push(`${statusLabel('slow')} · enemies move ${Math.round((1 - T.slow) * 100)}% slower for ${SLOW_TIME}s on hit`);
   if (T.target === 'strong') s.push('Targets the enemy with most HP');
-  if (T.buff) s.push('Support: ' + Object.entries(T.buff).map(([b, v]) => buffText(b, v * auraStrength(k, lv))).join(', ') + ` to allies within ${Math.round(rangeOf({ t: k, lv }))}`);
+  if (T.buff) s.push(...Object.entries(T.buff).map(([b, v]) => `${statusSvg(AURA_STATUS[b])}<b>${buffText(b, v * auraStrength(k, lv))}</b> · support aura for allies within ${Math.round(rangeOf({ t: k, lv }))}`));
   if (T.walls) s.push(`Summoner: up to ${T.walls} road walls, a new one every ${T.cd}s`);
   if (T.wisps) s.push(`Summoner: ${T.wisps} wisps strike for the damage above`);
-  if (T.skill) s.push(`<svg class="sic" viewBox="0 0 24 24" fill="currentColor" style="color:${T.skill.col || T.aura}">${skillIcon(T.skill)}</svg><b>${T.skill.name}</b>: ${T.skill.desc} (every ${T.skill.cd}s)`);
+  if (T.skill) {
+    const S = T.skill;
+    s.push(`<svg class="sic" viewBox="0 0 24 24" fill="currentColor" style="color:${S.col || T.aura}">${skillIcon(S)}</svg><b>${S.name}</b> · ${S.desc} (every ${S.cd}s)`);
+    const allies = ['haste', 'rich'].filter(key => S[key]);
+    const foes = ['expose', 'stun', 'poison', 'bounty'].filter(key => S[key]);
+    if (S.slow || S.afterSlow) foes.push('slow');
+    if (allies.length) s.push(`On allies · ${allies.map(statusLabel).join(' · ')}`);
+    if (foes.length) s.push(`On monsters · ${foes.map(statusLabel).join(' · ')}`);
+  }
   return s;
 }
 const tip = document.body.appendChild(document.createElement('div')); tip.id = 'tip'; tip.hidden = true;
@@ -90,7 +111,7 @@ function updateTip() {                                        // every frame: pl
   } else if (f >= 0 && grid[f] && !$('game').hidden && !paused && !over) {
     const c = cv.getBoundingClientRect(), s = c.width / W, [cx, cy] = center(f);
     r = { left: c.left + (cx - 20) * s, width: 40 * s };
-    html = tipHTML(grid[f].t, grid[f].lv, grid[f]); top = c.top + (cy - 26) * s; bottom = c.top + (cy + 22) * s;
+    html = tipHTML(grid[f].t, grid[f].lv, grid[f], frost[f]); top = c.top + (cy - 26) * s; bottom = c.top + (cy + 22) * s;
   }
   const act = $('act'), board = html && barK < 0;               // Upgrade/Sell panel sits under the selected tower (above it near the bottom)
   act.hidden = !board;
