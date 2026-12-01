@@ -79,8 +79,11 @@ function buildBar() {                                         // the 5 team towe
     return b;
   }));
 }
-const traitHTML = k => { const t = TRAITS[save.traits[k]];
-  return t ? `<small class="trait" style="color:${t.color}" title="${t.desc}"><b>${t.name}</b> ${t.desc}</small>` : '<small class="trait">No trait</small>'; };
+const traitHTML = k => {
+  if (!save.traits[k]) return '<small class="trait">No trait</small>';
+  const [t, r] = save.traits[k], T = TRAITS[t], R = TRAIT_TIERS[r];
+  return `<small class="trait" style="color:${R.color}"><b>${T.name} ${R.name}</b> ${T.desc(T.v[r])}</small>`;
+};
 function renderTeam() {
   $('teamN').textContent = save.team.length; $('play').disabled = save.team.length !== TEAM_SIZE;
   $('parade').replaceChildren(...teamTowers().map(k => Object.assign(new Image(), { src: TOWER_IMG[k], alt: TOWERS[k].name })));
@@ -118,7 +121,7 @@ function renderLobby() {
     el.className = 'cardSlot' + (n ? '' : ' locked') + ' r-' + R.name.toLowerCase(); el.style.borderColor = R.color;
     el.innerHTML = `<img src="${CARD_SPR[lv].toDataURL()}" alt=""><b style="color:${R.color}">${R.name}</b>
       ${starsHTML(stars(lv))}<small>${CARDS[lv].name} · ${nextStarAt(lv) ? `${n}/${nextStarAt(lv)}` : 'MAX'}</small><small>+${Math.round(cardBonus(lv) * 100)}% dmg</small>${traitHTML(lv)}
-      <button class="roll" ${!n || !save.scrolls ? 'disabled' : ''}>📜 ${save.traits[lv] < 0 ? 'Roll' : 'Reroll'}</button>`;
+      <button class="roll" ${!n || !save.scrolls ? 'disabled' : ''}>📜 ${!save.traits[lv] ? 'Roll' : 'Reroll'}</button>`;
     el.querySelector('.roll').onclick = () => { if (rollTrait(lv)) { sfx('merge'); renderLobby(); } };
     return el;
   }));

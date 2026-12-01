@@ -98,7 +98,7 @@ function update(dt) {
     if (!tw || (cd[i] -= dt) > 0) return;
     const T = TOWERS[tw.t], tr = trait(tw.t), [cx, cy] = center(i), wait = T.cd * (tr.cd || 1);
     if (T.farm) {
-      const n = T.farm * (tw.lv + 1); gold += n; cd[i] = wait; kick[i] = 1;
+      const n = Math.round(T.farm * (tw.lv + 1) * (tr.farm || 1)); gold += n; cd[i] = wait; kick[i] = 1;
       floatText(cx, cy - 22, '+' + n, '#fde047', 14); sfx('kill'); return;
     }
     let tgt = null, top = -1;                                // furthest along, or most hp for 'strong'

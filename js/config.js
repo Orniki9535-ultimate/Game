@@ -63,15 +63,23 @@ const TOWERS = [
 ];
 
 // Traits: one permanent bonus per hero, rolled in the Gacha screen with a Trait Scroll (bosses drop SCROLLS_PER_BOSS).
-// w = roll weight. Fields multiply the hero's stats: dmg, cd (lower = faster), range; crit = chance of a x2 hit; gold = extra gold per kill.
+// A roll picks a trait by `w`, then a tier (I/II/III) by TRAIT_TIERS[].w. `v[tier]` is the value of the trait's stat:
+// dmg/cd/range/farm multiply the hero's stat (cd lower = faster), crit = chance of a x2 hit, gold = extra gold per kill.
+// Any hero can roll Rich, but only gold makers (farm) get anything from it.
 const SCROLLS_PER_BOSS = 1;
+const TRAIT_TIERS = [
+  { name: 'I',   w: 70, color: '#64748b' },
+  { name: 'II',  w: 25, color: '#0284c7' },
+  { name: 'III', w: 5,  color: '#c026d3' },
+];
+const pct = v => Math.round(Math.abs(v - 1) * 100) + '%';
 const TRAITS = [
-  { name: 'Sharp',     w: 30, color: '#64748b', desc: '+5% damage',       dmg: 1.05 },
-  { name: 'Swift',     w: 30, color: '#64748b', desc: '+5% attack speed', cd: 0.95 },
-  { name: 'Eagle Eye', w: 20, color: '#0284c7', desc: '+10% range',       range: 1.1 },
-  { name: 'Lucky',     w: 10, color: '#7c3aed', desc: '10% crit (x2)',    crit: 0.1 },
-  { name: 'Greedy',    w: 7,  color: '#ea580c', desc: '+1 gold per kill', gold: 1 },
-  { name: 'Mighty',    w: 3,  color: '#c026d3', desc: '+15% damage',      dmg: 1.15 },
+  { name: 'Sharp',     w: 30, stat: 'dmg',   v: [1.05, 1.1, 1.15], desc: v => '+' + pct(v) + ' damage' },
+  { name: 'Swift',     w: 25, stat: 'cd',    v: [0.95, 0.9, 0.85], desc: v => '+' + pct(v) + ' attack speed' },
+  { name: 'Eagle Eye', w: 20, stat: 'range', v: [1.1, 1.15, 1.2],  desc: v => '+' + pct(v) + ' range' },
+  { name: 'Lucky',     w: 10, stat: 'crit',  v: [0.1, 0.15, 0.2],  desc: v => Math.round(v * 100) + '% crit (x2)' },
+  { name: 'Greedy',    w: 5,  stat: 'gold',  v: [1, 2, 3],         desc: v => '+' + v + ' gold per kill' },
+  { name: 'Rich',      w: 10, stat: 'farm',  v: [1.2, 1.4, 1.6],   desc: v => '+' + pct(v) + ' gold made (gold makers only)' },
 ];
 
 const CARDS = TOWERS;                                         // every tower is also a gacha card (same index)
