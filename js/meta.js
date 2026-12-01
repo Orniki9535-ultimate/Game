@@ -1,5 +1,5 @@
 // Progress kept between runs: gem balance and upgrade levels, saved in this browser.
-const owned = k => k >= 0 && (TOWERS[k].rarity < 2 || save.cards[k] > 0);   // Epic+ towers unlock on first pull
+const owned = k => Boolean(TOWERS[k] && (save.cards[k] > 0 || (!TOWERS[k].moonWeight && TOWERS[k].rarity < 2)));
 let save = { gems: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), team: TOWERS.slice(0, TEAM_SIZE).map(t => t.id),
   cards: CARDS.map(() => 0), pity: RARITY.map(() => 0), stars: {},
   traits: CARDS.map(() => null), pendingTraits: CARDS.map(() => null), scrolls: 0 };   // stars: best 1-3 per cleared map id
@@ -80,7 +80,9 @@ const nextStarAt = lv => STAR_AT[cardRarity(lv)][stars(lv)];  // undefined once 
 const cardBonus = lv => stars(lv) * RARITY[cardRarity(lv)].per;
 
 // Cards of each rarity. Rates are fixed percentages, so every tier must have a hero and the weights must total 100.
-const POOLS = RARITY.map((_, r) => CARDS.map((_, i) => i).filter(i => cardRarity(i) === r));
+const POOLS = RARITY.map((_, r) => CARDS.map((_, i) => i).filter(i => !CARDS[i].moonWeight && cardRarity(i) === r));
+const MOON_POOL = CARDS.flatMap((hero, lv) => hero.moonWeight ? [{ lv, w: hero.moonWeight }] : []);
+if (MOON_POOL.reduce((sum, card) => sum + card.w, 0) !== 1000) throw new Error('Moon Shadow weights must sum to 1000');
 if (POOLS.some(p => !p.length) || RARITY.reduce((a, r) => a + r.w, 0) !== 100)
   throw new Error('Gacha config: every rarity needs at least one hero and weights must sum to 100');
 if (TOWERS.some(t => (t.rarity >= 3) !== !!t.skill)) throw new Error('Tower config: exactly the Legendary+ heroes need a skill');
@@ -97,6 +99,17 @@ function pull() {
   if (forced !== undefined) r = forced;
   for (let q = 0; q <= r; q++) save.pity[q] = 0;
   const pool = POOLS[r], lv = pool[Math.random() * pool.length | 0];
+  return awardCardPull(lv);
+}
+
+function pullMoon() {
+  if (save.gems < MOON_PULL_COST) return null;
+  save.gems -= MOON_PULL_COST;
+  return awardCardPull(MOON_POOL[pickW(MOON_POOL)].lv);
+}
+
+function awardCardPull(lv) {
+  const r = cardRarity(lv);
   const [a, b] = RARITY[r].copies, got = a + (Math.random() * (b - a + 1) | 0), before = stars(lv);
   const room = Math.max(0, STAR_AT[r].at(-1) - save.cards[lv]), extra = Math.max(0, got - room);  // cards past max stars
   const back = Math.ceil(extra * RARITY[r].refund);

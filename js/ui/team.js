@@ -10,14 +10,15 @@ const sortUnits = (list, key) => list.sort((a, b) => !owned(a) - !owned(b) || (S
 $('sortBy').onchange = () => renderTeam(); $('traitSort').onchange = () => renderTraits();
 let showAll = false;                                          // roster lists only owned units unless toggled
 $('showAll').onclick = () => { showAll = !showAll; $('showAll').setAttribute('aria-pressed', showAll); $('showAll').textContent = showAll ? 'Owned only' : 'Show all'; renderTeam(); };
-function showUnit(k, teamBtn = true) {   // roster card tap: stats, skills and the add/remove button
+function showUnit(k, teamBtn = true, preview = false) {   // roster card tap: stats, skills and the add/remove button
   const T = TOWERS[k], R = RARITY[T.rarity], lock = !owned(k), inTeam = save.team.includes(T.id), full = save.team.length >= TEAM_SIZE;
   const stat = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`, ab = abilityLines(k, 0);
-  $('unitBody').innerHTML = `<i class="rtag" style="background:${R.color}">${R.name}</i><img src="${TOWER_IMG[k]}" alt=""${lock ? ' class="locked"' : ''}>
-    <h2 style="color:${R.color}">${lock ? '???' : T.name}</h2>${starsHTML(stars(k))}<p><i>${lock ? 'Pull it in the Gacha to find out' : T.desc}</i></p>${lock ? '' : traitHTML(k)}
+  const concealed = lock && !preview;
+  $('unitBody').innerHTML = `<i class="rtag" style="background:${R.color}">${R.name}</i><img src="${TOWER_IMG[k]}" alt=""${concealed ? ' class="locked"' : ''}>
+    <h2 style="color:${R.color}">${concealed ? '???' : T.name}</h2>${starsHTML(stars(k))}<p><i>${concealed ? 'Pull it in the Gacha to find out' : T.desc}</i></p>${lock ? '' : traitHTML(k)}
     <div class="stats">${T.farm ? stat('Gold', '+' + farmOf({ t: k })) : stat('Damage', T.buff || T.walls ? '–' : dmgOf({ t: k, lv: 0 }))}
       ${stat('Every', +cdOf({ t: k }).toFixed(2) + 's')}${stat('Range', Math.round(rangeOf({ t: k })) || '–')}${stat('Cost', coin(T.cost))}</div>
-    ${lock ? '<div class="abil"><b>Skills</b><p>???</p></div>' : ab.length ? `<div class="abil"><b>Skills</b>${ab.map(l => `<p>${l}</p>`).join('')}</div>` : ''}`;
+    ${concealed ? '<div class="abil"><b>Skills</b><p>???</p></div>' : ab.length ? `<div class="abil"><b>Skills</b>${ab.map(l => `<p>${l}</p>`).join('')}</div>` : ''}`;
   const btn = $('unitAct'); btn.hidden = !teamBtn;             // the Gacha page shows info only
   btn.textContent = lock ? 'Pull it in the Gacha' : inTeam ? 'Remove from team' : full ? 'Team is full' : 'Add to team';
   btn.disabled = lock || (!inTeam && full); btn.classList.toggle('primary', !inTeam);

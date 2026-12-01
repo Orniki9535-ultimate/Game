@@ -62,6 +62,7 @@ const SIC = {                                                 // skill icons by 
   coins: '<path d="M5 1h2v6H5zm6 2h2v5h-2zm6-2h2v6h-2z" opacity=".6"/><circle cx="7" cy="16" r="5.5"/><circle cx="17" cy="13" r="5.5"/><path d="M7 13.5v5M17 10.5v5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
   aurora: '<path d="M9 4l11-2v13a3 3 0 1 1-2-2.8V6l-7 1.3V17a3 3 0 1 1-2-2.8z"/>',
 };
+const skillIcon = S => MOON_SKILL_ICONS[S.icon] ? `<path d="${MOON_SKILL_ICONS[S.icon]}" fill-rule="evenodd"/>` : SIC[S.fx];
 function abilityLines(k, lv) {                                // special abilities, shared by the tooltip and the unit info popup
   const T = TOWERS[k], s = [];
   if (T.splash) s.push(`Splash: hits all within ${T.splash}`);
@@ -70,7 +71,7 @@ function abilityLines(k, lv) {                                // special abiliti
   if (T.buff) s.push('Support: ' + Object.entries(T.buff).map(([b, v]) => buffText(b, v * auraStrength(k, lv))).join(', ') + ` to allies within ${Math.round(rangeOf({ t: k, lv }))}`);
   if (T.walls) s.push(`Summoner: up to ${T.walls} road walls, a new one every ${T.cd}s`);
   if (T.wisps) s.push(`Summoner: ${T.wisps} wisps strike for the damage above`);
-  if (T.skill) s.push(`<svg class="sic" viewBox="0 0 24 24" fill="currentColor" style="color:${T.skill.col || T.aura}">${SIC[T.skill.fx]}</svg><b>${T.skill.name}</b>: ${T.skill.desc} (every ${T.skill.cd}s)`);
+  if (T.skill) s.push(`<svg class="sic" viewBox="0 0 24 24" fill="currentColor" style="color:${T.skill.col || T.aura}">${skillIcon(T.skill)}</svg><b>${T.skill.name}</b>: ${T.skill.desc} (every ${T.skill.cd}s)`);
   return s;
 }
 const tip = document.body.appendChild(document.createElement('div')); tip.id = 'tip'; tip.hidden = true;

@@ -46,6 +46,8 @@ const AIC = {                                                 // ability chip ic
   enrage: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 3 1 4 2 4 0-4-1-7 1-10z"/>',
   freeze: '<path d="M11 2h2v20h-2zM2 11h20v2H2zM4.9 6.3l1.4-1.4 12.8 12.8-1.4 1.4zM17.7 4.9l1.4 1.4L6.3 19.1l-1.4-1.4z"/>',
   noSlow: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M5.6 4.2l14.2 14.2-1.4 1.4L4.2 5.6z"/>',
+  blink: '<path d="M2 6h3v3H2zm5 0h3v3H7zm5 0h3v3h-3zm4-4 6 5.5-6 5.5V9h-2V6h2z"/>',
+  shield: '<path d="M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5z"/><path d="M9 11l2 2 4-5" fill="none" stroke="#fff" stroke-width="1.5"/>',
 };
 function abilities(E, m) {                                    // [icon, short label, full sentence]
   const pc = v => Math.round(v * 100) + '%', nm = k => m.enemies[k].name, s = [];
@@ -59,6 +61,8 @@ function abilities(E, m) {                                    // [icon, short la
   if (E.freeze) s.push(['freeze', 'Freeze', `Freezes nearby critters for ${E.freeze.t}s when defeated`]);
   if (E.freezeAura) s.push(['freeze', 'Freeze aura', `Freezes nearby critters for ${E.freezeAura.t}s every ${E.freezeAura.every}s`]);
   if (E.noSlow) s.push(['noSlow', 'No slow', `Can't be slowed`]);
+  if (E.blink) s.push(['blink', 'Blink', `Warps ${E.blink.distance} ahead every ${E.blink.every}s while far from the goal`]);
+  if (E.shield) s.push(['shield', `${E.shield}-hit shield`, `Blocks the first ${E.shield} direct hits. Poison can still deal damage.`]);
   return s;
 }
 let infoMap, infoView = 'enemies';
@@ -78,9 +82,10 @@ function showInfo(m, view) {
   $('stageHead').innerHTML = `<img src="${m.thumb ||= m.bg.toDataURL()}" alt=""><div><b>${m.name}</b><span class="tag" style="background:${m.color}">${m.label}</span>
     <small>${m.waves ? `${m.waves} waves · ${m.lives} lives` : 'Never ends · best wave ' + best}</small><span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span></div>`;
   const R = m.rotate, src = infinityStages();
-  $('enemyNote').hidden = view !== 'enemies' || !R;
+  $('enemyNote').hidden = view !== 'enemies' || !(R || m.alternatePaths?.length);
   if (R) $('enemyNote').textContent = src.map((n, i) => `Waves ${i * R.every + 1}–${(i + 1) * R.every}: ${n.name}`).join(' · ') +
     ` · then it loops: each loop enemies get ×${R.hp} HP and +${R.speed * 100}% speed.`;
+  else if (m.alternatePaths?.length) $('enemyNote').textContent = 'Enemies alternate between the two entrances. Both roads lead to the same gate.';
   if (view === 'enemies') {
     const list = Object.entries(m.enemies), maxHp = Math.max(...list.map(([, E]) => E.hp)), maxSp = Math.max(...list.map(([, E]) => E.speed));
     $('enemyList').replaceChildren(...list.map(([k, E]) => {

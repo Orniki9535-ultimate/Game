@@ -48,6 +48,17 @@
 .pullGrid small { font-weight: 700; color: #1f3b2b; }
 .pullGrid .ptag { font-style: normal; font-size: .65rem; font-weight: 800; color: #db2777; }
 .traitActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#moonBanner { width: 100%; display: grid; justify-items: center; gap: 9px; padding: 12px; background: #251c40; color: #f5efff; border-radius: 14px; }
+#moonBanner h3 { margin: 0; color: #e9d5ff; }
+#moonResult:empty { display: none; }
+#moonResult, #moonRates button { display: flex; width: 100%; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 9px; }
+#moonResult { background: #392954; }
+#moonRates { width: 100%; display: grid; gap: 5px; }
+#moonRates button { background: #f4edff; color: #35244f; text-align: left; }
+#moonRates strong { margin-left: auto; color: #682a96; white-space: nowrap; }
+#moonRates img, #moonResult img { width: 36px; height: 36px; }
+#moonRates small, #moonResult small { display: block; }
+#moonRates svg { width: 14px; height: 14px; vertical-align: middle; margin-right: 3px; }
 #pendingTrait { display: grid; width: 100%; gap: 8px; padding: 8px; border: 2px solid #9cc7a8; border-radius: 12px; text-align: center; background: #f4fbf5; }
 #pendingTraitResult .trait { display: block; margin-top: 3px; }
 .pullBtn, .traitActions button { padding: 10px 14px; gap: 5px; }

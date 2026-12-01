@@ -7,17 +7,19 @@ function buildBG(m) {
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   g.save(); m.decor(g, rnd); g.restore();
 
-  const road = (w, col, dash) => {
+  const road = (path, w, col, dash) => {
     g.lineWidth = w; g.strokeStyle = col; g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash(dash || []);
-    g.beginPath(); m.path.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.setLineDash([]);
+    g.beginPath(); path.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.setLineDash([]);
   };
-  const blocked = roadOf(m.path);
+  const paths = stagePaths(m), blocked = stageRoad(m);
   for (let i = 0; i < N; i++) if (!blocked[i]) {            // faint build spots; road is drawn over their edges
     const [cx, cy] = center(i);
     g.fillStyle = m.spot; g.beginPath(); g.roundRect(cx - 16, cy - 16, 32, 32, 8); g.fill();
   }
-  g.save(); g.translate(0, 4); road(36, 'rgba(0,0,0,.15)'); g.restore();
-  road(36, m.road[0]); road(28, m.road[1]); road(2, m.road[2], [6, 10]);
+  g.save(); g.translate(0, 4); for (const path of paths) road(path, 36, 'rgba(0,0,0,.15)'); g.restore();
+  for (const [i, path] of paths.entries()) {
+    road(path, 36, m.road[0]); road(path, 28, m.road[1]); road(path, 2, i ? m.alternateRoadAccent || m.road[2] : m.road[2], [6, 10]);
+  }
 
   const [bx, by] = m.path[m.path.length - 1];                    // little castle at the goal
   g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(bx, by + 18, 22, 6, 0, 0, TAU); g.fill();
@@ -61,8 +63,7 @@ function drawStars(cx, y, n) {
 }
 const cv = document.getElementById('cv'), g = cv.getContext('2d');
 
-function drawPortal() {
-  const [x, y] = PATH[0];
+function drawPortal([x, y]) {
   const grad = g.createRadialGradient(x, y, 2, x, y, 20);
   grad.addColorStop(0, '#f5d0fe'); grad.addColorStop(0.5, '#a855f7'); grad.addColorStop(1, 'rgba(88,28,135,0)');
   g.fillStyle = grad; g.beginPath(); g.arc(x, y, 20, 0, TAU); g.fill();
@@ -120,7 +121,7 @@ function drawFocus() {
 
 function drawWalls() {                                        // summoned log barricades with an hp bar
   for (const w of walls) {
-    const [x, y] = pos(w.d);
+    const [x, y] = pos(w.d, w.route);
     g.fillStyle = '#8b5a2b'; g.strokeStyle = '#3b2416'; g.lineWidth = 2;
     for (const dy of [-7, 1, 9]) { g.beginPath(); g.roundRect(x - 15, y + dy - 4, 30, 8, 4); g.fill(); g.stroke(); }
     g.fillStyle = 'rgba(20,20,20,.7)'; g.beginPath(); g.roundRect(x - 15, y - 19, 30, 5, 2.5); g.fill();
@@ -137,9 +138,32 @@ function drawWisps() {
   g.globalAlpha = 1;
 }
 
+const ENEMY_STATUS_ICONS = [
+  ['expose', '#f0abfc', MOON_SKILL_ICONS.seal],
+  ['stun', '#fde68a', MOON_SKILL_ICONS.clone],
+  ['poison', '#c4b5fd', MOON_SKILL_ICONS.venom],
+  ['bounty', '#fcd34d', MOON_SKILL_ICONS.bounty],
+  ['slowT', '#bae6fd', 'M11 2h2v20h-2zM2 11h20v2H2zM4 5l1-1 15 15-1 1zM19 4l1 1L5 20l-1-1z'],
+].map(([key, color, path]) => ({ key, color, path: new Path2D(path) }));
+
+function drawStatusIcon(path, color, x, y) {
+  g.save(); g.translate(x, y);
+  g.fillStyle = '#211b30'; g.beginPath(); g.arc(0, 0, 6.5, 0, TAU); g.fill();
+  g.fillStyle = color; g.translate(-4.5, -4.5); g.scale(.375, .375); g.fill(path, 'evenodd');
+  g.restore();
+}
+
+const TRAP_ICON = new Path2D(MOON_SKILL_ICONS.trap);
+function drawRoadTraps() {
+  for (const trap of roadTraps) if (trap.remaining > 0) drawStatusIcon(TRAP_ICON, trap.shot.color, ...pos(trap.d, trap.route));
+}
+
+const SHIELD_ICON = new Path2D(MOON_SKILL_ICONS.seal);
+
 function drawEnemies() {
-  for (const e of [...enemies].sort((a, b) => pos(a.d)[1] - pos(b.d)[1])) {
-    const [x, y] = pos(e.d), size = ENEMIES[e.kind].size * (e.mini ? 0.7 : 1), sq = Math.sin(now * (roleOf(e.kind) === 'runner' ? 16 : 9) + e.ph);
+  const badges = [];
+  for (const e of [...enemies].sort((a, b) => enemyPos(a)[1] - enemyPos(b)[1])) {
+    const [x, y] = enemyPos(e), size = ENEMIES[e.kind].size * (e.mini ? 0.7 : 1), sq = Math.sin(now * (roleOf(e.kind) === 'runner' ? 16 : 9) + e.ph);
     g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 13, size * 0.36 - sq, size * 0.1, 0, 0, TAU); g.fill();
     const s = size * 56 / 44, w = s * (1 + sq * 0.06), h = s * (1 - sq * 0.06), top = y + 12 - h * 0.77;
     if (e.mad) { g.fillStyle = `rgba(239,68,68,${0.3 + 0.15 * Math.sin(now * 12)})`; g.beginPath(); g.ellipse(x, top + h * 0.55, w * 0.55, h * 0.5, 0, 0, TAU); g.fill(); }
@@ -149,6 +173,17 @@ function drawEnemies() {
     g.fillStyle = 'rgba(20,20,20,.7)'; g.beginPath(); g.roundRect(x - bw / 2, by, bw, 6, 3); g.fill();
     g.fillStyle = k > 0.5 ? '#4ade80' : k > 0.25 ? '#facc15' : '#f87171';
     g.beginPath(); g.roundRect(x - bw / 2 + 1, by + 1, (bw - 2) * k, 4, 2); g.fill();
+    const active = ENEMY_STATUS_ICONS.filter(({ key }) => key === 'slowT' ? e.slowT > 0 : e[key]);
+    if (e.shield > 0) active.push({ path: SHIELD_ICON, color: '#67e8f9', count: e.shield });
+    active.forEach(({ path, color, count }, i) => badges.push([path, color, x + (i - (active.length - 1) / 2) * 16, Math.max(8, by - 8), count]));
+  }
+  for (const [path, color, x, y, count] of badges) {
+    drawStatusIcon(path, color, x, y);
+    if (count) {
+      g.save(); g.font = 'bold 8px system-ui'; g.textAlign = 'center';
+      g.lineWidth = 2; g.strokeStyle = '#102737'; g.strokeText(count, x + 6, y + 5);
+      g.fillStyle = '#ecfeff'; g.fillText(count, x + 6, y + 5); g.restore();
+    }
   }
 }
 
@@ -183,7 +218,8 @@ function draw(dt) {
     map.drawLife(g, reduceSceneryMotion.matches ? 0 : now);
     g.restore();
   }
-  drawPortal(); drawBoard(); drawWalls(); drawEnemies(); drawShots(); drawWisps(); drawAir();
+  for (const { path } of routes) drawPortal(path[0]);
+  drawBoard(); drawWalls(); drawRoadTraps(); drawEnemies(); drawShots(); drawWisps(); drawAir();
   if (fx.dim) { g.fillStyle = `rgba(15,10,40,${fx.dim * 0.7})`; g.fillRect(-20, -20, W + 40, H + 40); }   // Total Eclipse
   drawFx(g); drawFocus();
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
