@@ -65,7 +65,9 @@ section { width: 100%; display: flex; flex-direction: column; align-items: cente
 .slot.empty { background: rgba(255,255,255,.08); border: 3px dashed rgba(255,255,255,.4); box-shadow: none; color: rgba(255,255,255,.55); font-size: 1.8rem; opacity: 1; }
 #slots.shake { animation: shake .35s; }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-.sort { align-self: flex-end; display: flex; align-items: center; gap: 6px; font-size: .85rem; font-weight: 600; color: #3f5f4b; }
+.sortRow { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#showAll[aria-pressed="true"] { background: #fcd34d; color: #713f12; box-shadow: 0 4px 0 #d49b0b; }
+.sort { display: flex; align-items: center; gap: 6px; font-size: .85rem; font-weight: 600; color: #3f5f4b; }
 .sort select { font: 700 .9rem system-ui, sans-serif; padding: 6px 10px; border: 0; border-radius: 10px; background: #fff; color: #1f3b2b; box-shadow: 0 3px 0 #9cc7a8; }
 #roster .tcard { padding-top: 16px; border-color: var(--rc); background: linear-gradient(180deg, #fff 55%, color-mix(in srgb, var(--rc) 20%, #fff)); }
 #roster .rtag { position: absolute; top: -3px; left: -3px; padding: 1px 7px; border-radius: 11px 0 9px 0; background: var(--rc); color: #fff; font: 800 .6rem system-ui, sans-serif; text-transform: uppercase; }
@@ -112,6 +114,7 @@ button.small { font-size: .95rem; padding: 9px 18px; }
 #unitPop .card { background: #fff; border-radius: 20px; padding: 18px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: pop .25s ease-out; }
 #unitBody { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 #unitBody > img { width: 84px; height: 84px; animation: hop 1.4s ease-in-out infinite; }
+#unitBody > img.locked { filter: brightness(0) opacity(.3); animation: none; }
 #unitBody h2 { margin: 0; font-size: 1.4rem; }
 #unitBody .rtag { position: absolute; top: -6px; left: -4px; padding: 2px 8px; border-radius: 8px; color: #fff; font: 800 .65rem system-ui, sans-serif; text-transform: uppercase; }
 .stats { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 4px; }

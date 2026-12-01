@@ -160,10 +160,12 @@ const SORTS = {                                                // roster compara
   name: (a, b) => TOWERS[a].name.localeCompare(TOWERS[b].name),
 };
 $('sortBy').onchange = () => renderTeam();
+let showAll = false;                                          // roster lists only owned units unless toggled
+$('showAll').onclick = () => { showAll = !showAll; $('showAll').setAttribute('aria-pressed', showAll); $('showAll').textContent = showAll ? 'Owned only' : 'Show all'; renderTeam(); };
 function showUnit(k) {                                        // roster card tap: stats, skills and the add/remove button
   const T = TOWERS[k], R = RARITY[T.rarity], lock = !owned(k), inTeam = save.team.includes(T.id), full = save.team.length >= TEAM_SIZE;
   const stat = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`, ab = abilityLines(k, 0);
-  $('unitBody').innerHTML = `<i class="rtag" style="background:${R.color}">${R.name}</i><img src="${TOWER_IMG[k]}" alt="">
+  $('unitBody').innerHTML = `<i class="rtag" style="background:${R.color}">${R.name}</i><img src="${TOWER_IMG[k]}" alt=""${lock ? ' class="locked"' : ''}>
     <h2 style="color:${R.color}">${T.name}</h2>${starsHTML(stars(k))}<p><i>${T.desc}</i></p>${lock ? '' : traitHTML(k)}
     <div class="stats">${T.farm ? stat('Gold', '+' + Math.round(T.farm * (trait(k).farm || 1))) : stat('Damage', T.buff || T.walls ? '–' : dmgOf({ t: k, lv: 0 }))}
       ${stat('Every', +cdOf({ t: k }).toFixed(2) + 's')}${stat('Range', Math.round(rangeOf({ t: k })) || '–')}${stat('Cost', coin(T.cost))}</div>
@@ -196,7 +198,7 @@ function renderTeam() {
   }));
   justAdded = null;
   const by = SORTS[$('sortBy').value], order = TOWERS.map((_, k) => k)   // locked always last, then the chosen key, then config order
-    .sort((a, b) => !owned(a) - !owned(b) || (by ? by(a, b) : 0) || a - b);
+    .filter(k => showAll || owned(k)).sort((a, b) => !owned(a) - !owned(b) || (by ? by(a, b) : 0) || a - b);
   $('roster').replaceChildren(...order.map(k => {
     const T = TOWERS[k], b = document.createElement('button'), lock = !owned(k), R = RARITY[T.rarity];
     b.className = 'tcard r-' + R.name.toLowerCase() + (save.team.includes(T.id) ? ' on' : '') + (lock ? ' locked' : '');
