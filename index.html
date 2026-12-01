@@ -39,6 +39,7 @@
     </div>
     <div id="dots"></div>
     <div id="parade" role="button" tabindex="0" aria-label="Edit team"></div>
+    <label class="stageDifficulty" hidden>Difficulty <select id="homeDifficulty"></select></label>
     <button id="play" class="primary huge">Play</button>
   </div>
   <div id="enemyPanel" class="panel" hidden>
@@ -47,7 +48,10 @@
     <div id="infoSeg" class="seg"><button data-v="enemies">Enemies</button><button data-v="rewards">Rewards</button></div>
     <p id="enemyNote" hidden></p>
     <div id="enemyList"></div>
-    <div class="playDock"><button id="enemyPlay" class="primary">Play</button><small id="playWhy"></small></div>
+    <div class="playDock">
+      <label class="stageDifficulty" hidden>Difficulty <select id="infoDifficulty"></select></label>
+      <button id="enemyPlay" class="primary">Play</button><small id="playWhy"></small>
+    </div>
   </div>
   <div id="traitPanel" class="panel" hidden>
     <div class="head"><button class="back small">‹ Back</button><h2>Traits</h2></div>

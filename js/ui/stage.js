@@ -1,6 +1,21 @@
 // Stage carousel on the home screen: swipe (native scroll-snap) or use the arrows; Play starts the one in view.
 let cur = 0;
 try { cur = Math.max(0, MAPS.findIndex(m => m.id === localStorage.getItem('critMap'))) } catch (e) {}
+const stageDifficulties = new Map();
+const difficultyOf = m => stageDifficulties.get(m.id) ?? 1;
+const playStage = m => { setMap(m, difficultyOf(m)); show('game'); };
+for (const id of ['homeDifficulty', 'infoDifficulty']) {
+  $(id).replaceChildren(...STAGE_DIFFICULTIES.map(n => new Option(n === 1 ? '×1 Normal' : `×${n}`, n)));
+}
+function showDifficulty(id, m) {
+  const select = $(id);
+  select.parentElement.hidden = !m.waves || !unlocked(m);
+  select.value = difficultyOf(m);
+}
+$('homeDifficulty').onchange = () => {
+  stageDifficulties.set(MAPS[cur].id, Number($('homeDifficulty').value));
+  showStage();
+};
 function renderStages() {
   $('stages').replaceChildren(...MAPS.map(m => {
     const el = document.createElement('div'), lock = !unlocked(m);
@@ -8,7 +23,7 @@ function renderStages() {
     el.innerHTML = `<div class="scard" style="--mc:${m.color}"><div class="shot"><img src="${m.thumb ||= m.bg.toDataURL()}" alt="">${lock ? '<span class="lock">🔒</span>' : ''}<button class="info" aria-label="Enemies in ${m.name}">?</button><button class="info gift" aria-label="Rewards in ${m.name}">🎁</button></div>
       <b class="ribbon">${m.name} <span class="tag" style="background:${m.color}">${m.label}</span></b>
       <small>${lock ? 'Clear ' + MAPS.find(n => n.id === m.needs).name + ' to unlock'
-        : m.waves ? `${m.waves} waves · ${m.lives} lives · clear +${m.clear * (save.stars[m.id] ? 1 : 2)} gems` : `Never ends · best wave ${best}`}</small>
+        : m.waves ? `${m.waves} waves · ${m.lives} lives · clear +${m.clear * (save.stars[m.id] ? 1 : 2)} gems at ×1` : `Never ends · best wave ${best}`}</small>
       <span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span></div>`;
     el.querySelector('.info').onclick = () => showInfo(m, 'enemies');
     el.querySelector('.gift').onclick = () => showInfo(m, 'rewards');
@@ -46,9 +61,16 @@ function abilities(E, m) {                                    // [icon, short la
   return s;
 }
 let infoMap, infoView = 'enemies';
+$('infoDifficulty').onchange = () => {
+  stageDifficulties.set(infoMap.id, Number($('infoDifficulty').value));
+  showDifficulty('homeDifficulty', MAPS[cur]);
+  showInfo(infoMap, infoView);
+};
 for (const b of $('infoSeg').children) b.onclick = () => showInfo(infoMap, b.dataset.v);
 function showInfo(m, view) {
   infoMap = m; infoView = view;
+  const difficulty = difficultyOf(m);
+  showDifficulty('infoDifficulty', m);
   for (const b of $('infoSeg').children) b.classList.toggle('on', b.dataset.v === view);
   $('enemyTitle').textContent = m.name;
   $('stageHead').style.setProperty('--mc', m.color);
@@ -67,7 +89,7 @@ function showInfo(m, view) {
       el.innerHTML = `<span class="fimg"><img src="${m.spr[k][0].toDataURL()}" alt=""></span><div class="fbody">
         <b>${E.name} <span class="tag" style="background:var(--fc)">${ROLES[role]}</span></b>
         ${k.includes('.') ? `<small>From ${mapById(k.split('.')[0]).name}</small>` : ''}
-        ${bar('HP', E.hp, maxHp)}${bar('Speed', E.speed, maxSp)}
+        ${bar('HP', E.hp * difficulty, maxHp * difficulty)}${bar('Speed', E.speed, maxSp)}
         <div class="chips"><span class="chip leak">${RIC.heart}−${E.leak}</span><span class="chip gold"><i class="coin"></i>+${E.gold}</span>
           ${ab.map(([ic, short, full]) => `<button type="button" class="chip ab" data-full="${full}"><svg viewBox="0 0 24 24" fill="currentColor">${AIC[ic]}</svg>${short}</button>`).join('')}</div>
         <small class="adesc">${ab.length ? 'Tap an ability for details' : 'No special ability'}</small></div>`;
@@ -78,9 +100,9 @@ function showInfo(m, view) {
   } else {
     const got = save.stars[m.id] || 0, tile = (ic, v, what, extra = '') => `<div class="rtile">${ic}<b>${v}</b><small>${what}</small>${extra}</div>`;
     const gem = '<svg><use href="#gem"/></svg>';
-    $('enemyList').innerHTML = `<div class="rtiles">${tile(gem, '+' + GEMS_PER_WAVE, 'per wave')}${tile(RIC.crown, '+' + GEMS_PER_BOSS, 'per boss')}` +
-      (m.waves ? tile(RIC.trophy, '+' + m.clear * (got ? 1 : 2), 'clear bonus', got ? '' : '<i class="first">FIRST CLEAR ×2</i>') : '') +
-      (m.scrollsPerBoss ? tile(RIC.scroll, '+' + m.scrollsPerBoss, 'scroll per boss') : '') + '</div>' +
+    $('enemyList').innerHTML = `<div class="rtiles">${tile(gem, '+' + GEMS_PER_WAVE * difficulty, 'per wave')}${tile(RIC.crown, '+' + GEMS_PER_BOSS * difficulty, 'per boss')}` +
+      (m.waves ? tile(RIC.trophy, '+' + m.clear * (got ? 1 : 2) * difficulty, 'clear bonus', got ? '' : '<i class="first">FIRST CLEAR ×2</i>') : '') +
+      (m.scrollsPerBoss ? tile(RIC.scroll, '+' + m.scrollsPerBoss * difficulty, 'scroll per boss') : '') + '</div>' +
       (m.waves ? `<div class="starRules">${[[1, 'Clear the stage'], [2, 'Half or more lives left'], [3, 'No lives lost']].map(([n, t]) =>
         `<div class="${got >= n ? 'got' : ''}"><span class="srow">${starRow(n)}</span>${t}</div>`).join('')}</div>`
         : `<p>Endless: earn gems for every wave and boss. Best wave so far: <b>${best}</b>.</p>`);
@@ -88,7 +110,7 @@ function showInfo(m, view) {
   const lock = !unlocked(m), short = save.team.length !== TEAM_SIZE;
   $('enemyPlay').disabled = lock || short; $('enemyPlay').textContent = 'Play ' + m.name;
   $('playWhy').textContent = lock ? `Clear ${MAPS.find(n => n.id === m.needs).name} to unlock` : short ? `Team needs ${TEAM_SIZE} critters` : '';
-  $('enemyPlay').onclick = () => { setMap(m); show('game'); };
+  $('enemyPlay').onclick = () => playStage(m);
   tab('enemyPanel');
 }
 function goStage(i, smooth) {
@@ -100,6 +122,7 @@ function showStage() {
   [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === cur));
   $('prevMap').disabled = cur === 0; $('nextMap').disabled = cur === MAPS.length - 1;
   try { localStorage.setItem('critMap', MAPS[cur].id) } catch (e) {}
+  showDifficulty('homeDifficulty', MAPS[cur]);
   updatePlay();
 }
 const updatePlay = () => $('play').disabled = save.team.length !== TEAM_SIZE || !unlocked(MAPS[cur]);
