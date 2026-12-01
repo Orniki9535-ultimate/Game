@@ -16,7 +16,7 @@ const segDist = (x, y, [ax, ay], [bx, by]) => {
 };
 const roadOf = P => Array.from({ length: N }, (_, i) => P.slice(1).some((b, k) => segDist(...center(i), P[k], b) < 28)); // unbuildable cells
 function setMap(m) {                                          // pick the stage; start() then plays it
-  map = m; PATH = m.path; ROAD = roadOf(PATH);
+  map = m; PATH = m.path; ROAD = roadOf(PATH); ENEMIES = m.enemies; ENEMY_SPR = m.spr;
   SEG = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1])); LEN = SEG.reduce((a, b) => a + b);
 }
 const spent = tw => TOWERS[tw.t].cost * 2 ** tw.lv;        // gold sunk into a tower = price of its next upgrade
@@ -32,7 +32,7 @@ function newWave() {
   spawnQ = waveList(wave); spawnT = 0; pause = 0;
   const last = wave === map.waves, boss = spawnQ.includes('boss');
   if (last && map.finalBosses) spawnQ.push(...Array(map.finalBosses - 1).fill('boss'));
-  fx.banner = last ? { text: 'Final Wave!', t: 0, color: '#fca5a5' } : boss ? { text: 'Boss Wave ' + wave + '!', t: 0, color: '#fca5a5' } : { text: 'Wave ' + wave, t: 0 };
+  fx.banner = last ? { text: 'Final Wave!', t: 0, color: '#fca5a5' } : boss ? { text: ENEMIES.boss.name + '!', t: 0, color: '#fca5a5' } : { text: 'Wave ' + wave, t: 0 };
   sfx(boss ? 'boss' : 'wave');
 }
 

@@ -41,13 +41,11 @@ const MAPS = [];
 const CARDS = TOWERS;                                         // every tower is also a gacha card (same index)
 const cardRarity = i => CARDS[i].rarity;
 
-// Enemy types. hp/speed are multipliers on the wave's base stats; size is drawn width; leak = lives lost.
-const ENEMIES = {
-  slime:  { hp: 1,   speed: 1,   gold: 3,  size: 40, leak: 1, body: '#5fbf4a' },
-  runner: { hp: 0.5, speed: 1.8, gold: 3,  size: 32, leak: 1, body: '#38bdf8' },
-  tank:   { hp: 2.8, speed: 0.6, gold: 6,  size: 48, leak: 2, body: '#a78bfa' },
-  boss:   { hp: 14,  speed: 0.5, gold: 40, size: 66, leak: 5, body: '#ef4444' },
-};
+// Enemy types live in js/maps/<id>/enemies.js: every map defines the same four roles (slime = normal,
+// runner = fast, tank, boss) with its own look and stats. setMap() points ENEMIES at the current map's set.
+// hp/speed are multipliers on the wave's base stats; size is drawn width; leak = lives lost.
+let ENEMIES;
+const mapById = id => MAPS.find(m => m.id === id);
 // Who shows up in wave w: runners from wave 3, tanks from wave 5, a boss closes every 5th wave.
 function waveList(w) {
   const q = [];
