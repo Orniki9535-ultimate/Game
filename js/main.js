@@ -8,7 +8,7 @@ function fit() {                                              // crisp canvas on
 fit(); addEventListener('resize', fit);
 
 function hud() {
-  if (over) { $('confirmEnd').hidden = true; if (paused) { paused = false; $('toast').hidden = true; } }  // run ended while paused: drop the sticky popup
+  if (over) { if (!$('confirmEnd').hidden) askEnd(false); if (paused) { paused = false; $('toast').hidden = true; } }  // run ended while paused: drop the sticky popup
   $('wave').textContent = wave; $('gold').textContent = gold; $('lives').textContent = lives;
   $('best').textContent = best; $('quit').disabled = over;
   const tw = sel >= 0 ? grid[sel] : null;
@@ -28,9 +28,10 @@ cv.addEventListener('pointerdown', ev => {
   const x = px / CELL | 0, y = py / CELL | 0;
   tap(px >= 0 && py >= 0 && x < COLS && y < ROWS ? y * COLS + x : -1);
 });
-$('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = () => { $('confirmEnd').hidden = false; $('ceNo').focus(); };  // guard the run-ending button
-$('ceNo').onclick = () => $('confirmEnd').hidden = true;
-$('ceYes').onclick = () => { $('confirmEnd').hidden = true; endRun(); };
+$('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = () => { askEnd(true); $('ceNo').focus(); };  // guard the run-ending button
+$('ceNo').onclick = () => askEnd(false);
+$('ceYes').onclick = () => { askEnd(false); endRun(); };
+function askEnd(open) { $('confirmEnd').hidden = !open; $('bar').inert = $('btns').inert = open; }  // inert locks the bottom buttons
 
 // Pause: freezes the simulation (game.js's `pause` is the between-waves timer, unrelated).
 let paused = false, toastT;
@@ -77,7 +78,7 @@ function starsHTML(n) {
            : `<span class="stars" aria-label="${n} stars">${star}</span>`;
 }
 function show(screen) {                                       // 'lobby' | 'game'
-  $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true; $('confirmEnd').hidden = true;
+  $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true; askEnd(false);
   if (screen === 'lobby') { tab('home'); renderLobby(); } else { start(); buildBar(); setPaused(false); }
 }
 function buildBar() {                                         // the 5 team towers; pick one, then tap grass to build it
