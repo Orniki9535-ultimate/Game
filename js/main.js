@@ -94,7 +94,7 @@ function buildBar() {                                         // the 5 team towe
     return b;
   }));
 }
-// Hover tooltip (mouse only) for bar buttons and placed towers: the unit's skills at its current level.
+// Hover tooltip (mouse only) on the bottom bar's buttons: the unit's skills.
 function tipHTML(k, lv) {
   const T = TOWERS[k], R = RARITY[T.rarity], s = [];
   if (T.farm) s.push(`Makes <b>+${T.farm * (lv + 1)}</b> gold every ${T.cd}s`);
@@ -110,11 +110,6 @@ addEventListener('pointermove', ev => {
   if (ev.pointerType === 'mouse' && !$('game').hidden) {
     const b = ev.target.closest('#bar button');
     if (b) html = tipHTML(+b.dataset.k, 0);
-    else if (ev.target === cv) {
-      const r = cv.getBoundingClientRect(), s = W / r.width;
-      const x = (ev.clientX - r.left) * s / CELL | 0, y = (ev.clientY - r.top) * s / CELL | 0, tw = grid[y * COLS + x];
-      if (tw) html = tipHTML(tw.t, tw.lv);
-    }
   }
   tip.hidden = !html; if (!html) return;
   tip.innerHTML = html;
