@@ -5,18 +5,24 @@ try { cur = Math.max(0, STAGES.findIndex(m => m.id === localStorage.getItem('cri
 const stageDifficulties = new Map();
 const difficultyOf = m => hasStageMultipliers(m) ? stageDifficulties.get(m.id) ?? 1 : 1;
 const playStage = m => { setMap(m, difficultyOf(m)); show('game'); };
-for (const id of ['homeDifficulty', 'infoDifficulty']) {
-  $(id).replaceChildren(...STAGE_DIFFICULTIES.map(n => new Option(n === 1 ? '×1 Normal' : `×${n}`, n)));
-}
-function showDifficulty(id, m) {
-  const select = $(id);
-  select.parentElement.hidden = !hasStageMultipliers(m) || !unlocked(m);
-  select.value = difficultyOf(m);
-}
-$('homeDifficulty').onchange = () => {
-  stageDifficulties.set(STAGES[cur].id, Number($('homeDifficulty').value));
-  showStage();
+// Difficulty picker: a row of ×1–×5 buttons, green to red. Picking redraws both pickers' pages.
+const DIFF_C = ['#22c55e', '#84cc16', '#f59e0b', '#f97316', '#dc2626'];
+const DIFF_PICKED = {
+  homeDifficulty: () => showStage(),
+  infoDifficulty: () => { showDifficulty('homeDifficulty', STAGES[cur]); showInfo(infoMap, infoView); },
 };
+function showDifficulty(id, m) {
+  const box = $(id), d = difficultyOf(m);
+  box.parentElement.hidden = !hasStageMultipliers(m) || !unlocked(m);
+  box.replaceChildren(...STAGE_DIFFICULTIES.map((n, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = '×' + n; b.className = n === d ? 'on' : ''; b.setAttribute('aria-pressed', n === d);
+    b.style.setProperty('--dc', DIFF_C[i]);
+    b.onclick = () => { stageDifficulties.set(m.id, n); DIFF_PICKED[id](); };
+    return b;
+  }));
+  box.nextElementSibling.textContent = d === 1 ? 'Normal' : `Enemy HP ×${d} · Gems ×${d}`;
+}
 // Swipe carousel (native scroll-snap) with arrows and dots, built into an empty box. Returns go(i, smooth);
 // onChange(i) fires when the slide in view changes. Call go() again once a hidden box is shown, to scroll it into place.
 function carousel(box, slides, start, onChange) {
@@ -81,11 +87,6 @@ function abilities(E, m) {                                    // [icon, short la
   return s;
 }
 let infoMap, infoView = 'enemies';
-$('infoDifficulty').onchange = () => {
-  stageDifficulties.set(infoMap.id, Number($('infoDifficulty').value));
-  showDifficulty('homeDifficulty', STAGES[cur]);
-  showInfo(infoMap, infoView);
-};
 for (const b of $('infoSeg').children) b.onclick = () => showInfo(infoMap, b.dataset.v);
 function showInfo(m, view) {
   infoMap = m; infoView = view;
