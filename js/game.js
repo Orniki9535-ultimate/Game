@@ -2,7 +2,7 @@
 let map, routes, ROAD, startLives, walls, grid, cd, frost, born, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, spawnIndex, pause, over, bossKills, best = save.bestWave;
 let runDifficulty = 1;
 let boon, picking = false, offer = [], xp = 0, lvl = 1, cardsDue = 0, rerolls = 0;                        // Endless cards taken this run (see BOONS), and the 3 on offer
-const newBoon = () => ({ dmg: 0, spd: 0, rng: 0, crit: 0, boss: 0, gold: 0, farm: 0, cap: 0, capK: {}, lives: 0, taken: {} });   // taken: card name -> picks per tier
+const newBoon = () => ({ dmg: 1, spd: 1, rng: 0, crit: 0, boss: 0, gold: 0, farm: 0, cap: 0, capK: {}, lives: 0, taken: {} });   // taken: card name -> picks per tier
 let roadTraps = [];
 const STAGE_DIFFICULTIES = [1, 2, 3, 4, 5];
 
@@ -33,7 +33,7 @@ function setMap(m, difficulty = 1) {                          // pick the stage;
 }
 const spent = tw => TOWERS[tw.t].cost * 2 ** tw.lv;        // gold sunk into a tower = price of its next upgrade
 const refund = tw => Math.floor(spent(tw) * 0.7);
-const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)) * (1 + (tw.bf ? tw.bf.dmg : 0)) * (trait(tw.t).dmg || 1) * (1 + boon.dmg + (map.waves ? 0 : save.up.eAtk * 0.05)));
+const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)) * (1 + (tw.bf ? tw.bf.dmg : 0)) * (trait(tw.t).dmg || 1) * boon.dmg * (map.waves ? 1 : 1.05 ** save.up.eAtk));
 // Support aura radius grows with levels, stars and Resonance.
 const rangeOf = tw => {
   const T = TOWERS[tw.t], tr = trait(tw.t);
@@ -52,8 +52,11 @@ function towerStatuses(tw, frozen = 0) {
   return active;
 }
 const farmOf = tw => Math.round(TOWERS[tw.t].farm * ((tw.lv || 0) + 1) * (1 + cardBonus(tw.t)) * (trait(tw.t).farm || 1) * (1 + boon.farm));   // gold per tick; card stars add gold like they add damage
-const cdOf = tw => TOWERS[tw.t].cd * (trait(tw.t).cd || 1) / (1 + (tw.bf ? tw.bf.spd : 0)) / (tw.haste > 0 ? 1 + tw.hasteBonus : 1) / (1 + boon.spd);
-const baseHp = () => 18 * 1.22 ** (wave - 1) * waveK(wave).hp;   // a plain enemy's hp this wave
+const cdOf = tw => TOWERS[tw.t].cd * (trait(tw.t).cd || 1) / (1 + (tw.bf ? tw.bf.spd : 0)) / (tw.haste > 0 ? 1 + tw.hasteBonus : 1) / boon.spd;
+// Per-wave hp growth: x1.22 a wave, softened on Infinity after rotate.soft (see js/maps/infinity/map.js).
+const hpScale = w => map.rotate && w > map.rotate.soft ? 1.22 ** (map.rotate.soft - 1) * map.rotate.growth ** (w - map.rotate.soft) : 1.22 ** (w - 1);
+const lvMax = () => map.waves ? MAX_LV : MAX_LV + ENDLESS_EXTRA_LV;
+const baseHp = () => 18 * hpScale(wave) * waveK(wave).hp;   // a plain enemy's hp this wave
 const killGold = tw => (trait(tw.t).gold || 0) + (tw.richT > 0 ? tw.richN : 0) + boon.gold;   // extra gold per kill: Greedy trait + Golden Rain
 const near = (i, x, y, r) => { const [a, b] = center(i); return Math.hypot(a - x, b - y) <= r; };
 
@@ -95,7 +98,7 @@ function tap(i) {
   ring(x, y, '#fff'); burst(x, y, T.aura, 8, 80); sfx('summon');
 }
 const placed = k => grid.filter(g => g?.t === k).length;   // selling frees the slot
-const canUpgrade = () => !over && sel >= 0 && grid[sel].lv < MAX_LV && gold >= spent(grid[sel]);
+const canUpgrade = () => !over && sel >= 0 && grid[sel].lv < lvMax() && gold >= spent(grid[sel]);
 function upgrade() {
   if (!canUpgrade()) return;
   const tw = grid[sel]; gold -= spent(tw); tw.lv++; pop[sel] = 1;
@@ -124,7 +127,8 @@ function gainXp(n) {
 // Endless: when a wave ends with cards earned, deal 3 different cards with rolled tiers, once per card earned;
 // the run waits until all are taken, then the next wave starts.
 function dealCards() {
-  const pool = [...BOONS], team = teamTowers(), tiers = CARD_TIERS.map(t => ({ ...t, w: t.r ? t.w * (1 + save.up.eLuck * 0.1) : t.w }));
+  const full = grid.every((g, i) => g || ROAD[i]);           // board full: placement-limit cards would do nothing
+  const pool = BOONS.filter(b => !(full && (b.add?.cap || b.hero))), team = teamTowers(), tiers = CARD_TIERS.map(t => ({ ...t, w: t.r ? t.w * (1 + save.up.eLuck * 0.1) : t.w }));
   offer = Array.from({ length: 3 + save.up.eChoice }, () => ({ b: pool.splice(Math.random() * pool.length | 0, 1)[0], tier: tiers[pickW(tiers)], k: team[Math.random() * team.length | 0] }));
   picking = true; sfx('star'); showCards();
 }
@@ -132,6 +136,7 @@ function takeCard({ b, tier: { m, r }, k }) {
   if (!picking || over) return;
   (boon.taken[b.name] ||= CARD_TIERS.map(() => 0))[r]++;
   for (const s in b.add) boon[s] += b.add[s] * m;
+  for (const s in b.mul) boon[s] *= b.mul[s] ** m;
   if (b.hero) boon.capK[k] = (boon.capK[k] || 0) + b.hero * m;
   b.now?.(m);
   if (--cardsDue > 0) return dealCards();
@@ -175,7 +180,7 @@ function waveK(w) {
 const pickKind = role => ENEMIES[role] ? role : stageOf(wave).src.id + '.' + role;   // role -> enemy key
 // mini = split-off or summoned: drawn smaller, worth 1 gold, never splits again.
 function spawn(kind, d = 0, hpK = 1, mini = false, route = 0) {
-  const T = ENEMIES[kind], K = waveK(wave), hp = Math.max(1, Math.round(18 * 1.22 ** (wave - 1) * T.hp * K.hp * hpK));
+  const T = ENEMIES[kind], K = waveK(wave), hp = Math.max(1, Math.round(18 * hpScale(wave) * T.hp * K.hp * hpK));
   enemies.push({ kind, d: Math.max(0, d), route, hp, max: hp, v: (38 + wave) * T.speed * K.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU, t: 0, mini, mad: false,
     shield: T.shield || 0, blinkCd: T.blink?.every || 0 });
 }
