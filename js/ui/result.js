@@ -21,7 +21,7 @@ function onRunEnd(r) {                                        // called by endRu
   $('rDetail').innerHTML = row(RIC.flag, `Waves cleared ${r.cleared} × ${perWave}`, r.cleared * perWave) +
     row(RIC.crown, `Bosses ${bossKills} × ${perBoss}`, bossKills * perBoss) +
     (r.bonus ? row(RIC.trophy, 'Clear bonus', r.bonus) : '') +
-    (r.daily ? row('<span>' + ELEMENTS[endlessEl].icon + '</span>', `Element of the day ×${DAILY_GEMS}`, '+' + r.daily) : '') +
+    (r.daily ? row('<span>' + ELEMENTS[map.element].icon + '</span>', `Element of the day ×${DAILY_GEMS}`, '+' + r.daily) : '') +
     (r.scrolls ? row(RIC.scroll, map.waves ? 'First 3-star clear · Trait Scroll' : 'Trait Scrolls', '+' + r.scrolls) : '');
   const total = $('rTotal'), gems = $('rGems'), t0 = performance.now(), dur = calm ? 0 : 900;
   total.textContent = save.gems - r.gems; cancelAnimationFrame(countT);
