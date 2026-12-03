@@ -34,6 +34,8 @@ function carousel(box, slides, start, onChange) {
   go(start); return go;
 }
 const thumb = m => m.thumb ||= m.bg.toDataURL();
+// Stat tiles under a card's map: [value, label, class?] each.
+const tiles = list => `<div class="tiles">${list.map(([v, l, c = '']) => `<div class="${c}"><b>${v}</b><small>${l}</small></div>`).join('')}</div>`;
 let goStage = () => {};
 function renderStages() {
   goStage = carousel($('stageCar'), STAGES.map(m => {
@@ -41,10 +43,10 @@ function renderStages() {
     el.className = 'stage' + (lock ? ' locked' : '');
     el.innerHTML = `<div class="scard" style="--mc:${m.color}"><div class="shot"><img src="${thumb(m)}" alt="">${lock ? '<span class="lock">🔒</span>' : ''}<button class="info" aria-label="Enemies in ${m.name}">?</button><button class="info gift" aria-label="Rewards in ${m.name}">🎁</button></div>
       <b class="ribbon">${m.name} <span class="tag" style="background:${m.color}">${m.label}</span></b>
-      <small>${lock ? 'Clear ' + MAPS.find(n => n.id === m.needs).name + ' to unlock'
-        : m.waves ? `${m.waves} waves · ${m.lives} lives · clear +${m.clear * (save.stars[m.id] ? 1 : 2)} gems at ×1` : `Never ends · best wave ${save.bestWave}`}</small>
+      ${lock ? `<small class="why">🔒 Clear ${mapById(m.needs).name} to unlock</small>`
+        : tiles([['🌊 ' + m.waves, 'Waves'], ['❤️ ' + m.lives, 'Lives'], ['💎 +' + m.clear * (save.stars[m.id] ? 1 : 2), 'Clear']])}
       ${!lock && m.difficultyAfterClear && !hasStageMultipliers(m) ? '<small>Clear once to unlock ×2–×5</small>' : ''}
-      <span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span></div>`;
+      <span class="srow">${starRow(save.stars[m.id] || 0)}</span></div>`;
     el.querySelector('.info').onclick = () => showInfo(m, 'enemies');
     el.querySelector('.gift').onclick = () => showInfo(m, 'rewards');
     return el;
@@ -158,8 +160,7 @@ function renderEndless() {
     card.innerHTML = `<div class="scard" style="--mc:${m.color}"><div class="shot"><img src="${thumb(m)}" alt="">${el === today ? todayTag(el) : ''}
       <button class="info" aria-label="Enemies in ${m.name}">?</button><button class="info gift" aria-label="Rewards in ${m.name}">🎁</button></div>
       <b class="ribbon">${E.icon} ${m.name} <span class="tag" style="background:${m.color}">${E.name}</span></b>
-      <small>Strong here: ${elemTag(weakTo(el))} · Weak here: ${elemTag(E.beats)}</small>
-      <span class="bestW">♾️ Best wave <b>${save.bestEl[el] || 1}</b></span></div>`;
+      ${tiles([['🏆 ' + (save.bestEl[el] || 1), 'Best wave'], [elemTag(weakTo(el)), 'Strong here', 'good'], [elemTag(E.beats), 'Weak here', 'bad']])}</div>`;
     card.querySelector('.info').onclick = () => showInfo(m, 'enemies');
     card.querySelector('.gift').onclick = () => showInfo(m, 'rewards');
     return card;
@@ -181,9 +182,9 @@ function renderHome() {
   };
   goMode = carousel($('modeCar'), [
     slide(`<img src="${thumb(open.at(-1) || STAGES[0])}" alt="">`, '📖 Stages', '#16a34a',
-      `<small>${STAGES.filter(m => save.stars[m.id]).length}/${STAGES.length} stages cleared</small><span class="bestW">★ <b>${stars}</b> / ${STAGES.length * 3}</span>`, 'stagePanel'),
+      tiles([[`🏁 ${STAGES.filter(m => save.stars[m.id]).length}/${STAGES.length}`, 'Cleared'], [`⭐ ${stars}/${STAGES.length * 3}`, 'Stars']]), 'stagePanel'),
     slide(`<img src="${thumb(endlessMap(today))}" alt="">${todayTag(today)}`, '♾️ Endless', '#2563eb',
-      `<small>${ENDLESS_ELS.length} element maps · how far can you go?</small><span class="bestW">♾️ Best wave <b>${save.bestWave}</b></span>`, 'endlessPanel'),
+      tiles([['🗺️ ' + ENDLESS_ELS.length, 'Element maps'], ['🏆 ' + save.bestWave, 'Best wave']]), 'endlessPanel'),
   ], modeI, i => modeI = i);
 }
 $('modeGo').onclick = () => tab(MODES[modeI]);

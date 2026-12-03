@@ -5,7 +5,7 @@
 .track { flex: 1; min-width: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .track::-webkit-scrollbar { display: none; }
 .stage { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
-.scard { position: relative; width: min(250px, 100%); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 10px 8px; margin-top: 12px;
+.scard { position: relative; width: min(270px, 100%); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 10px 8px; margin-top: 12px;
   background: #fff; border: 3px solid var(--mc); border-radius: 20px; box-shadow: 0 5px 0 color-mix(in srgb, var(--mc) 60%, #000 10%); }
 .ribbon { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 3px 12px; border-radius: 10px; background: #1f3b2b; color: #fff; font-size: .9rem; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
 .stage .shot { position: relative; width: 100%; display: flex; justify-content: center; }
@@ -72,6 +72,13 @@
 /* Home mode cards and Endless element cards reuse the stage card. */
 #modeCar .shot { cursor: pointer; }
 .todayTag { position: absolute; left: 8px; bottom: 10px; padding: 3px 8px; border-radius: 10px; background: #db2777; color: #fff; font: 900 .72rem system-ui, sans-serif; font-style: normal; box-shadow: 0 3px 0 #9d174d; animation: bump .6s ease-in-out infinite alternate; }
-.bestW { font-weight: 800; color: #1f3b2b; }
-.bestW b { color: var(--mc); font-size: 1.15rem; }
+.tiles { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 4px; }
+.tiles div { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px 5px; border-radius: 12px;
+  background: color-mix(in srgb, var(--mc) 10%, #fff); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--mc) 28%, #fff), 0 2px 0 color-mix(in srgb, var(--mc) 28%, #fff); }
+.tiles b { font-size: .92rem; white-space: nowrap; color: #1f3b2b; }
+.tiles small, .stage .tiles small { font-size: .58rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: color-mix(in srgb, var(--mc) 65%, #1f3b2b); }
+.tiles .good { background: #dcfce7; box-shadow: inset 0 0 0 2px #86efac, 0 2px 0 #86efac; } .tiles .good small { color: #15803d; }
+.tiles .bad { background: #fee2e2; box-shadow: inset 0 0 0 2px #fca5a5, 0 2px 0 #fca5a5; } .tiles .bad small { color: #b91c1c; }
+.tiles:has(div:nth-child(3)) b { font-size: .8rem; }
+.stage .why { font-weight: 700; color: #b45309; padding: 6px 0; }
 #dailyNote { margin: 0; font-size: .85rem; color: #5b7a66; text-align: center; }
