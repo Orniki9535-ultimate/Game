@@ -2,7 +2,7 @@
 // Role badges derived from tower traits: single/AoE attack, slow (CC), gold farm.
 const TAGS = { single: 'Single target', aoe: 'Area damage (AoE)', cc: 'Slows enemies (CC)', gold: 'Makes gold', buff: 'Support: buffs nearby allies', summon: 'Summoner: calls walls or wisps' };
 const tagsOf = T => T.farm ? ['gold'] : T.buff ? ['buff', ...(T.skill && T.skill.rich ? ['gold'] : [])] : T.walls ? ['summon', 'cc'] : T.wisps ? ['summon'] : [T.splash ? 'aoe' : 'single', ...(T.slow ? ['cc'] : [])];
-const tagsHTML = T => `<span class="tags">${T.element ? `<i title="${ELEMENTS[T.element].name}">${ELEMENTS[T.element].icon}</i>` : ''}${tagsOf(T).map(t => `<svg aria-label="${TAGS[t]}"><title>${TAGS[t]}</title><use href="#t-${t}"/></svg>`).join('')}</span>`;
+const tagsHTML = T => `<span class="tags">${elemIcon(T)}${tagsOf(T).map(t => `<svg aria-label="${TAGS[t]}"><title>${TAGS[t]}</title><use href="#t-${t}"/></svg>`).join('')}</span>`;
 // Same rule as drawStars(): 1-5 plain stars; 6-10 show (n-5) glowing stars with wings either side.
 function starsHTML(n) {
   if (!n) return '<span class="stars"></span>';

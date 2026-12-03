@@ -168,6 +168,8 @@ const ELEMENTS = {
 const elemK = (atk, def) => !atk || !def ? 1 : ELEMENTS[atk].beats === def ? 1.5 : ELEMENTS[def].beats === atk ? 0.75 : 1;
 const weakTo = el => Object.keys(ELEMENTS).find(k => ELEMENTS[k].beats === el);
 const elemTag = el => el ? ELEMENTS[el].icon + ' ' + ELEMENTS[el].name : '';
+const elemIcon = T => T.element ? `<i class="elem" title="${ELEMENTS[T.element].name}">${ELEMENTS[T.element].icon}</i>` : '';
+const elemLine = el => `${elemTag(el)} · beats ${elemTag(ELEMENTS[el].beats)} · weak to ${elemTag(weakTo(el))}`;
 // Who shows up in wave w: runners from wave 3, tanks from wave 5, a boss closes every 5th wave.
 function waveList(w) {
   const q = [];

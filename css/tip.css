@@ -17,7 +17,8 @@
 .pullGrid .tags svg { width: 12px; height: 12px; }
 .tags { position: absolute; top: 3px; right: 3px; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
 .tags svg { width: 16px; height: 16px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
-.tags i { font-style: normal; font-size: 12px; line-height: 14px; text-align: center; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
+.elem { font-style: normal; margin-right: 3px; }
+.tags .elem { margin: 0; font-size: 12px; line-height: 14px; text-align: center; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
 #bar .tags svg { width: 14px; height: 14px; }
 .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: .8rem; }
 .legend span { display: inline-flex; align-items: center; gap: 4px; }
