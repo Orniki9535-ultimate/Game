@@ -28,7 +28,7 @@ for (const [id, role, name, body, abilities] of oldStageReinforcements) {
 }
 
 MAPS.push({
-  id: 'moon-sanctuary', name: 'Moonveil Sanctuary', label: 'Dual Routes', color: '#a855f7', needs: 'skyhold',
+  id: 'moon-sanctuary', element: 'light', name: 'Moonveil Sanctuary', label: 'Dual Routes', color: '#a855f7', needs: 'skyhold',
   waves: 30, hp: 3.2, speed: 1.43, lives: 3, goldK: 1, clear: 1000, finalBosses: 4, difficultyAfterClear: true,
   path: [[20, 20], [20, 140], [100, 140], [100, 300], [60, 300], [60, 380], [180, 380]],
   alternatePaths: [[[340, 20], [340, 140], [260, 140], [260, 300], [300, 300], [300, 380], [180, 380]]],

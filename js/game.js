@@ -182,7 +182,7 @@ const pickKind = role => ENEMIES[role] ? role : stageOf(wave).src.id + '.' + rol
 function spawn(kind, d = 0, hpK = 1, mini = false, route = 0) {
   const T = ENEMIES[kind], K = waveK(wave), hp = Math.max(1, Math.round(18 * hpScale(wave) * T.hp * K.hp * hpK));
   enemies.push({ kind, d: Math.max(0, d), route, hp, max: hp, v: (38 + wave) * T.speed * K.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU, t: 0, mini, mad: false,
-    shield: T.shield || 0, blinkCd: T.blink?.every || 0 });
+    shield: T.shield || 0, blinkCd: T.blink?.every || 0, el: (kind.includes('.') ? mapById(kind.split('.')[0]) : map).element });
 }
 function freezeAt(x, y, r, t, source) {                               // towers within r stop for t seconds
   ring(x, y, '#7dd3fc'); burst(x, y, '#e0f2fe', 14, 120);
@@ -198,10 +198,10 @@ function hit(e, s) {
   if (!s.direct && e.shield > 0) {
     e.shield--; ring(x, y, '#67e8f9'); floatText(x, y - 14, 'Blocked', '#a5f3fc', 13); return;
   }
-  const dmg = Math.max(1, Math.round(s.dmg * (1 - (T.armor || 0)) * (1 + (e.expose?.power || 0)) * (roleOf(e.kind) === 'boss' ? 1 + boon.boss : 1)));
+  const ek = elemK(s.T.element, e.el), dmg = Math.max(1, Math.round(s.dmg * ek * (1 - (T.armor || 0)) * (1 + (e.expose?.power || 0)) * (roleOf(e.kind) === 'boss' ? 1 + boon.boss : 1)));
   e.hp -= dmg; e.flash = 0.1;
   if (s.T.slow && !T.noSlow) { e.slowT = SLOW_TIME; e.slowK = s.T.slow; }
-  burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, dmg, s.crit ? '#fde047' : T.armor ? '#cbd5e1' : '#fff', s.crit ? 16 : 12); sfx('hit');
+  burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, dmg, s.crit ? '#fde047' : ek > 1 ? '#fb923c' : ek < 1 || T.armor ? '#cbd5e1' : '#fff', s.crit || ek > 1 ? 16 : 12); sfx('hit');
   if (e.hp > 0) return;
   const g = (e.mini ? 1 : T.gold) + (s.gold || 0) + (e.bounty?.power || 0); gold += g; sfx('kill');
   burst(x, y, T.body, T.size / 3, 130 + T.size); floatText(x, y - 30, '+' + g, '#fde047', 15);
@@ -256,7 +256,7 @@ function advanceEnemyStatuses(e, dt) {
 function castMoonSkill(tw, [cx, cy], candidates) {
   const T = TOWERS[tw.t], S = T.skill, lead = candidates.reduce((a, b) => remainingRoad(a) <= remainingRoad(b) ? a : b);
   const [x, y] = enemyPos(lead), dx = x - cx, dy = y - cy, length = Math.hypot(dx, dy) || 1;
-  const shot = { dmg: Math.round(dmgOf(tw) * (S.mult || 1)), T: { slow: S.slow }, gold: killGold(tw), color: T.aura };
+  const shot = { dmg: Math.round(dmgOf(tw) * (S.mult || 1)), T: { slow: S.slow, element: T.element }, gold: killGold(tw), color: T.aura };
   let targets = candidates;
   if (S.area) targets = enemies.filter(e => e.hp > 0 && Math.hypot(enemyPos(e)[0] - x, enemyPos(e)[1] - y) <= S.area);
   if (S.fan || S.pierce) targets = candidates.filter(e => {
@@ -310,7 +310,7 @@ function cast(tw, i) {
     sfx('summon'); return true;
   }
   let pts = es.map(e => enemyPos(e));
-  if (S.mult) { const s = { dmg: Math.round(dmgOf(tw) * S.mult), T: { slow: S.slow }, gold: killGold(tw), color: T.aura }; for (const e of es) hit(e, s); }
+  if (S.mult) { const s = { dmg: Math.round(dmgOf(tw) * S.mult), T: { slow: S.slow, element: T.element }, gold: killGold(tw), color: T.aura }; for (const e of es) hit(e, s); }
   if (S.gold) { const n = S.gold * (tw.lv + 1); gold += n; floatText(cx, cy - 34, '+' + n, '#fde047', 15); }
   if (S.haste || S.rich) {                                     // timed boosts for allies in the aura
     pts = [];
@@ -365,7 +365,7 @@ function updateWisps(tw, i, dt) {
     const [tx, ty] = tgt ? enemyPos(tgt) : [cx + Math.cos(w.ph) * 18, cy - 10 + Math.sin(w.ph) * 8];
     const dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), step = 200 * dt;
     if (dist > step) { w.x += dx / dist * step; w.y += dy / dist * step; } else { w.x = tx; w.y = ty; }
-    if (tgt && tgt.hp > 0 && dist < 12 && w.cd <= 0) { hit(tgt, { dmg: dmgOf(tw), T: {}, gold: killGold(tw), color: T.aura }); w.cd = cdOf(tw); }
+    if (tgt && tgt.hp > 0 && dist < 12 && w.cd <= 0) { hit(tgt, { dmg: dmgOf(tw), T: { element: T.element }, gold: killGold(tw), color: T.aura }); w.cd = cdOf(tw); }
   }
 }
 

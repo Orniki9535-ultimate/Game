@@ -156,6 +156,17 @@ let ENEMIES;
 const BITE = { slime: 0.5, runner: 0.3, tank: 1.2, boss: 4 };   // wall damage per second by role, x the wave's base hp
 const roleOf = kind => kind.split(/[.-]/).pop();       // 'desert.sealed-tank' -> 'tank'
 const mapById = id => MAPS.find(m => m.id === id);
+// Elements: towers and stages carry one (or none). A hit on the element it beats does x1.5; on the one that beats it, x0.75.
+const ELEMENTS = {
+  fire:    { icon: '🔥', name: 'Fire',    beats: 'ice' },
+  ice:     { icon: '❄️', name: 'Ice',     beats: 'thunder' },
+  thunder: { icon: '⚡', name: 'Thunder', beats: 'fire' },
+  light:   { icon: '✨', name: 'Light',   beats: 'dark' },
+  dark:    { icon: '🌑', name: 'Dark',    beats: 'light' },
+};
+const elemK = (atk, def) => !atk || !def ? 1 : ELEMENTS[atk].beats === def ? 1.5 : ELEMENTS[def].beats === atk ? 0.75 : 1;
+const weakTo = el => Object.keys(ELEMENTS).find(k => ELEMENTS[k].beats === el);
+const elemTag = el => el ? ELEMENTS[el].icon + ' ' + ELEMENTS[el].name : '';
 // Who shows up in wave w: runners from wave 3, tanks from wave 5, a boss closes every 5th wave.
 function waveList(w) {
   const q = [];

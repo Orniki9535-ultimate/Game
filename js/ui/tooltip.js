@@ -2,7 +2,7 @@
 // Role badges derived from tower traits: single/AoE attack, slow (CC), gold farm.
 const TAGS = { single: 'Single target', aoe: 'Area damage (AoE)', cc: 'Slows enemies (CC)', gold: 'Makes gold', buff: 'Support: buffs nearby allies', summon: 'Summoner: calls walls or wisps' };
 const tagsOf = T => T.farm ? ['gold'] : T.buff ? ['buff', ...(T.skill && T.skill.rich ? ['gold'] : [])] : T.walls ? ['summon', 'cc'] : T.wisps ? ['summon'] : [T.splash ? 'aoe' : 'single', ...(T.slow ? ['cc'] : [])];
-const tagsHTML = T => `<span class="tags">${tagsOf(T).map(t => `<svg aria-label="${TAGS[t]}"><title>${TAGS[t]}</title><use href="#t-${t}"/></svg>`).join('')}</span>`;
+const tagsHTML = T => `<span class="tags">${T.element ? `<i title="${ELEMENTS[T.element].name}">${ELEMENTS[T.element].icon}</i>` : ''}${tagsOf(T).map(t => `<svg aria-label="${TAGS[t]}"><title>${TAGS[t]}</title><use href="#t-${t}"/></svg>`).join('')}</span>`;
 // Same rule as drawStars(): 1-5 plain stars; 6-10 show (n-5) glowing stars with wings either side.
 function starsHTML(n) {
   if (!n) return '<span class="stars"></span>';
@@ -60,7 +60,7 @@ function tipHTML(k, lv, tw = { t: k, lv }, frozen = 0) {
     s.push(`<span>${statusLabel(key)}${value}${remaining}${source ? ` · from ${source}` : ''}</span>`);
   }
   s.push(`Place up to <b>${capOf(k)}</b> on the board`, ...abilityLines(k, lv));
-  return `<b style="color:${R.color}">${T.name}</b> <small>${R.name} · Lv ${lv + 1}</small><br><i>${T.desc}</i>${save.traits[k] ? '<br>' + traitHTML(k) : ''}${stats}${stats ? '' : '<br>'}${s.join('<br>')}`;
+  return `<b style="color:${R.color}">${T.name}</b> <small>${R.name} · Lv ${lv + 1}${T.element ? ' · ' + elemTag(T.element) : ''}</small><br><i>${T.desc}</i>${save.traits[k] ? '<br>' + traitHTML(k) : ''}${stats}${stats ? '' : '<br>'}${s.join('<br>')}`;
 }
 const SIC = {                                                 // skill icons by skill.fx (24x24, drawn in currentColor)
   nova: '<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/>',
