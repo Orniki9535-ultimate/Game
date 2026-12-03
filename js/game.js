@@ -1,6 +1,7 @@
 // Game state and rules. Knows nothing about drawing beyond triggering fx.
 let map, routes, ROAD, startLives, walls, grid, cd, frost, born, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, spawnIndex, pause, over, bossKills, best = save.bestWave;
 let runDifficulty = 1;
+let runDaily = false;                                         // Endless: whether this run's element is the element of the day
 let boon, picking = false, offer = [], xp = 0, lvl = 1, cardsDue = 0, rerolls = 0;                        // Endless cards taken this run (see BOONS), and the 3 on offer
 const newBoon = () => ({ dmg: 1, spd: 1, rng: 0, crit: 0, boss: 0, gold: 0, farm: 0, cap: 0, capK: {}, lives: 0, taken: {} });   // taken: card name -> picks per tier
 let roadTraps = [];
@@ -64,6 +65,7 @@ function start() {
   roadTraps = []; boon = newBoon(); picking = false; xp = 0; lvl = 1; cardsDue = 0; rerolls = save.up.eReroll;
   grid = Array(N).fill(null); cd = Array(N).fill(0); frost = Array(N).fill(0); born = []; pop = Array(N).fill(0); kick = Array(N).fill(0);
   sel = -1; pick = teamTowers()[0]; enemies = []; shots = []; walls = []; gold = Math.round((30 + save.up.gold * 10) * map.goldK); startLives = lives = map.lives + save.up.lives; wave = 1; over = false; bossKills = 0;
+  runDaily = !map.waves && map.element === dailyEl(); if (!map.waves) best = save.bestEl[map.element] || 1;
   resetFx(); newWave();
   if (!map.waves && save.up.eStart) { cardsDue = save.up.eStart; dealCards(); }   // Head Start: picked before wave 1 spawns
 }
@@ -82,7 +84,7 @@ function newWave() {
   const boss = spawnQ.find(k => roleOf(k) === 'boss');
   fx.banner = last ? { text: 'Final Wave!', t: 0, color: '#fca5a5' } : boss ? { text: ENEMIES[boss].name + '!', t: 0, color: '#fca5a5' } : { text: 'Wave ' + wave, t: 0 };
   if (map.rotate && (wave - 1) % map.rotate.every === 0) {   // Infinity: a new stage's enemies take over
-    const { src, loop } = stageOf(wave); fx.banner = { text: src.name + (loop ? ' +' + loop : ''), t: 0, color: src.color === '#7c3aed' ? '#c4b5fd' : '#fde047' };
+    const { src, loop } = stageOf(wave); fx.banner = { text: ELEMENTS[map.element].icon + ' ' + src.name + (loop ? ' +' + loop : ''), t: 0, color: src.color === '#7c3aed' ? '#c4b5fd' : '#fde047' };
   }
   sfx(boss ? 'boss' : 'wave');
 }
@@ -162,6 +164,7 @@ function endRun(won = false) {
     save.stars[map.id] = Math.max(previousStars, r.stars);
   }
   r.gems = runReward(cleared, bossKills) * runDifficulty + r.bonus;
+  if (runDaily) { r.daily = Math.ceil(r.gems * (DAILY_GEMS - 1)); r.gems += r.daily; }
   if (!map.waves) r.scrolls = bossKills * (map.scrollsPerBoss || 0);
   grantReward(r.gems, r.scrolls); onRunEnd(r);
 }
@@ -182,7 +185,7 @@ const pickKind = role => ENEMIES[role] ? role : stageOf(wave).src.id + '.' + rol
 function spawn(kind, d = 0, hpK = 1, mini = false, route = 0) {
   const T = ENEMIES[kind], K = waveK(wave), hp = Math.max(1, Math.round(18 * hpScale(wave) * T.hp * K.hp * hpK));
   enemies.push({ kind, d: Math.max(0, d), route, hp, max: hp, v: (38 + wave) * T.speed * K.speed, flash: 0, slowT: 0, slowK: 1, ph: Math.random() * TAU, t: 0, mini, mad: false,
-    shield: T.shield || 0, blinkCd: T.blink?.every || 0, el: (kind.includes('.') ? mapById(kind.split('.')[0]) : map).element });
+    shield: T.shield || 0, blinkCd: T.blink?.every || 0, el: (map.rotate || !kind.includes('.') ? map : mapById(kind.split('.')[0])).element });
 }
 function freezeAt(x, y, r, t, source) {                               // towers within r stop for t seconds
   ring(x, y, '#7dd3fc'); burst(x, y, '#e0f2fe', 14, 120);
@@ -484,5 +487,5 @@ function update(dt) {
   for (let i = 0; i < N; i++) { frost[i] = Math.max(0, frost[i] - dt); pop[i] = Math.max(0, pop[i] - dt * 2.5); kick[i] = Math.max(0, kick[i] - dt * 6); }
 
   if (lives <= 0) endRun();
-  if (!map.waves && wave > best) { best = save.bestWave = wave; persist(); }
+  if (!map.waves && wave > best) { best = save.bestEl[map.element] = wave; save.bestWave = Math.max(save.bestWave, wave); persist(); }
 }

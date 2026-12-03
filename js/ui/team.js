@@ -59,9 +59,11 @@ function renderTeam() {
   }));
 }
 const tab = t => {
-  ['home', 'enemyPanel', 'teamPanel', 'upPanel', 'gachaPanel', 'traitPanel'].forEach(id => $(id).hidden = id !== t);
-  for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === t);
-  if (t === 'home') goStage(cur);
+  ['home', 'stagePanel', 'endlessPanel', 'enemyPanel', 'teamPanel', 'upPanel', 'gachaPanel', 'traitPanel'].forEach(id => $(id).hidden = id !== t);
+  for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === t || (t === 'stagePanel' || t === 'endlessPanel') && b.dataset.tab === 'home');
+  if (t === 'home') goMode(modeI);
+  if (t === 'stagePanel') goStage(cur);
+  if (t === 'endlessPanel') renderEndless();
 };
 for (const b of $('tabs').children) b.onclick = () => tab(b.dataset.tab);
 $('gemPill').onclick = () => tab('gachaPanel');
@@ -73,5 +75,5 @@ function badges() {                                          // red dots on the 
   dot('toGacha', save.gems >= PULL_COST);
   dot('toTraits', save.scrolls > 0);
 }
-document.querySelectorAll('.back').forEach(b => b.onclick = () => tab('home'));
+document.querySelectorAll('.back').forEach(b => b.onclick = () => tab(b.closest('#enemyPanel') ? backTo : 'home'));
 const starRow = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}">★</i>`).join('');
