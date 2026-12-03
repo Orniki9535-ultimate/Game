@@ -1,7 +1,7 @@
 // Game state and rules. Knows nothing about drawing beyond triggering fx.
 let map, routes, ROAD, startLives, walls, grid, cd, frost, born, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, spawnIndex, pause, over, bossKills, best = save.bestWave;
 let runDifficulty = 1;
-let boon, picking = false, offer = [];                        // Endless cards taken this run (see BOONS), and the 3 on offer
+let boon, picking = false, offer = [], xp = 0, lvl = 1, cardsDue = 0;                        // Endless cards taken this run (see BOONS), and the 3 on offer
 const newBoon = () => ({ dmg: 0, spd: 0, rng: 0, crit: 0, boss: 0, gold: 0, farm: 0, cap: 0, capK: {} });
 let roadTraps = [];
 const STAGE_DIFFICULTIES = [1, 2, 3, 4, 5];
@@ -33,7 +33,7 @@ function setMap(m, difficulty = 1) {                          // pick the stage;
 }
 const spent = tw => TOWERS[tw.t].cost * 2 ** tw.lv;        // gold sunk into a tower = price of its next upgrade
 const refund = tw => Math.floor(spent(tw) * 0.7);
-const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)) * (1 + (tw.bf ? tw.bf.dmg : 0)) * (trait(tw.t).dmg || 1) * (1 + boon.dmg));
+const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)) * (1 + (tw.bf ? tw.bf.dmg : 0)) * (trait(tw.t).dmg || 1) * (1 + boon.dmg + (map.waves ? 0 : save.up.eAtk * 0.05)));
 // Support aura radius grows with levels, stars and Resonance.
 const rangeOf = tw => {
   const T = TOWERS[tw.t], tr = trait(tw.t);
@@ -58,7 +58,7 @@ const killGold = tw => (trait(tw.t).gold || 0) + (tw.richT > 0 ? tw.richN : 0) +
 const near = (i, x, y, r) => { const [a, b] = center(i); return Math.hypot(a - x, b - y) <= r; };
 
 function start() {
-  roadTraps = []; boon = newBoon(); picking = false;
+  roadTraps = []; boon = newBoon(); picking = false; xp = 0; lvl = 1; cardsDue = 0;
   grid = Array(N).fill(null); cd = Array(N).fill(0); frost = Array(N).fill(0); born = []; pop = Array(N).fill(0); kick = Array(N).fill(0);
   sel = -1; pick = teamTowers()[0]; enemies = []; shots = []; walls = []; gold = Math.round((30 + save.up.gold * 10) * map.goldK); startLives = lives = map.lives + save.up.lives; wave = 1; over = false; bossKills = 0;
   resetFx(); newWave();
@@ -111,7 +111,17 @@ function sell() {
   floatText(x, y - 20, '+' + n, '#fde047', 15); burst(x, y, '#fef3c7', 8, 80); sfx('kill');
 }
 
-// Endless: after a boss wave, deal 3 different cards, each with a rolled tier; the run waits until one is taken, then the next wave starts.
+// Endless XP: level ups earn cards until the cap; XP past the cap is dropped.
+function gainXp(n) {
+  const cap = lvCap();
+  if (lvl >= cap) return;
+  const from = lvl; xp += n;
+  while (lvl < cap && xp >= xpNeed(lvl)) { xp -= xpNeed(lvl); lvl++; cardsDue++; }
+  if (lvl > from) { floatText(W / 2, H / 2, 'Level ' + lvl + '!', '#c4b5fd', 22); sfx('star'); }
+  if (lvl >= cap) xp = 0;
+}
+// Endless: when a wave ends with cards earned, deal 3 different cards with rolled tiers, once per card earned;
+// the run waits until all are taken, then the next wave starts.
 function dealCards() {
   const pool = [...BOONS], team = teamTowers();
   offer = [0, 1, 2].map(() => ({ b: pool.splice(Math.random() * pool.length | 0, 1)[0], tier: CARD_TIERS[pickW(CARD_TIERS)], k: team[Math.random() * team.length | 0] }));
@@ -122,6 +132,7 @@ function takeCard({ b, tier: { m }, k }) {
   for (const s in b.add) boon[s] += b.add[s] * m;
   if (b.hero) boon.capK[k] = (boon.capK[k] || 0) + b.hero * m;
   b.now?.(m);
+  if (--cardsDue > 0) return dealCards();
   picking = false; sfx('merge'); wave++; newWave();
 }
 
@@ -183,6 +194,10 @@ function hit(e, s) {
   const g = (e.mini ? 1 : T.gold) + (s.gold || 0) + (e.bounty?.power || 0); gold += g; sfx('kill');
   burst(x, y, T.body, T.size / 3, 130 + T.size); floatText(x, y - 30, '+' + g, '#fde047', 15);
   if (roleOf(e.kind) === 'boss') { bossKills++; fx.shake = 0.4; ring(x, y, '#facc15'); }
+  if (!map.waves && !e.mini) {
+    gainXp(xpOf(roleOf(e.kind), wave));
+    if (roleOf(e.kind) === 'boss' && wave % BOSS_CARD_EVERY === 0) { cardsDue++; floatText(x, y - 48, '+1 card!', '#c4b5fd', 16); }
+  }
   if (T.split && !e.mini) for (let k = 0; k < T.split.n; k++) born.push([T.split.kind, e.d - k * 12, T.split.hp, true, e.route]);
   if (T.freeze) freezeAt(x, y, T.freeze.r, T.freeze.t, T.name);
   if (e.expose?.burst && !s.sealBlast) {
@@ -365,7 +380,7 @@ function update(dt) {
       spawn(kind, 0, 1, false, lane);
       spawnT = roleOf(kind) === 'runner' ? 0.5 : 0.8;
     }
-  } else if (!enemies.length && (pause += dt) > 2) { if (wave === map.waves) return endRun(true); if (!map.waves && wave % 5 === 0) return dealCards(); wave++; newWave(); }
+  } else if (!enemies.length && (pause += dt) > 2) { if (wave === map.waves) return endRun(true); if (cardsDue) return dealCards(); wave++; newWave(); }
 
   roadTraps = roadTraps.filter(trap => (trap.remaining -= dt) > 0);
   for (const e of enemies) {

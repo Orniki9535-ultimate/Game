@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Critter Defense</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 3h10l4 5-9 10L1 8z' fill='%237dd3fc' stroke='%23036aA1' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M1 8h18M7 3l3 15 3-15' fill='none' stroke='%23036aa1' stroke-width='1'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/base.css?v=20261201-gacha-board">
+<link rel="stylesheet" href="css/base.css?v=20261203-endless-xp">
 <link rel="stylesheet" href="css/team.css?v=20261203-placement-cap">
-<link rel="stylesheet" href="css/pages.css?v=20261203-card-rarity">
+<link rel="stylesheet" href="css/pages.css?v=20261203-endless-xp">
 <link rel="stylesheet" href="css/gacha.css?v=20261201-banner-bg">
 <link rel="stylesheet" href="css/tip.css?v=20261201-gacha-board">
 <link rel="stylesheet" href="css/stage.css?v=20261201-gacha-board">
@@ -144,6 +144,7 @@
   </div>
 </header>
 <div id="waveBar"><i></i><span id="waveLeft"></span></div>
+<div id="xpBar" hidden><i></i><span id="xpTxt"></span></div>
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="toast" role="status" hidden></div>
@@ -205,7 +206,7 @@
     <div class="row"><button class="primary">OK</button></div>
   </form>
 </dialog>
-<script src="js/config.js?v=20261203-card-rarity"></script>
+<script src="js/config.js?v=20261203-endless-xp"></script>
 <!-- One folder per unit / map. Unit order = save order: append new ones at the end. -->
 <script src="js/units/pup/unit.js?v=20261201-gacha-board"></script>
 <script src="js/units/fox/unit.js?v=20261201-gacha-board"></script>
@@ -254,15 +255,15 @@
 <script src="js/fx.js?v=20261201-ninja-theme"></script>
 <script src="js/audio.js?v=20261201-gacha-board"></script>
 <script src="js/meta.js?v=20261201-gacha-board"></script>
-<script src="js/game.js?v=20261203-card-rarity"></script>
+<script src="js/game.js?v=20261203-endless-xp"></script>
 <script src="js/render.js?v=20261201-ninja-theme"></script>
-<script src="js/ui/hud.js?v=20261203-card-rarity"></script>
+<script src="js/ui/hud.js?v=20261203-endless-xp"></script>
 <script src="js/ui/tooltip.js?v=20261203-placement-cap"></script>
 <script src="js/ui/team.js?v=20261201-gacha-board"></script>
 <script src="js/ui/stage.js?v=20261201-gacha-board"></script>
-<script src="js/ui/pages.js?v=20261201-gacha-board"></script>
-<script src="js/ui/result.js?v=20261201-gacha-board"></script>
-<script src="js/ui/save-transfer.js?v=20261201-save-compat"></script>
+<script src="js/ui/pages.js?v=20261203-endless-xp"></script>
+<script src="js/ui/result.js?v=20261203-endless-xp"></script>
+<script src="js/ui/save-transfer.js?v=20261203-endless-xp"></script>
 <script src="js/main.js?v=20261201-gacha-board"></script>
 </body>
 </html>

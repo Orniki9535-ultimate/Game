@@ -9,6 +9,9 @@ const UPGRADES = [
   { id: 'gold',  name: 'Starting gold', icon: '🪙', color: '#eab308', max: 10, base: 5, effect: n => '+' + n * 10 + ' gold' },
   { id: 'lives', name: 'Extra lives',   icon: '❤️', color: '#ef4444', max: 5,  base: 8, effect: n => '+' + n + ' lives' },
   { id: 'dmg',   name: 'Hero damage',   icon: '⚔️', color: '#f97316', max: 10, base: 6, effect: n => '+' + n * 10 + '%' },
+  // Endless only (listed under their own heading in the shop):
+  { id: 'eAtk',  name: 'Endless ATK',   icon: '🗡️', color: '#2563eb', max: 20, base: 10, endless: true, effect: n => '+' + n * 5 + '% damage' },
+  { id: 'eLv',   name: 'Max Level',     icon: '📈', color: '#7c3aed', max: 10, base: 20, endless: true, effect: n => 'Lv ' + (LV_CAP + n * LV_CAP_STEP) },
 ];
 
 // Gacha: each pull grants a stack of cards (`copies` range) for one hero of the rolled rarity.
@@ -78,7 +81,16 @@ const STATUS = {
 const MAPS = [];
 const infinityStages = () => MAPS.filter(m => !m.rotate);
 
-// Endless cards: after every boss wave (each 5th) pick 1 of 3. No limit: every pick stacks until the run ends.
+// Endless XP: every kill (not split-offs) gives XP_ROLE[role] * 25 * wave^1.2, so later waves pay far more.
+// Level L -> L+1 costs xpNeed(L); this keeps the level close to the wave number (Lv ~30 at wave 30, ~100 at wave 100).
+// Each level up earns a card, until the level cap (LV_CAP, +LV_CAP_STEP per Max Level upgrade). Every BOSS_CARD_EVERY-th
+// wave's boss also gives a card, cap or not. Earned cards are dealt when the wave ends.
+const XP_ROLE = { slime: 1, runner: 1, tank: 3, boss: 20 }, LV_CAP = 30, LV_CAP_STEP = 20, BOSS_CARD_EVERY = 10;
+const xpOf = (role, w) => Math.round(XP_ROLE[role] * 25 * w ** 1.2);
+const xpNeed = L => 100 * L * L;
+const lvCap = () => LV_CAP + save.up.eLv * LV_CAP_STEP;
+
+// Endless cards: pick 1 of 3 for each card earned (level ups, boss bonus). No limit: every pick stacks until the run ends.
 // Each dealt card rolls a tier by `w`; the tier's `m` multiplies the card's effect. r = index into RARITY (name, color).
 // `add` raises fields of `boon` (see game.js) by value * m, `now(m)` runs on pick, `hero` cards name a random team hero when dealt.
 const CARD_TIERS = [

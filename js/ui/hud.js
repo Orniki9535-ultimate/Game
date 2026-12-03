@@ -21,6 +21,12 @@ function hud() {
   $('waveBar').classList.toggle('boss', waveBoss);
   $('waveBar').firstChild.style.width = (waveTotal ? Math.min(1, 1 - left / waveTotal) * 100 : 0) + '%';
   $('waveLeft').textContent = (waveBoss ? '👑 ' : '') + (left ? left + ' left' : 'Clear!');
+  const xb = $('xpBar'); xb.hidden = !!map.waves;
+  if (!map.waves) {
+    const cap = lvCap(), maxed = lvl >= cap, n = v => v.toLocaleString('en-US');
+    xb.firstChild.style.width = (maxed ? 100 : xp / xpNeed(lvl) * 100) + '%';
+    $('xpTxt').textContent = `Lv ${lvl}/${cap} · ${maxed ? 'MAX' : n(xp) + ' / ' + n(xpNeed(lvl)) + ' XP'}${cardsDue ? ' · 🎴×' + cardsDue : ''}`;
+  }
   for (const b of $('bar').children) {
     b.classList.toggle('on', +b.dataset.k === pick);
     const k = +b.dataset.k, n = placed(k), cap = capOf(k);
@@ -30,6 +36,7 @@ function hud() {
 }
 
 function showCards() {                                        // called by dealCards() in game.js
+  $('cardsTitle').textContent = cardsDue > 1 ? `Choose a card (${cardsDue} left)` : 'Choose a card';
   $('cardRow').replaceChildren(...offer.map(o => {
     const b = document.createElement('button'), R = RARITY[o.tier.r];
     b.className = 'boon'; b.style.setProperty('--rc', R.color);
