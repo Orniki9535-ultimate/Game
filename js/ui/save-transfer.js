@@ -17,7 +17,7 @@ function parseSaveFile(text) {
     return k >= 0 && (s.cards[k] > 0 || (!TOWERS[k].moonWeight && TOWERS[k].rarity < 2));
   });
   if (!record(s) || !int(s.gems) || !int(s.scrolls) || !int(bestWave) || bestWave < 1 ||
-      !record(s.up) || !UPGRADES.every(u => int(s.up[u.id]) && s.up[u.id] <= u.max) ||
+      !record(s.up) || !UPGRADES.every(u => s.up[u.id] === undefined || (int(s.up[u.id]) && s.up[u.id] <= u.max)) ||
       !record(s.stars) || !Object.entries(s.stars).every(([id, n]) => mapById(id) && int(n) && n <= 3) ||
       !rows(s.cards, CARDS.length, int) || !rows(s.pity, RARITY.length, int) || !validTeam(s.team) ||
       !rows(s.traits, CARDS.length, validTrait) || !rows(s.pendingTraits, CARDS.length, validTrait)) {

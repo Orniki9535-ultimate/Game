@@ -4,6 +4,7 @@
 .head { width: 100%; display: flex; align-items: center; gap: 10px; }
 #lobby .head h2 { margin: 0; align-self: center; }
 #shop { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+#shop h3 { margin: 10px 0 0; color: #2563eb; }
 .up { display: flex; align-items: center; gap: 12px; background: #fff; padding: 12px; border-radius: 16px; box-shadow: 0 3px 0 #9cc7a8; border-left: 6px solid var(--uc); }
 .up.bought { animation: pop .3s ease-out; }
 .upIc { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; font-size: 1.7rem;
@@ -30,6 +31,15 @@
 .reward .ic { width: 30px; height: 30px; }
 #result .row, #confirmEnd .row, #refundPop .row { margin-top: 8px; }
 #confirmEnd { background: rgba(15,30,20,.45); border-radius: inherit; }
+#cards { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(15,20,45,.6); border-radius: inherit; animation: fadeIn .3s both; }
+#cards .card { background: #fff; border-radius: 20px; padding: 16px 12px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: pop .3s ease-out; }
+#cards h2 { margin: 0; font-size: 1.5rem; }
+#cardRow { display: flex; gap: 8px; margin-top: 8px; }
+#reroll { margin-top: 8px; }
+#cardRow .boon { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 14px; background: #f8fafc; border: 2px solid var(--rc); box-shadow: 0 0 10px -2px var(--rc); }
+#cardRow .boon i { font-style: normal; font-size: 1.8rem; }
+#cardRow .boon em { font-style: normal; font-size: .7rem; font-weight: 700; color: #fff; background: var(--rc); border-radius: 99px; padding: 1px 7px; }
+#cardRow .boon small { color: #475569; font-size: .75rem; line-height: 1.2; }
 #result { overflow: hidden; border-radius: 18px; animation: fadeIn .3s both; }
 #result.win { background: rgba(20,30,15,.55); }
 #result.lose { background: rgba(30,10,10,.65); }

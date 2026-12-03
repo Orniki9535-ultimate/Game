@@ -15,7 +15,7 @@ function onRunEnd(r) {                                        // called by endRu
   $('rStars').innerHTML = r.won ? [1, 2, 3].map(k => `<i class="${k <= r.stars ? 'got' : ''}" style="animation-delay:${.3 + k * .35}s">★</i>`).join('') : '';
   if (r.won && !calm) for (let k = 1; k <= r.stars; k++) setTimeout(() => sfx('star'), (.3 + k * .35) * 1000);
   const newBest = !map.waves && best > runBest;
-  $('rStats').innerHTML = `<span>${RIC.flag}Wave <b>${wave}</b></span>${r.won ? `<span>${RIC.heart}<b>${lives}</b> lives</span>` : ''}${newBest ? '<span class="newBest">NEW BEST!</span>' : ''}`;
+  $('rStats').innerHTML = `<span>${RIC.flag}Wave <b>${wave}</b></span>${map.waves ? '' : `<span>⭐Lv <b>${lvl}</b></span>`}${r.won ? `<span>${RIC.heart}<b>${lives}</b> lives</span>` : ''}${newBest ? '<span class="newBest">NEW BEST!</span>' : ''}`;
   const row = (ic, label, v) => `<div>${ic}<span>${label}</span><b>${v}</b></div>`;
   const perWave = GEMS_PER_WAVE * runDifficulty, perBoss = GEMS_PER_BOSS * runDifficulty;
   $('rDetail').innerHTML = row(RIC.flag, `Waves cleared ${r.cleared} × ${perWave}`, r.cleared * perWave) +

@@ -9,7 +9,7 @@ let banner = BANNERS.gacha;
 function renderLobby(rolledTrait) {
   renderTeam(); renderStages();
   $('gems').textContent = save.gems; $('lobbyBest').textContent = best; $('lobbyScrolls').textContent = save.scrolls; badges();
-  $('shop').replaceChildren(...UPGRADES.map(u => {
+  $('shop').replaceChildren(...UPGRADES.flatMap(u => {
     const n = save.up[u.id], maxed = n >= u.max, el = document.createElement('div');
     el.className = 'up' + (u.id === justBought ? ' bought' : ''); el.style.setProperty('--uc', u.color);
     const pips = Array.from({ length: u.max }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === n - 1 && u.id === justBought ? ' new' : ''}"></i>`).join('');
@@ -17,7 +17,7 @@ function renderLobby(rolledTrait) {
       <small>${maxed ? u.effect(n) : `${u.effect(n)} → <b>${u.effect(n + 1)}</b>`}</small></div>
       ${maxed ? '<span class="maxTag">MAX</span>' : `<button ${save.gems < upCost(u) ? 'disabled' : ''}>${gemIcon + upCost(u)}</button>`}`;
     if (!maxed) el.querySelector('button').onclick = () => { if (buy(u)) { justBought = u.id; sfx('merge'); renderLobby(); } };
-    return el;
+    return u === UPGRADES.find(x => x.endless) ? [Object.assign(document.createElement('h3'), { textContent: '♾️ Endless' }), el] : [el];
   }));
   justBought = null;
   for (const b of document.querySelectorAll('.pullBtn')) {

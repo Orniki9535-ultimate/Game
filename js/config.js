@@ -9,6 +9,14 @@ const UPGRADES = [
   { id: 'gold',  name: 'Starting gold', icon: '🪙', color: '#eab308', max: 10, base: 5, effect: n => '+' + n * 10 + ' gold' },
   { id: 'lives', name: 'Extra lives',   icon: '❤️', color: '#ef4444', max: 5,  base: 8, effect: n => '+' + n + ' lives' },
   { id: 'dmg',   name: 'Hero damage',   icon: '⚔️', color: '#f97316', max: 10, base: 6, effect: n => '+' + n * 10 + '%' },
+  // Endless only (listed under their own heading in the shop):
+  { id: 'eAtk',  name: 'Endless ATK',   icon: '🗡️', color: '#2563eb', max: 20, base: 10, endless: true, effect: n => '+' + n * 5 + '% damage' },
+  { id: 'eLv',   name: 'Max Level',     icon: '📈', color: '#7c3aed', max: 10, base: 20, endless: true, effect: n => 'Lv ' + (LV_CAP + n * LV_CAP_STEP) },
+  { id: 'eXp',   name: 'XP Boost',      icon: '✨', color: '#0d9488', max: 10, base: 8,  endless: true, effect: n => '+' + n * 10 + '% XP' },
+  { id: 'eLuck', name: 'Lucky Draw',    icon: '🍀', color: '#16a34a', max: 10, base: 15, endless: true, effect: n => 'Rare+ cards ×' + (1 + n * 0.1).toFixed(1) },
+  { id: 'eStart', name: 'Head Start',   icon: '🎁', color: '#db2777', max: 3,  base: 50, endless: true, effect: n => n + ' card' + (n === 1 ? '' : 's') + ' before wave 1' },
+  { id: 'eReroll', name: 'Reroll',      icon: '🎲', color: '#ea580c', max: 3,  base: 40, endless: true, effect: n => n + ' reroll' + (n === 1 ? '' : 's') + ' per run' },
+  { id: 'eChoice', name: 'More Choices', icon: '🃏', color: '#0284c7', max: 1, base: 300, endless: true, effect: n => 3 + n + ' cards to choose from' },
 ];
 
 // Gacha: each pull grants a stack of cards (`copies` range) for one hero of the rolled rarity.
@@ -78,6 +86,37 @@ const STATUS = {
 const MAPS = [];
 const infinityStages = () => MAPS.filter(m => !m.rotate);
 
+// Endless XP: every kill (not split-offs) gives XP_ROLE[role] * 25 * wave^1.2, so later waves pay far more.
+// Level L -> L+1 costs xpNeed(L); this keeps the level close to the wave number (Lv ~30 at wave 30, ~100 at wave 100).
+// Each level up earns a card, until the level cap (LV_CAP, +LV_CAP_STEP per Max Level upgrade). Every BOSS_CARD_EVERY-th
+// wave's boss also gives a card, cap or not. Earned cards are dealt when the wave ends.
+const XP_ROLE = { slime: 1, runner: 1, tank: 3, boss: 20 }, LV_CAP = 30, LV_CAP_STEP = 20, BOSS_CARD_EVERY = 10;
+const xpOf = (role, w) => Math.round(XP_ROLE[role] * 25 * w ** 1.2);
+const xpNeed = L => 100 * L * L;
+const lvCap = () => LV_CAP + save.up.eLv * LV_CAP_STEP;
+
+// Endless cards: pick 1 of 3 for each card earned (level ups, boss bonus). No limit: every pick stacks until the run ends.
+// Each dealt card rolls a tier by `w`; the tier's `m` multiplies the card's effect. r = index into RARITY (name, color).
+// `add` raises fields of `boon` (see game.js) by value * m, `now(m)` runs on pick, `hero` cards name a random team hero when dealt.
+const CARD_TIERS = [
+  { r: 0, w: 60, m: 1 },
+  { r: 1, w: 28, m: 2 },
+  { r: 2, w: 10, m: 3 },
+  { r: 3, w: 2,  m: 5 },
+];
+const BOONS = [
+  { name: 'Sharp Claws',    icon: '⚔️', add: { dmg: 0.1 },   desc: m => `+${10 * m}% damage` },
+  { name: 'Quick Paws',     icon: '⚡', add: { spd: 0.08 },  desc: m => `+${8 * m}% attack speed` },
+  { name: 'Eagle Eyes',     icon: '🎯', add: { rng: 0.05 },  desc: m => `+${5 * m}% attack range` },
+  { name: 'Lucky Strike',   icon: '🍀', add: { crit: 0.04 }, desc: m => `+${4 * m}% crit chance (×2 hit)` },
+  { name: 'Boss Slayer',    icon: '👑', add: { boss: 0.2 },  desc: m => `+${20 * m}% damage to bosses` },
+  { name: 'Bounty Hunter',  icon: '💰', add: { gold: 1 },    desc: m => `+${m} gold per kill` },
+  { name: 'Golden Harvest', icon: '🌾', add: { farm: 0.15 }, desc: m => `+${15 * m}% gold from gold makers` },
+  { name: 'Bigger Team',    icon: '👥', add: { cap: 1 },     desc: m => `+${m} placement limit for every critter` },
+  { name: 'Specialist',     icon: '⭐', hero: 2,             desc: (m, k) => `${TOWERS[k].name}: +${2 * m} placement limit` },
+  { name: 'Second Wind',    icon: '❤️', add: { lives: 2 }, now: m => lives += 2 * m, desc: m => `+${2 * m} lives` },
+];
+
 // Traits: one permanent bonus per hero, rolled with a Trait Scroll or gems.
 // A roll picks a trait by `w`, then a tier (I/II/III) by TRAIT_TIERS[].w. `v[tier]` is the value of the trait's stat:
 // dmg/cd/range/farm multiply the hero's stat (cd lower = faster), crit = chance of a x2 hit, gold = extra gold per kill.
@@ -107,7 +146,7 @@ const GEM_TRAITS = TRAITS.filter(t => !t.all);
 
 const CARDS = TOWERS;                                         // every tower is also a gacha card (same index)
 const cardRarity = i => CARDS[i].rarity;
-const capOf = k => TOWERS[k].max ?? RARITY[TOWERS[k].rarity].max;   // placement limit per hero
+const capOf = k => (TOWERS[k].max ?? RARITY[TOWERS[k].rarity].max) + boon.cap + (boon.capK[k] || 0);   // placement limit per hero (+ Endless cards)
 
 // Enemy types live in js/maps/<id>/enemies.js: every map defines the same four roles (slime = normal,
 // runner = fast, tank, boss) with its own look and stats. setMap() points ENEMIES at the current map's set.
