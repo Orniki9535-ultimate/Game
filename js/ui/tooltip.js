@@ -22,7 +22,7 @@ function buildBar() {                                         // the 5 team towe
   $('bar').replaceChildren(...teamTowers().map(k => {
     const b = document.createElement('button'), T = TOWERS[k], R = RARITY[T.rarity];
     b.dataset.k = k; b.className = 'r-' + R.name.toLowerCase(); b.style.setProperty('--rc', R.color);
-    b.innerHTML = `${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt="${T.name}">${coin(T.cost)}<small class="cap"></small>`;
+    b.innerHTML = `<span class="card">${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt="${T.name}">${coin(T.cost)}</span><small class="cap"></small>`;
     b.onclick = () => { if (!longPressed) { pick = k; sel = -1; } };   // a long-press only shows the tooltip
     return b;
   }));

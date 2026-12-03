@@ -20,7 +20,7 @@
 .elem { font-style: normal; margin-right: 3px; }
 /* Element badge: top-left, under the rarity tag / build count that already sit in that corner. */
 .ebadge { position: absolute; top: 4px; left: 4px; margin: 0; font-size: 14px; line-height: 1; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
-#bar .ebadge { top: 18px; font-size: 13px; }
+#bar .ebadge { font-size: 13px; }
 .ucards .ebadge { top: 18px; left: 5px; font-size: 15px; }
 .pullGrid .ebadge { top: 10px; left: 3px; font-size: 11px; }
 #bar .tags svg { width: 14px; height: 14px; }
