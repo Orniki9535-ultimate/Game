@@ -15,7 +15,7 @@ function showUnit(k, teamBtn = true, preview = false) {   // roster card tap: st
   const stat = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`, ab = abilityLines(k, 0);
   const concealed = lock && !preview;
   $('unitBody').innerHTML = `<i class="rtag" style="background:${R.color}">${R.name}</i><img src="${TOWER_IMG[k]}" alt=""${concealed ? ' class="locked"' : ''}>
-    <h2 style="color:${R.color}">${concealed ? '???' : T.name}</h2>${starsHTML(stars(k))}<p><i>${concealed ? 'Pull it in the Gacha to find out' : T.desc}</i></p>${lock ? '' : traitHTML(k)}
+    <h2 style="color:${R.color}">${concealed ? '???' : T.name}</h2>${starsHTML(stars(k))}${concealed ? '' : `<small class="elemLine">${elemLine(T.element)}</small>`}<p><i>${concealed ? 'Pull it in the Gacha to find out' : T.desc}</i></p>${lock ? '' : traitHTML(k)}
     ${!concealed && T.inspiration ? `<small>Inspired by ${T.inspiration}</small>` : ''}
     <div class="stats">${T.farm ? stat('Gold', '+' + farmOf({ t: k })) : stat('Damage', T.buff || T.walls ? '–' : dmgOf({ t: k, lv: 0 }))}
       ${stat('Every', +cdOf({ t: k }).toFixed(2) + 's')}${stat('Range', Math.round(rangeOf({ t: k })) || '–')}${stat('Cost', coin(T.cost))}</div>
@@ -42,7 +42,7 @@ function renderTeam() {
     const b = document.createElement('button'), id = save.team[i], k = TOWERS.findIndex(T => T.id === id);
     if (k < 0) { b.className = 'slot empty'; b.disabled = true; b.textContent = '+'; b.setAttribute('aria-label', 'Empty slot'); return b; }
     b.className = 'slot' + (id === justAdded ? ' new' : ''); b.style.setProperty('--rc', RARITY[TOWERS[k].rarity].color);
-    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt="">${TOWERS[k].name}`; b.setAttribute('aria-label', 'Remove ' + TOWERS[k].name);
+    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt="">${elemIcon(TOWERS[k])}${TOWERS[k].name}`; b.setAttribute('aria-label', 'Remove ' + TOWERS[k].name);
     b.onclick = () => teamTap(id);
     return b;
   }));

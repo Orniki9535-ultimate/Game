@@ -76,7 +76,7 @@ function showInfo(m, view) {
   $('enemyTitle').textContent = m.name;
   $('stageHead').style.setProperty('--mc', m.color);
   $('stageHead').innerHTML = `<img src="${m.thumb ||= m.bg.toDataURL()}" alt=""><div><b>${m.name}</b><span class="tag" style="background:${m.color}">${m.label}</span>
-    <small>${m.waves ? `${m.waves} waves · ${m.lives} lives` : 'Never ends · best wave ' + best}</small><span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span></div>`;
+    <small>${m.waves ? `${m.waves} waves · ${m.lives} lives` : 'Never ends · best wave ' + best}</small>${m.element ? `<small>Enemies: ${elemTag(m.element)} · weak to ${elemTag(weakTo(m.element))}</small>` : ''}<span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span></div>`;
   const R = m.rotate, src = infinityStages();
   $('enemyNote').hidden = view !== 'enemies' || !(R || m.alternatePaths?.length);
   if (R) $('enemyNote').textContent = src.map((n, i) => `Waves ${i * R.every + 1}–${(i + 1) * R.every}: ${n.name}`).join(' · ') +

@@ -119,7 +119,7 @@ function fallenColumns(g) {
 }
 
 addLateStage({
-  id: 'clockwork', name: 'Clockwork Foundry', needs: 'sunken', waves: 25, hp: 2.25, speed: 1.29, lives: 3,
+  id: 'clockwork', element: 'fire', name: 'Clockwork Foundry', needs: 'sunken', waves: 25, hp: 2.25, speed: 1.29, lives: 3,
   clear: 420, finalBosses: 3,
   path: [[20, 340], [260, 340], [260, 260], [180, 260], [180, 100], [340, 100]],
 }, {
@@ -212,7 +212,7 @@ addLateStage({
 });
 
 addLateStage({
-  id: 'mooncrypt', name: 'Moonlit Necropolis', needs: 'sporewood', waves: 30, hp: 2.65, speed: 1.36, lives: 3,
+  id: 'mooncrypt', element: 'dark', name: 'Moonlit Necropolis', needs: 'sporewood', waves: 30, hp: 2.65, speed: 1.36, lives: 3,
   clear: 680, finalBosses: 4,
   path: [[20, 380], [140, 380], [140, 260], [300, 260], [300, 140], [100, 140], [100, 60], [220, 60]],
 }, {
@@ -250,7 +250,7 @@ addLateStage({
 });
 
 addLateStage({
-  id: 'skyhold', name: 'Stormglass Citadel', needs: 'mooncrypt', waves: 30, hp: 2.95, speed: 1.42, lives: 3,
+  id: 'skyhold', element: 'thunder', name: 'Stormglass Citadel', needs: 'mooncrypt', waves: 30, hp: 2.95, speed: 1.42, lives: 3,
   clear: 850, finalBosses: 5,
   path: [[20, 220], [100, 220], [100, 100], [300, 100], [300, 300], [180, 300], [180, 380], [340, 380]],
 }, {

@@ -32,7 +32,7 @@ function renderLobby(rolledTrait) {
     d.className = 'r-' + R.name.toLowerCase(); d.open = open.has(d.className); d.style.setProperty('--c', R.color);
     d.innerHTML = `<summary><b style="color:${R.color}">${R.name}</b><span>${pct(list.reduce((a, o) => a + o[1], 0))} · ${list.length} critters</span></summary>
       <div class="rateList">${list.map(([lv, c]) => `<button type="button" data-k="${lv}" class="${save.cards[lv] ? '' : 'new'}${seen(lv) ? '' : ' locked'}"><img src="${TOWER_IMG[lv]}" alt="">
-        <small>${seen(lv) ? CARDS[lv].name : '???'}${even ? '' : ` · ${pct(c)}`}</small>${starsHTML(stars(lv))}</button>`).join('')}</div>
+        <small>${seen(lv) ? elemIcon(CARDS[lv]) + CARDS[lv].name : '???'}${even ? '' : ` · ${pct(c)}`}</small>${starsHTML(stars(lv))}</button>`).join('')}</div>
       ${even ? `<small class="rateEach">Each critter: ${pct(list[0][1])}</small>` : ''}`;
     return d;
   }));
@@ -61,7 +61,7 @@ function renderTraits(rolled) {
     $(id).disabled = !owned(traitK) || save[currency] < cost;
     $(id).firstChild.textContent = pending ? 'Roll again ' : current ? 'Reroll trait ' : 'Roll trait ';
   }
-  el.innerHTML = `<img src="${TOWER_IMG[traitK]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(traitK))}${pending ? '<small>Current Trait</small>' : ''}${traitHTML(traitK)}`;
+  el.innerHTML = `<img src="${TOWER_IMG[traitK]}" alt=""><b style="color:${RARITY[T.rarity].color}">${elemIcon(T)}${T.name}</b>${starsHTML(stars(traitK))}${pending ? '<small>Current Trait</small>' : ''}${traitHTML(traitK)}`;
   el.style.setProperty('--rc', RARITY[T.rarity].color);
   $('pendingTrait').hidden = !pending;
   $('pendingTraitResult').innerHTML = pending ? `<b>New Trait</b>${traitHTML(traitK, pending)}` : '';
@@ -75,7 +75,7 @@ function renderTraits(rolled) {
     const H = TOWERS[k], R = RARITY[H.rarity], b = document.createElement('button');
     b.className = 'tcard r-' + R.name.toLowerCase() + (k === traitK ? ' on' : '');
     b.style.setProperty('--rc', R.color);
-    b.innerHTML = `<i class="rtag">${R.name}</i><img src="${TOWER_IMG[k]}" alt=""><b style="color:${R.color}">${H.name}</b>${starsHTML(stars(k))}${traitHTML(k)}`;
+    b.innerHTML = `<i class="rtag">${R.name}</i><img src="${TOWER_IMG[k]}" alt=""><b style="color:${R.color}">${elemIcon(H)}${H.name}</b>${starsHTML(stars(k))}${traitHTML(k)}`;
     b.onclick = () => { traitK = k; renderTraits(); };
     return b;
   }));
@@ -137,7 +137,7 @@ function pullFx(r, lv, more, sound) {
     <div class="drop"><div class="flip">
       <div class="back"><img src="${TOWER_IMG[lv]}" alt=""></div>
       <div class="front"><img src="${TOWER_IMG[lv]}" alt=""><b class="${tier === 'secret' ? 'rainbow' : ''}">${tier === 'secret' ? 'SECRET!' : R.name + '!'}</b>
-        <span>${CARDS[lv].name}${more > 0 ? ` +${more} more` : ''}</span></div>
+        <span>${elemIcon(CARDS[lv])}${CARDS[lv].name}${more > 0 ? ` +${more} more` : ''}</span></div>
     </div></div>
     <button id="skipFx" class="small">Skip ›</button>`;
   el.hidden = false;
