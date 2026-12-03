@@ -45,7 +45,8 @@ $('statusHelp').onclick = () => $('statusGuide').showModal();
 $('statusList').innerHTML = [
   ['On your critters', ['damage', 'speed', 'range', 'haste', 'rich', 'freeze']],
   ['On monsters', ['expose', 'stun', 'slow', 'poison', 'bounty', 'shield', 'enrage', 'regen']],
-].map(([title, keys]) => `<section><h3>${title}</h3>${keys.map(key => `<p>${statusLabel(key)} · ${STATUS[key].info}</p>`).join('')}</section>`).join('');
+].map(([title, keys]) => `<section><h3>${title}</h3>${keys.map(key => `<p>${statusLabel(key)} · ${STATUS[key].info}</p>`).join('')}</section>`).join('')
+  + `<section><h3>Elements</h3><p>${Object.keys(ELEMENTS).concat('light').map(elemTag).join(' › ')}</p><p>Each beats the next: x1.5 damage to the one it beats, x0.75 to the one that beats it.</p></section>`;
 
 function tipHTML(k, lv, tw = { t: k, lv }, frozen = 0) {
   const T = TOWERS[k], R = RARITY[T.rarity], s = [], bf = tw.bf || {};
@@ -60,7 +61,7 @@ function tipHTML(k, lv, tw = { t: k, lv }, frozen = 0) {
     s.push(`<span>${statusLabel(key)}${value}${remaining}${source ? ` · from ${source}` : ''}</span>`);
   }
   s.push(`Place up to <b>${capOf(k)}</b> on the board`, ...abilityLines(k, lv));
-  return `<b style="color:${R.color}">${T.name}</b> <small>${R.name} · Lv ${lv + 1}${T.element ? ' · ' + elemTag(T.element) : ''}</small><br><i>${T.desc}</i>${save.traits[k] ? '<br>' + traitHTML(k) : ''}${stats}${stats ? '' : '<br>'}${s.join('<br>')}`;
+  return `<b style="color:${R.color}">${T.name}</b> <small>${R.name} · Lv ${lv + 1}${T.element ? ' · ' + elemTag(T.element) + ' (beats ' + ELEMENTS[ELEMENTS[T.element].beats].icon + ')' : ''}</small><br><i>${T.desc}</i>${save.traits[k] ? '<br>' + traitHTML(k) : ''}${stats}${stats ? '' : '<br>'}${s.join('<br>')}`;
 }
 const SIC = {                                                 // skill icons by skill.fx (24x24, drawn in currentColor)
   nova: '<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/>',
