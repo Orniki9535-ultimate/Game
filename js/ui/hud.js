@@ -31,10 +31,9 @@ function hud() {
 
 function showCards() {                                        // called by dealCards() in game.js
   $('cardRow').replaceChildren(...offer.map(o => {
-    const b = document.createElement('button');
-    const lv = boon.lv[o.b.name] || 0;
-    b.className = 'boon';
-    b.innerHTML = `<em>${lv ? `Lv ${lv} → ${lv + 1}` : 'NEW'}<span>/${o.b.max}</span></em><i>${o.b.icon}</i><b>${o.b.name}</b><small>${typeof o.b.desc === 'function' ? o.b.desc(o.k) : o.b.desc}</small>`;
+    const b = document.createElement('button'), R = RARITY[o.tier.r];
+    b.className = 'boon'; b.style.setProperty('--rc', R.color);
+    b.innerHTML = `<em>${R.name}</em><i>${o.b.icon}</i><b>${o.b.name}</b><small>${o.b.desc(o.tier.m, o.k)}</small>`;
     b.onclick = () => takeCard(o);
     return b;
   }));

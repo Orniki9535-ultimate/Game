@@ -78,20 +78,26 @@ const STATUS = {
 const MAPS = [];
 const infinityStages = () => MAPS.filter(m => !m.rotate);
 
-// Endless cards: after every boss wave (each 5th) pick 1 of 3. They last until the run ends.
-// Picking a card again raises its level (up to `max`) and adds its effect once more; maxed cards stop showing up.
-// `add` raises fields of `boon` (see game.js) per level, `now` runs on each pick, `hero` cards name a random team hero when dealt.
+// Endless cards: after every boss wave (each 5th) pick 1 of 3. No limit: every pick stacks until the run ends.
+// Each dealt card rolls a tier by `w`; the tier's `m` multiplies the card's effect. r = index into RARITY (name, color).
+// `add` raises fields of `boon` (see game.js) by value * m, `now(m)` runs on pick, `hero` cards name a random team hero when dealt.
+const CARD_TIERS = [
+  { r: 0, w: 60, m: 1 },
+  { r: 1, w: 28, m: 2 },
+  { r: 2, w: 10, m: 3 },
+  { r: 3, w: 2,  m: 5 },
+];
 const BOONS = [
-  { name: 'Sharp Claws',    icon: '⚔️', max: 10, desc: '+15% damage',                    add: { dmg: 0.15 } },
-  { name: 'Quick Paws',     icon: '⚡', max: 10, desc: '+10% attack speed',              add: { spd: 0.1 } },
-  { name: 'Eagle Eyes',     icon: '🎯', max: 5,  desc: '+10% attack range',              add: { rng: 0.1 } },
-  { name: 'Lucky Strike',   icon: '🍀', max: 5,  desc: '+8% crit chance (×2 hit)',       add: { crit: 0.08 } },
-  { name: 'Boss Slayer',    icon: '👑', max: 10, desc: '+30% damage to bosses',          add: { boss: 0.3 } },
-  { name: 'Bounty Hunter',  icon: '💰', max: 10, desc: '+1 gold per kill',               add: { gold: 1 } },
-  { name: 'Golden Harvest', icon: '🌾', max: 10, desc: '+20% gold from gold makers',     add: { farm: 0.2 } },
-  { name: 'Bigger Team',    icon: '👥', max: 3,  desc: '+1 placement limit for every critter', add: { cap: 1 } },
-  { name: 'Specialist',     icon: '⭐', max: 5,  desc: k => TOWERS[k].name + ': +2 placement limit', hero: 2 },
-  { name: 'Second Wind',    icon: '❤️', max: 5,  desc: '+3 lives',                       now: () => lives += 3 },
+  { name: 'Sharp Claws',    icon: '⚔️', add: { dmg: 0.1 },   desc: m => `+${10 * m}% damage` },
+  { name: 'Quick Paws',     icon: '⚡', add: { spd: 0.08 },  desc: m => `+${8 * m}% attack speed` },
+  { name: 'Eagle Eyes',     icon: '🎯', add: { rng: 0.05 },  desc: m => `+${5 * m}% attack range` },
+  { name: 'Lucky Strike',   icon: '🍀', add: { crit: 0.04 }, desc: m => `+${4 * m}% crit chance (×2 hit)` },
+  { name: 'Boss Slayer',    icon: '👑', add: { boss: 0.2 },  desc: m => `+${20 * m}% damage to bosses` },
+  { name: 'Bounty Hunter',  icon: '💰', add: { gold: 1 },    desc: m => `+${m} gold per kill` },
+  { name: 'Golden Harvest', icon: '🌾', add: { farm: 0.15 }, desc: m => `+${15 * m}% gold from gold makers` },
+  { name: 'Bigger Team',    icon: '👥', add: { cap: 1 },     desc: m => `+${m} placement limit for every critter` },
+  { name: 'Specialist',     icon: '⭐', hero: 2,             desc: (m, k) => `${TOWERS[k].name}: +${2 * m} placement limit` },
+  { name: 'Second Wind',    icon: '❤️', now: m => lives += 2 * m, desc: m => `+${2 * m} lives` },
 ];
 
 // Traits: one permanent bonus per hero, rolled with a Trait Scroll or gems.

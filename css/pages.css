@@ -34,10 +34,9 @@
 #cards .card { background: #fff; border-radius: 20px; padding: 16px 12px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: pop .3s ease-out; }
 #cards h2 { margin: 0; font-size: 1.5rem; }
 #cardRow { display: flex; gap: 8px; margin-top: 8px; }
-#cardRow .boon { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 14px; background: #f8fafc; border: 2px solid #c4b5fd; }
+#cardRow .boon { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 14px; background: #f8fafc; border: 2px solid var(--rc); box-shadow: 0 0 10px -2px var(--rc); }
 #cardRow .boon i { font-style: normal; font-size: 1.8rem; }
-#cardRow .boon em { font-style: normal; font-size: .7rem; font-weight: 700; color: #fff; background: #7c3aed; border-radius: 99px; padding: 1px 7px; }
-#cardRow .boon em span { opacity: .7; }
+#cardRow .boon em { font-style: normal; font-size: .7rem; font-weight: 700; color: #fff; background: var(--rc); border-radius: 99px; padding: 1px 7px; }
 #cardRow .boon small { color: #475569; font-size: .75rem; line-height: 1.2; }
 #result { overflow: hidden; border-radius: 18px; animation: fadeIn .3s both; }
 #result.win { background: rgba(20,30,15,.55); }
