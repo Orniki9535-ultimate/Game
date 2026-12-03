@@ -1,7 +1,7 @@
 // Game state and rules. Knows nothing about drawing beyond triggering fx.
 let map, routes, ROAD, startLives, walls, grid, cd, frost, born, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, spawnIndex, pause, over, bossKills, best = save.bestWave;
 let runDifficulty = 1;
-let boon, picking = false, offer = [], xp = 0, lvl = 1, cardsDue = 0;                        // Endless cards taken this run (see BOONS), and the 3 on offer
+let boon, picking = false, offer = [], xp = 0, lvl = 1, cardsDue = 0, rerolls = 0;                        // Endless cards taken this run (see BOONS), and the 3 on offer
 const newBoon = () => ({ dmg: 0, spd: 0, rng: 0, crit: 0, boss: 0, gold: 0, farm: 0, cap: 0, capK: {} });
 let roadTraps = [];
 const STAGE_DIFFICULTIES = [1, 2, 3, 4, 5];
@@ -58,10 +58,11 @@ const killGold = tw => (trait(tw.t).gold || 0) + (tw.richT > 0 ? tw.richN : 0) +
 const near = (i, x, y, r) => { const [a, b] = center(i); return Math.hypot(a - x, b - y) <= r; };
 
 function start() {
-  roadTraps = []; boon = newBoon(); picking = false; xp = 0; lvl = 1; cardsDue = 0;
+  roadTraps = []; boon = newBoon(); picking = false; xp = 0; lvl = 1; cardsDue = 0; rerolls = save.up.eReroll;
   grid = Array(N).fill(null); cd = Array(N).fill(0); frost = Array(N).fill(0); born = []; pop = Array(N).fill(0); kick = Array(N).fill(0);
   sel = -1; pick = teamTowers()[0]; enemies = []; shots = []; walls = []; gold = Math.round((30 + save.up.gold * 10) * map.goldK); startLives = lives = map.lives + save.up.lives; wave = 1; over = false; bossKills = 0;
   resetFx(); newWave();
+  if (!map.waves && save.up.eStart) { cardsDue = save.up.eStart; dealCards(); }   // Head Start: picked before wave 1 spawns
 }
 function newWave() {
   const last = wave === map.waves, q = waveList(wave);
@@ -115,7 +116,7 @@ function sell() {
 function gainXp(n) {
   const cap = lvCap();
   if (lvl >= cap) return;
-  const from = lvl; xp += n;
+  const from = lvl; xp += Math.round(n * (1 + save.up.eXp * 0.1));
   while (lvl < cap && xp >= xpNeed(lvl)) { xp -= xpNeed(lvl); lvl++; cardsDue++; }
   if (lvl > from) { floatText(W / 2, H / 2, 'Level ' + lvl + '!', '#c4b5fd', 22); sfx('star'); }
   if (lvl >= cap) xp = 0;
@@ -123,8 +124,8 @@ function gainXp(n) {
 // Endless: when a wave ends with cards earned, deal 3 different cards with rolled tiers, once per card earned;
 // the run waits until all are taken, then the next wave starts.
 function dealCards() {
-  const pool = [...BOONS], team = teamTowers();
-  offer = [0, 1, 2].map(() => ({ b: pool.splice(Math.random() * pool.length | 0, 1)[0], tier: CARD_TIERS[pickW(CARD_TIERS)], k: team[Math.random() * team.length | 0] }));
+  const pool = [...BOONS], team = teamTowers(), tiers = CARD_TIERS.map(t => ({ ...t, w: t.r ? t.w * (1 + save.up.eLuck * 0.1) : t.w }));
+  offer = Array.from({ length: 3 + save.up.eChoice }, () => ({ b: pool.splice(Math.random() * pool.length | 0, 1)[0], tier: tiers[pickW(tiers)], k: team[Math.random() * team.length | 0] }));
   picking = true; sfx('star'); showCards();
 }
 function takeCard({ b, tier: { m }, k }) {
@@ -133,7 +134,12 @@ function takeCard({ b, tier: { m }, k }) {
   if (b.hero) boon.capK[k] = (boon.capK[k] || 0) + b.hero * m;
   b.now?.(m);
   if (--cardsDue > 0) return dealCards();
-  picking = false; sfx('merge'); wave++; newWave();
+  picking = false; sfx('merge');
+  if (!spawnQ.length && !enemies.length) { wave++; newWave(); }   // wave-end picks start the next wave; Head Start picks don't
+}
+function reroll() {                                           // Reroll upgrade: deal the current card again
+  if (!picking || over || rerolls <= 0) return;
+  rerolls--; dealCards();
 }
 
 // Ends the run (death, quitting, or clearing the stage), pays out gems, and hands off to the results screen.

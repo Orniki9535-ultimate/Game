@@ -37,6 +37,7 @@ function hud() {
 
 function showCards() {                                        // called by dealCards() in game.js
   $('cardsTitle').textContent = cardsDue > 1 ? `Choose a card (${cardsDue} left)` : 'Choose a card';
+  const rb = $('reroll'); rb.hidden = !save.up.eReroll; rb.disabled = !rerolls; rb.textContent = `🎲 Reroll (${rerolls})`;
   $('cardRow').replaceChildren(...offer.map(o => {
     const b = document.createElement('button'), R = RARITY[o.tier.r];
     b.className = 'boon'; b.style.setProperty('--rc', R.color);
@@ -45,6 +46,8 @@ function showCards() {                                        // called by dealC
     return b;
   }));
 }
+
+$('reroll').onclick = reroll;
 
 cv.addEventListener('pointerdown', ev => {
   if (paused) return setPaused(false);                        // tapping the frozen board resumes

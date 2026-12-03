@@ -12,6 +12,11 @@ const UPGRADES = [
   // Endless only (listed under their own heading in the shop):
   { id: 'eAtk',  name: 'Endless ATK',   icon: '🗡️', color: '#2563eb', max: 20, base: 10, endless: true, effect: n => '+' + n * 5 + '% damage' },
   { id: 'eLv',   name: 'Max Level',     icon: '📈', color: '#7c3aed', max: 10, base: 20, endless: true, effect: n => 'Lv ' + (LV_CAP + n * LV_CAP_STEP) },
+  { id: 'eXp',   name: 'XP Boost',      icon: '✨', color: '#0d9488', max: 10, base: 8,  endless: true, effect: n => '+' + n * 10 + '% XP' },
+  { id: 'eLuck', name: 'Lucky Draw',    icon: '🍀', color: '#16a34a', max: 10, base: 15, endless: true, effect: n => 'Rare+ cards ×' + (1 + n * 0.1).toFixed(1) },
+  { id: 'eStart', name: 'Head Start',   icon: '🎁', color: '#db2777', max: 3,  base: 50, endless: true, effect: n => n + ' card' + (n === 1 ? '' : 's') + ' before wave 1' },
+  { id: 'eReroll', name: 'Reroll',      icon: '🎲', color: '#ea580c', max: 3,  base: 40, endless: true, effect: n => n + ' reroll' + (n === 1 ? '' : 's') + ' per run' },
+  { id: 'eChoice', name: 'More Choices', icon: '🃏', color: '#0284c7', max: 1, base: 300, endless: true, effect: n => 3 + n + ' cards to choose from' },
 ];
 
 // Gacha: each pull grants a stack of cards (`copies` range) for one hero of the rolled rarity.
