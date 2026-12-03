@@ -86,10 +86,12 @@ function tap(i) {
   if (over || i < 0 || ROAD[i] || sel >= 0) { sel = -1; return; }   // any tap while a tower is selected just closes it
   if (grid[i]) { sel = i; return; }
   const T = TOWERS[pick], [x, y] = center(i);
+  if (placed(pick) >= capOf(pick)) { floatText(x, y, 'Max ' + capOf(pick), '#fca5a5', 13); return; }
   if (gold < T.cost) { floatText(x, y, 'Need ' + T.cost, '#fca5a5', 13); return; }
   gold -= T.cost; grid[i] = { t: pick, lv: 0 }; cd[i] = 0; pop[i] = 1;
   ring(x, y, '#fff'); burst(x, y, T.aura, 8, 80); sfx('summon');
 }
+const placed = k => grid.filter(g => g?.t === k).length;   // selling frees the slot
 const canUpgrade = () => !over && sel >= 0 && grid[sel].lv < MAX_LV && gold >= spent(grid[sel]);
 function upgrade() {
   if (!canUpgrade()) return;

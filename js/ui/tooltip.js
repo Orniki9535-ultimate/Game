@@ -22,7 +22,7 @@ function buildBar() {                                         // the 5 team towe
   $('bar').replaceChildren(...teamTowers().map(k => {
     const b = document.createElement('button'), T = TOWERS[k], R = RARITY[T.rarity];
     b.dataset.k = k; b.className = 'r-' + R.name.toLowerCase(); b.style.setProperty('--rc', R.color);
-    b.innerHTML = `${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt="${T.name}">${coin(T.cost)}`;
+    b.innerHTML = `${tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt="${T.name}">${coin(T.cost)}<small class="cap"></small>`;
     b.onclick = () => { if (!longPressed) { pick = k; sel = -1; } };   // a long-press only shows the tooltip
     return b;
   }));
@@ -59,7 +59,7 @@ function tipHTML(k, lv, tw = { t: k, lv }, frozen = 0) {
     const remaining = seconds ? ` · ${Math.ceil(seconds)}s left` : '';
     s.push(`<span>${statusLabel(key)}${value}${remaining}${source ? ` · from ${source}` : ''}</span>`);
   }
-  s.push(...abilityLines(k, lv));
+  s.push(`Place up to <b>${capOf(k)}</b> on the board`, ...abilityLines(k, lv));
   return `<b style="color:${R.color}">${T.name}</b> <small>${R.name} · Lv ${lv + 1}</small><br><i>${T.desc}</i>${save.traits[k] ? '<br>' + traitHTML(k) : ''}${stats}${stats ? '' : '<br>'}${s.join('<br>')}`;
 }
 const SIC = {                                                 // skill icons by skill.fx (24x24, drawn in currentColor)
