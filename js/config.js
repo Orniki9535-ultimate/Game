@@ -10,7 +10,7 @@ const UPGRADES = [
   { id: 'lives', name: 'Extra lives',   icon: '❤️', color: '#ef4444', max: 5,  base: 8, effect: n => '+' + n + ' lives' },
   { id: 'dmg',   name: 'Hero damage',   icon: '⚔️', color: '#f97316', max: 10, base: 6, effect: n => '+' + n * 10 + '%' },
   // Endless only (listed under their own heading in the shop):
-  { id: 'eAtk',  name: 'Endless ATK',   icon: '🗡️', color: '#2563eb', max: 20, base: 10, endless: true, effect: n => '+' + n * 5 + '% damage' },
+  { id: 'eAtk',  name: 'Endless ATK',   icon: '🗡️', color: '#2563eb', max: 20, base: 10, endless: true, effect: n => '×' + (1.05 ** n).toFixed(2) + ' damage' },
   { id: 'eLv',   name: 'Max Level',     icon: '📈', color: '#7c3aed', max: 10, base: 20, endless: true, effect: n => 'Lv ' + (LV_CAP + n * LV_CAP_STEP) },
   { id: 'eXp',   name: 'XP Boost',      icon: '✨', color: '#0d9488', max: 10, base: 8,  endless: true, effect: n => '+' + n * 10 + '% XP' },
   { id: 'eLuck', name: 'Lucky Draw',    icon: '🍀', color: '#16a34a', max: 10, base: 15, endless: true, effect: n => 'Rare+ cards ×' + (1 + n * 0.1).toFixed(1) },
@@ -47,6 +47,7 @@ const RARITY = [
 //   summoners: `walls` N road walls placed every cd (enemies stop to bite them), `wisps` N flyers hitting for dmg every cd.
 // rarity = gacha tier (see RARITY). Optional traits: target 'strong' (most hp instead of furthest along), splash radius, slow factor, farm (gold per tick, no attack).
 const TEAM_SIZE = 5, MAX_LV = 5, DMG_GROWTH = 2.3, SLOW_TIME = 1.5;
+const ENDLESS_EXTRA_LV = 5;                                   // Endless: towers can level this far past MAX_LV (a late-game gold sink)
 // Filled by js/units/<id>/unit.js. Saves index cards by position, so keep the <script> order in index.html
 // and add new units at the end.
 const TOWERS = [];
@@ -97,7 +98,7 @@ const lvCap = () => LV_CAP + save.up.eLv * LV_CAP_STEP;
 
 // Endless cards: pick 1 of 3 for each card earned (level ups, boss bonus). No limit: every pick stacks until the run ends.
 // Each dealt card rolls a tier by `w`; the tier's `m` multiplies the card's effect. r = index into RARITY (name, color).
-// `add` raises fields of `boon` (see game.js) by value * m, `now(m)` runs on pick, `hero` cards name a random team hero when dealt.
+// `add` raises fields of `boon` (see game.js) by value * m, `mul` multiplies them by value^m (stacks multiplicatively), `now(m)` runs on pick, `hero` cards name a random team hero when dealt.
 const CARD_TIERS = [
   { r: 0, w: 60, m: 1 },
   { r: 1, w: 28, m: 2 },
@@ -105,8 +106,8 @@ const CARD_TIERS = [
   { r: 3, w: 2,  m: 5 },
 ];
 const BOONS = [
-  { name: 'Sharp Claws',    icon: '⚔️', add: { dmg: 0.1 },   desc: m => `+${10 * m}% damage` },
-  { name: 'Quick Paws',     icon: '⚡', add: { spd: 0.08 },  desc: m => `+${8 * m}% attack speed` },
+  { name: 'Sharp Claws',    icon: '⚔️', mul: { dmg: 1.1 },   desc: m => `+${Math.round((1.1 ** m - 1) * 100)}% damage (multiplies)` },
+  { name: 'Quick Paws',     icon: '⚡', mul: { spd: 1.08 },  desc: m => `+${Math.round((1.08 ** m - 1) * 100)}% attack speed (multiplies)` },
   { name: 'Eagle Eyes',     icon: '🎯', add: { rng: 0.05 },  desc: m => `+${5 * m}% attack range` },
   { name: 'Lucky Strike',   icon: '🍀', add: { crit: 0.04 }, desc: m => `+${4 * m}% crit chance (×2 hit)` },
   { name: 'Boss Slayer',    icon: '👑', add: { boss: 0.2 },  desc: m => `+${20 * m}% damage to bosses` },

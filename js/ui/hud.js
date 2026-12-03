@@ -13,7 +13,7 @@ function hud() {
   $('wave').textContent = map.waves ? wave + '/' + map.waves : wave; $('bestPill').hidden = !!map.waves; $('gold').textContent = gold; $('lives').textContent = lives;
   $('best').textContent = best; $('quit').disabled = over; $('bagBtn').hidden = !!map.waves; $('cards').hidden = !picking || over;
   const tw = sel >= 0 ? grid[sel] : null;
-  $('upCost').textContent = !tw ? '-' : tw.lv >= MAX_LV ? 'Max' : spent(tw);
+  $('upCost').textContent = !tw ? '-' : tw.lv >= lvMax() ? 'Max' : spent(tw);
   $('sellVal').textContent = !tw ? '-' : refund(tw);
   $('upg').disabled = !canUpgrade(); $('pauseBtn').disabled = over;
   if (wave !== waveSeen) { waveSeen = wave; waveTotal = spawnQ.length + enemies.length; waveBoss = spawnQ.some(k => roleOf(k) === 'boss'); }
@@ -53,9 +53,9 @@ $('reroll').onclick = reroll;
 function renderBag() {
   const p = v => Math.round(v * 100) + '%', line = (icon, label, v) => `<div><i>${icon}</i><span>${label}</span><b>${v}</b></div>`;
   const s = [
-    boon.dmg && line('⚔️', 'Damage', '+' + p(boon.dmg)),
-    save.up.eAtk && line('🗡️', 'Endless ATK (upgrade)', '+' + p(save.up.eAtk * 0.05)),
-    boon.spd && line('⚡', 'Attack speed', '+' + p(boon.spd)),
+    boon.dmg > 1 && line('⚔️', 'Damage', '+' + p(boon.dmg - 1)),
+    save.up.eAtk && line('🗡️', 'Endless ATK (upgrade)', '+' + p(1.05 ** save.up.eAtk - 1)),
+    boon.spd > 1 && line('⚡', 'Attack speed', '+' + p(boon.spd - 1)),
     boon.rng && line('🎯', 'Attack range', '+' + p(boon.rng)),
     boon.crit && line('🍀', 'Crit chance (×2)', '+' + p(boon.crit)),
     boon.boss && line('👑', 'Damage to bosses', '+' + p(boon.boss)),
