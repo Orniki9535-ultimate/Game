@@ -2,7 +2,7 @@
 let map, routes, ROAD, startLives, walls, grid, cd, frost, born, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, spawnIndex, pause, over, bossKills, best = save.bestWave;
 let runDifficulty = 1;
 let boon, picking = false, offer = [];                        // Endless cards taken this run (see BOONS), and the 3 on offer
-const newBoon = () => ({ dmg: 0, spd: 0, rng: 0, crit: 0, boss: 0, gold: 0, farm: 0, cap: 0, capK: {} });
+const newBoon = () => ({ dmg: 0, spd: 0, rng: 0, crit: 0, boss: 0, gold: 0, farm: 0, cap: 0, capK: {}, lv: {} });
 let roadTraps = [];
 const STAGE_DIFFICULTIES = [1, 2, 3, 4, 5];
 
@@ -111,17 +111,18 @@ function sell() {
   floatText(x, y - 20, '+' + n, '#fde047', 15); burst(x, y, '#fef3c7', 8, 80); sfx('kill');
 }
 
-// Endless: after a boss wave, deal 3 different cards; the run waits until one is taken, then the next wave starts.
+// Endless: after a boss wave, deal up to 3 different cards that aren't maxed; the run waits until one is taken, then the next wave starts.
 function dealCards() {
-  const pool = [...BOONS], team = teamTowers();
-  offer = [0, 1, 2].map(() => ({ b: pool.splice(Math.random() * pool.length | 0, 1)[0], k: team[Math.random() * team.length | 0] }));
+  const pool = BOONS.filter(b => (boon.lv[b.name] || 0) < b.max), team = teamTowers();
+  if (!pool.length) { wave++; return newWave(); }               // every card maxed: nothing left to offer
+  offer = Array.from({ length: Math.min(3, pool.length) }, () => ({ b: pool.splice(Math.random() * pool.length | 0, 1)[0], k: team[Math.random() * team.length | 0] }));
   picking = true; sfx('star'); showCards();
 }
 function takeCard({ b, k }) {
   if (!picking || over) return;
   for (const s in b.add) boon[s] += b.add[s];
   if (b.hero) boon.capK[k] = (boon.capK[k] || 0) + b.hero;
-  b.now?.();
+  b.now?.(); boon.lv[b.name] = (boon.lv[b.name] || 0) + 1;
   picking = false; sfx('merge'); wave++; newWave();
 }
 
