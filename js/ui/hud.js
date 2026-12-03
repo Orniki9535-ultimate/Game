@@ -23,7 +23,9 @@ function hud() {
   $('waveLeft').textContent = (waveBoss ? '👑 ' : '') + (left ? left + ' left' : 'Clear!');
   for (const b of $('bar').children) {
     b.classList.toggle('on', +b.dataset.k === pick);
-    b.classList.toggle('poor', gold < TOWERS[b.dataset.k].cost);
+    const k = +b.dataset.k, n = placed(k), cap = capOf(k);
+    b.classList.toggle('poor', gold < TOWERS[k].cost || n >= cap);
+    b.querySelector('.cap').textContent = n + '/' + cap;
   }
 }
 

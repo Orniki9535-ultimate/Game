@@ -38,6 +38,7 @@
 #bar .r-epic { box-shadow: 0 4px 0 #9cc7a8, 0 0 8px #a78bfa; } #bar .r-legendary { box-shadow: 0 4px 0 #9cc7a8, 0 0 9px #fb923c; }
 #bar .r-mythic { box-shadow: 0 4px 0 #9cc7a8, 0 0 10px #e879f9; } #bar .r-secret { box-shadow: 0 4px 0 #9cc7a8, 0 0 10px #fde047; }
 #bar .on { transform: translateY(-8px); box-shadow: 0 4px 0 #d49b0b, 0 0 14px 3px #fcd34d; }
+#bar .cap { position: absolute; top: 2px; left: 4px; font-size: .7rem; font-weight: 700; color: #475569; }
 #bar .poor { filter: grayscale(.9) opacity(.55); }
 #parade { display: flex; justify-content: center; flex-wrap: wrap; cursor: pointer; padding: 0 18px 10px; border-radius: 50%;
   background: radial-gradient(ellipse 50% 22% at 50% 82%, #4d7c0f 0 98%, transparent), radial-gradient(ellipse 52% 26% at 50% 86%, #365314 0 98%, transparent); }
