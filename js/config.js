@@ -114,7 +114,7 @@ const BOONS = [
   { name: 'Golden Harvest', icon: '🌾', add: { farm: 0.15 }, desc: m => `+${15 * m}% gold from gold makers` },
   { name: 'Bigger Team',    icon: '👥', add: { cap: 1 },     desc: m => `+${m} placement limit for every critter` },
   { name: 'Specialist',     icon: '⭐', hero: 2,             desc: (m, k) => `${TOWERS[k].name}: +${2 * m} placement limit` },
-  { name: 'Second Wind',    icon: '❤️', now: m => lives += 2 * m, desc: m => `+${2 * m} lives` },
+  { name: 'Second Wind',    icon: '❤️', add: { lives: 2 }, now: m => lives += 2 * m, desc: m => `+${2 * m} lives` },
 ];
 
 // Traits: one permanent bonus per hero, rolled with a Trait Scroll or gems.

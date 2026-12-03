@@ -2,7 +2,7 @@
 let map, routes, ROAD, startLives, walls, grid, cd, frost, born, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, spawnIndex, pause, over, bossKills, best = save.bestWave;
 let runDifficulty = 1;
 let boon, picking = false, offer = [], xp = 0, lvl = 1, cardsDue = 0, rerolls = 0;                        // Endless cards taken this run (see BOONS), and the 3 on offer
-const newBoon = () => ({ dmg: 0, spd: 0, rng: 0, crit: 0, boss: 0, gold: 0, farm: 0, cap: 0, capK: {} });
+const newBoon = () => ({ dmg: 0, spd: 0, rng: 0, crit: 0, boss: 0, gold: 0, farm: 0, cap: 0, capK: {}, lives: 0, taken: {} });   // taken: card name -> picks per tier
 let roadTraps = [];
 const STAGE_DIFFICULTIES = [1, 2, 3, 4, 5];
 
@@ -128,8 +128,9 @@ function dealCards() {
   offer = Array.from({ length: 3 + save.up.eChoice }, () => ({ b: pool.splice(Math.random() * pool.length | 0, 1)[0], tier: tiers[pickW(tiers)], k: team[Math.random() * team.length | 0] }));
   picking = true; sfx('star'); showCards();
 }
-function takeCard({ b, tier: { m }, k }) {
+function takeCard({ b, tier: { m, r }, k }) {
   if (!picking || over) return;
+  (boon.taken[b.name] ||= CARD_TIERS.map(() => 0))[r]++;
   for (const s in b.add) boon[s] += b.add[s] * m;
   if (b.hero) boon.capK[k] = (boon.capK[k] || 0) + b.hero * m;
   b.now?.(m);

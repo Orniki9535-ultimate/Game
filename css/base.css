@@ -62,9 +62,19 @@ section { width: 100%; display: flex; flex-direction: column; align-items: cente
 
 #lobby { max-width: 420px; padding-top: 0; padding-bottom: 78px; flex: 1; }
 #topbar { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-#saveTransfer, #statusGuide { width: min(92vw, 360px); padding: 0; border: 0; border-radius: 16px; color: #1f3b2b; }
-#saveTransfer::backdrop, #statusGuide::backdrop { background: rgba(15,30,20,.55); }
+#saveTransfer, #statusGuide, #bag { width: min(92vw, 360px); padding: 0; border: 0; border-radius: 16px; color: #1f3b2b; }
+#saveTransfer::backdrop, #statusGuide::backdrop, #bag::backdrop { background: rgba(15,30,20,.55); }
 #statusList { display: grid; gap: 7px; }
+#bag { max-height: 85vh; }
+#bag h3 { margin: 4px 0 0; font-size: 1rem; }
+.bagList { display: grid; gap: 5px; }
+.bagList p { margin: 0; font-size: .83rem; color: #5b7a66; }
+.bagList > div { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: #f1f5f9; font-size: .85rem; }
+.bagList i { font-style: normal; font-size: 1.15rem; }
+.bagList span { flex: 1; }
+.bagList b { color: #15803d; }
+.bagList em { display: flex; flex-wrap: wrap; gap: 3px; justify-content: flex-end; font-style: normal; }
+.bagList u { text-decoration: none; font-size: .68rem; font-weight: 700; color: #fff; background: var(--rc); border-radius: 99px; padding: 1px 6px; }
 #statusList section { display: grid; gap: 3px; padding: 6px 0; }
 #statusList h3, #statusList p { margin: 0; }
 #statusList h3 { font-size: 1rem; }

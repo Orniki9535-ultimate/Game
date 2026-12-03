@@ -11,7 +11,7 @@ let waveSeen = 0, waveTotal = 0, waveBoss = false;            // wave progress b
 function hud() {
   if (over) { if (!$('confirmEnd').hidden) askEnd(false); if (paused) { paused = false; $('toast').hidden = true; } }  // run ended while paused: drop the sticky popup
   $('wave').textContent = map.waves ? wave + '/' + map.waves : wave; $('bestPill').hidden = !!map.waves; $('gold').textContent = gold; $('lives').textContent = lives;
-  $('best').textContent = best; $('quit').disabled = over; $('cards').hidden = !picking || over;
+  $('best').textContent = best; $('quit').disabled = over; $('bagBtn').hidden = !!map.waves; $('cards').hidden = !picking || over;
   const tw = sel >= 0 ? grid[sel] : null;
   $('upCost').textContent = !tw ? '-' : tw.lv >= MAX_LV ? 'Max' : spent(tw);
   $('sellVal').textContent = !tw ? '-' : refund(tw);
@@ -48,6 +48,30 @@ function showCards() {                                        // called by dealC
 }
 
 $('reroll').onclick = reroll;
+
+// Endless card bag: every bonus the run's cards add up to, then the cards taken by tier.
+function renderBag() {
+  const p = v => Math.round(v * 100) + '%', line = (icon, label, v) => `<div><i>${icon}</i><span>${label}</span><b>${v}</b></div>`;
+  const s = [
+    boon.dmg && line('⚔️', 'Damage', '+' + p(boon.dmg)),
+    save.up.eAtk && line('🗡️', 'Endless ATK (upgrade)', '+' + p(save.up.eAtk * 0.05)),
+    boon.spd && line('⚡', 'Attack speed', '+' + p(boon.spd)),
+    boon.rng && line('🎯', 'Attack range', '+' + p(boon.rng)),
+    boon.crit && line('🍀', 'Crit chance (×2)', '+' + p(boon.crit)),
+    boon.boss && line('👑', 'Damage to bosses', '+' + p(boon.boss)),
+    boon.gold && line('💰', 'Gold per kill', '+' + boon.gold),
+    boon.farm && line('🌾', 'Gold from gold makers', '+' + p(boon.farm)),
+    boon.cap && line('👥', 'Placement limit (all)', '+' + boon.cap),
+    ...Object.entries(boon.capK).map(([k, n]) => line('⭐', TOWERS[k].name + ' limit', '+' + n)),
+    boon.lives && line('❤️', 'Lives gained', '+' + boon.lives),
+  ].filter(Boolean);
+  $('bagStats').innerHTML = s.join('') || '<p>No bonuses yet: level up or beat a 10th-wave boss to earn cards.</p>';
+  const taken = Object.entries(boon.taken).map(([name, t]) => [BOONS.find(b => b.name === name), t, t.reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]);
+  $('bagCount').textContent = taken.reduce((a, c) => a + c[2], 0);
+  $('bagCards').innerHTML = taken.map(([b, t, n]) => `<div><i>${b.icon}</i><span>${b.name} <small>×${n}</small></span><em>${
+    t.map((c, r) => c ? `<u style="--rc:${RARITY[CARD_TIERS[r].r].color}">${RARITY[CARD_TIERS[r].r].name} ×${c}</u>` : '').join('')}</em></div>`).join('');
+}
+$('bagBtn').onclick = () => { renderBag(); $('bag').showModal(); };
 
 cv.addEventListener('pointerdown', ev => {
   if (paused) return setPaused(false);                        // tapping the frozen board resumes
