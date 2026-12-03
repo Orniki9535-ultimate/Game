@@ -78,6 +78,21 @@ const STATUS = {
 const MAPS = [];
 const infinityStages = () => MAPS.filter(m => !m.rotate);
 
+// Endless cards: after every boss wave (each 5th) pick 1 of 3. They stack and last until the run ends.
+// `add` raises fields of `boon` (see game.js), `now` runs once on pick, `hero` cards name a random team hero when dealt.
+const BOONS = [
+  { name: 'Sharp Claws',    icon: '⚔️', desc: '+20% damage',                   add: { dmg: 0.2 } },
+  { name: 'Quick Paws',     icon: '⚡', desc: '+15% attack speed',             add: { spd: 0.15 } },
+  { name: 'Eagle Eyes',     icon: '🎯', desc: '+15% attack range',             add: { rng: 0.15 } },
+  { name: 'Lucky Strike',   icon: '🍀', desc: '+10% crit chance (×2 hit)',     add: { crit: 0.1 } },
+  { name: 'Boss Slayer',    icon: '👑', desc: '+50% damage to bosses',         add: { boss: 0.5 } },
+  { name: 'Bounty Hunter',  icon: '💰', desc: '+2 gold per kill',              add: { gold: 2 } },
+  { name: 'Golden Harvest', icon: '🌾', desc: '+30% gold from gold makers',    add: { farm: 0.3 } },
+  { name: 'Bigger Team',    icon: '👥', desc: '+1 placement limit for every critter', add: { cap: 1 } },
+  { name: 'Specialist',     icon: '⭐', desc: k => TOWERS[k].name + ': +2 placement limit', hero: 2 },
+  { name: 'Second Wind',    icon: '❤️', desc: '+3 lives',                      now: () => lives += 3 },
+];
+
 // Traits: one permanent bonus per hero, rolled with a Trait Scroll or gems.
 // A roll picks a trait by `w`, then a tier (I/II/III) by TRAIT_TIERS[].w. `v[tier]` is the value of the trait's stat:
 // dmg/cd/range/farm multiply the hero's stat (cd lower = faster), crit = chance of a x2 hit, gold = extra gold per kill.
@@ -107,7 +122,7 @@ const GEM_TRAITS = TRAITS.filter(t => !t.all);
 
 const CARDS = TOWERS;                                         // every tower is also a gacha card (same index)
 const cardRarity = i => CARDS[i].rarity;
-const capOf = k => TOWERS[k].max ?? RARITY[TOWERS[k].rarity].max;   // placement limit per hero
+const capOf = k => (TOWERS[k].max ?? RARITY[TOWERS[k].rarity].max) + boon.cap + (boon.capK[k] || 0);   // placement limit per hero (+ Endless cards)
 
 // Enemy types live in js/maps/<id>/enemies.js: every map defines the same four roles (slime = normal,
 // runner = fast, tank, boss) with its own look and stats. setMap() points ENEMIES at the current map's set.

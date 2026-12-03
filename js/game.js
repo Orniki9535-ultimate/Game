@@ -1,6 +1,8 @@
 // Game state and rules. Knows nothing about drawing beyond triggering fx.
 let map, routes, ROAD, startLives, walls, grid, cd, frost, born, pop, kick, sel, pick, enemies, shots, gold, lives, wave, spawnQ, spawnT, spawnIndex, pause, over, bossKills, best = save.bestWave;
 let runDifficulty = 1;
+let boon, picking = false, offer = [];                        // Endless cards taken this run (see BOONS), and the 3 on offer
+const newBoon = () => ({ dmg: 0, spd: 0, rng: 0, crit: 0, boss: 0, gold: 0, farm: 0, cap: 0, capK: {} });
 let roadTraps = [];
 const STAGE_DIFFICULTIES = [1, 2, 3, 4, 5];
 
@@ -31,12 +33,12 @@ function setMap(m, difficulty = 1) {                          // pick the stage;
 }
 const spent = tw => TOWERS[tw.t].cost * 2 ** tw.lv;        // gold sunk into a tower = price of its next upgrade
 const refund = tw => Math.floor(spent(tw) * 0.7);
-const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)) * (1 + (tw.bf ? tw.bf.dmg : 0)) * (trait(tw.t).dmg || 1));
+const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)) * (1 + (tw.bf ? tw.bf.dmg : 0)) * (trait(tw.t).dmg || 1) * (1 + boon.dmg));
 // Support aura radius grows with levels, stars and Resonance.
 const rangeOf = tw => {
   const T = TOWERS[tw.t], tr = trait(tw.t);
   return T.range * (T.buff ? (1 + (tw.lv || 0) * 0.1 + stars(tw.t) * 0.04) * (tr.outgoingBuff ? tr.range : 1)
-    : (1 + (tw.bf ? tw.bf.rng : 0)) * (tr.range || 1));
+    : (1 + (tw.bf ? tw.bf.rng : 0)) * (tr.range || 1) * (1 + boon.rng));
 };
 const outgoingBuffOf = k => trait(k).outgoingBuff || 1;
 const auraStrength = (k, lv) => (1 + lv * 0.25) * outgoingBuffOf(k);
@@ -49,14 +51,14 @@ function towerStatuses(tw, frozen = 0) {
   if (tw.richT > 0) active.push({ key: 'rich', gold: tw.richN, seconds: tw.richT, source: tw.richBy });
   return active;
 }
-const farmOf = tw => Math.round(TOWERS[tw.t].farm * ((tw.lv || 0) + 1) * (1 + cardBonus(tw.t)) * (trait(tw.t).farm || 1));   // gold per tick; card stars add gold like they add damage
-const cdOf = tw => TOWERS[tw.t].cd * (trait(tw.t).cd || 1) / (1 + (tw.bf ? tw.bf.spd : 0)) / (tw.haste > 0 ? 1 + tw.hasteBonus : 1);
+const farmOf = tw => Math.round(TOWERS[tw.t].farm * ((tw.lv || 0) + 1) * (1 + cardBonus(tw.t)) * (trait(tw.t).farm || 1) * (1 + boon.farm));   // gold per tick; card stars add gold like they add damage
+const cdOf = tw => TOWERS[tw.t].cd * (trait(tw.t).cd || 1) / (1 + (tw.bf ? tw.bf.spd : 0)) / (tw.haste > 0 ? 1 + tw.hasteBonus : 1) / (1 + boon.spd);
 const baseHp = () => 18 * 1.22 ** (wave - 1) * waveK(wave).hp;   // a plain enemy's hp this wave
-const killGold = tw => (trait(tw.t).gold || 0) + (tw.richT > 0 ? tw.richN : 0);   // extra gold per kill: Greedy trait + Golden Rain
+const killGold = tw => (trait(tw.t).gold || 0) + (tw.richT > 0 ? tw.richN : 0) + boon.gold;   // extra gold per kill: Greedy trait + Golden Rain
 const near = (i, x, y, r) => { const [a, b] = center(i); return Math.hypot(a - x, b - y) <= r; };
 
 function start() {
-  roadTraps = [];
+  roadTraps = []; boon = newBoon(); picking = false;
   grid = Array(N).fill(null); cd = Array(N).fill(0); frost = Array(N).fill(0); born = []; pop = Array(N).fill(0); kick = Array(N).fill(0);
   sel = -1; pick = teamTowers()[0]; enemies = []; shots = []; walls = []; gold = Math.round((30 + save.up.gold * 10) * map.goldK); startLives = lives = map.lives + save.up.lives; wave = 1; over = false; bossKills = 0;
   resetFx(); newWave();
@@ -109,6 +111,20 @@ function sell() {
   floatText(x, y - 20, '+' + n, '#fde047', 15); burst(x, y, '#fef3c7', 8, 80); sfx('kill');
 }
 
+// Endless: after a boss wave, deal 3 different cards; the run waits until one is taken, then the next wave starts.
+function dealCards() {
+  const pool = [...BOONS], team = teamTowers();
+  offer = [0, 1, 2].map(() => ({ b: pool.splice(Math.random() * pool.length | 0, 1)[0], k: team[Math.random() * team.length | 0] }));
+  picking = true; sfx('star'); showCards();
+}
+function takeCard({ b, k }) {
+  if (!picking || over) return;
+  for (const s in b.add) boon[s] += b.add[s];
+  if (b.hero) boon.capK[k] = (boon.capK[k] || 0) + b.hero;
+  b.now?.();
+  picking = false; sfx('merge'); wave++; newWave();
+}
+
 // Ends the run (death, quitting, or clearing the stage), pays out gems, and hands off to the results screen.
 // Clearing gives 1-3 stars by lives kept, plus the map's clear bonus (doubled the first time).
 function endRun(won = false) {
@@ -159,7 +175,7 @@ function hit(e, s) {
   if (!s.direct && e.shield > 0) {
     e.shield--; ring(x, y, '#67e8f9'); floatText(x, y - 14, 'Blocked', '#a5f3fc', 13); return;
   }
-  const dmg = Math.max(1, Math.round(s.dmg * (1 - (T.armor || 0)) * (1 + (e.expose?.power || 0))));
+  const dmg = Math.max(1, Math.round(s.dmg * (1 - (T.armor || 0)) * (1 + (e.expose?.power || 0)) * (roleOf(e.kind) === 'boss' ? 1 + boon.boss : 1)));
   e.hp -= dmg; e.flash = 0.1;
   if (s.T.slow && !T.noSlow) { e.slowT = SLOW_TIME; e.slowK = s.T.slow; }
   burst(x, y, s.color, 4, 70); floatText(x + (Math.random() * 16 - 8), y - 14, dmg, s.crit ? '#fde047' : T.armor ? '#cbd5e1' : '#fff', s.crit ? 16 : 12); sfx('hit');
@@ -342,14 +358,14 @@ function applyBuffs() {
 
 function update(dt) {
   updateFx(dt);
-  if (over) return;
+  if (over || picking) return;
   if (spawnQ.length) {
     if ((spawnT -= dt) <= 0) {
       const kind = spawnQ.shift(), lane = (spawnIndex++ + wave - 1) % routes.length;
       spawn(kind, 0, 1, false, lane);
       spawnT = roleOf(kind) === 'runner' ? 0.5 : 0.8;
     }
-  } else if (!enemies.length && (pause += dt) > 2) { if (wave === map.waves) return endRun(true); wave++; newWave(); }
+  } else if (!enemies.length && (pause += dt) > 2) { if (wave === map.waves) return endRun(true); if (!map.waves && wave % 5 === 0) return dealCards(); wave++; newWave(); }
 
   roadTraps = roadTraps.filter(trap => (trap.remaining -= dt) > 0);
   for (const e of enemies) {
@@ -420,7 +436,7 @@ function update(dt) {
       if (e.hp > 0 && Math.hypot(x - cx, y - cy) < rangeOf(tw) && score > top) { top = score; tgt = e; }
     }
     if (!tgt) return;
-    const crit = Math.random() < (tr.crit || 0);
+    const crit = Math.random() < (tr.crit || 0) + boon.crit;
     shots.push({ x: cx, y: cy - 6, tgt, T, dmg: dmgOf(tw) * (crit ? 2 : 1), crit, gold: killGold(tw), color: T.aura, size: 3 + tw.lv * 0.6 + (T.splash ? 2 : 0) });
     cd[i] = cdOf(tw); kick[i] = 1; sfx('shoot');
   });

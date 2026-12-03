@@ -30,6 +30,13 @@
 .reward .ic { width: 30px; height: 30px; }
 #result .row, #confirmEnd .row, #refundPop .row { margin-top: 8px; }
 #confirmEnd { background: rgba(15,30,20,.45); border-radius: inherit; }
+#cards { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(15,20,45,.6); border-radius: inherit; animation: fadeIn .3s both; }
+#cards .card { background: #fff; border-radius: 20px; padding: 16px 12px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: pop .3s ease-out; }
+#cards h2 { margin: 0; font-size: 1.5rem; }
+#cardRow { display: flex; gap: 8px; margin-top: 8px; }
+#cardRow .boon { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 14px; background: #f8fafc; border: 2px solid #c4b5fd; }
+#cardRow .boon i { font-style: normal; font-size: 1.8rem; }
+#cardRow .boon small { color: #475569; font-size: .75rem; line-height: 1.2; }
 #result { overflow: hidden; border-radius: 18px; animation: fadeIn .3s both; }
 #result.win { background: rgba(20,30,15,.55); }
 #result.lose { background: rgba(30,10,10,.65); }

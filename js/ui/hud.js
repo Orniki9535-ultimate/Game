@@ -11,7 +11,7 @@ let waveSeen = 0, waveTotal = 0, waveBoss = false;            // wave progress b
 function hud() {
   if (over) { if (!$('confirmEnd').hidden) askEnd(false); if (paused) { paused = false; $('toast').hidden = true; } }  // run ended while paused: drop the sticky popup
   $('wave').textContent = map.waves ? wave + '/' + map.waves : wave; $('bestPill').hidden = !!map.waves; $('gold').textContent = gold; $('lives').textContent = lives;
-  $('best').textContent = best; $('quit').disabled = over;
+  $('best').textContent = best; $('quit').disabled = over; $('cards').hidden = !picking || over;
   const tw = sel >= 0 ? grid[sel] : null;
   $('upCost').textContent = !tw ? '-' : tw.lv >= MAX_LV ? 'Max' : spent(tw);
   $('sellVal').textContent = !tw ? '-' : refund(tw);
@@ -27,6 +27,16 @@ function hud() {
     b.classList.toggle('poor', gold < TOWERS[k].cost || n >= cap);
     b.querySelector('.cap').textContent = n + '/' + cap;
   }
+}
+
+function showCards() {                                        // called by dealCards() in game.js
+  $('cardRow').replaceChildren(...offer.map(o => {
+    const b = document.createElement('button');
+    b.className = 'boon';
+    b.innerHTML = `<i>${o.b.icon}</i><b>${o.b.name}</b><small>${typeof o.b.desc === 'function' ? o.b.desc(o.k) : o.b.desc}</small>`;
+    b.onclick = () => takeCard(o);
+    return b;
+  }));
 }
 
 cv.addEventListener('pointerdown', ev => {
