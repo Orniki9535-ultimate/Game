@@ -184,4 +184,5 @@ const TOWER_SPR = TOWERS.map(h => sprite(56, x => drawHero(x, h)));
 const CARD_SPR = TOWER_SPR;
 // Per map: [normal, hit-flash] per enemy kind. 56px box leaves room for the boss crown.
 let ENEMY_SPR;
-for (const m of MAPS) m.spr = Object.fromEntries(Object.entries(m.enemies).map(([k, E]) => [k, [false, true].map(f => sprite(56, x => drawSlime(x, E, f)))]));
+const sprOf = new Map();                                     // Endless maps share one enemy set, so they share its sprites
+for (const m of MAPS) m.spr = sprOf.get(m.enemies) || sprOf.set(m.enemies, Object.fromEntries(Object.entries(m.enemies).map(([k, E]) => [k, [false, true].map(f => sprite(56, x => drawSlime(x, E, f)))]))).get(m.enemies);

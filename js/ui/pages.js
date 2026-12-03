@@ -7,7 +7,7 @@ const BANNERS = {
 };
 let banner = BANNERS.gacha;
 function renderLobby(rolledTrait) {
-  renderTeam(); renderStages();
+  renderTeam(); renderStages(); renderHome();
   $('gems').textContent = save.gems; $('lobbyBest').textContent = save.bestWave; $('lobbyScrolls').textContent = save.scrolls; badges();
   $('shop').replaceChildren(...UPGRADES.flatMap(u => {
     const n = save.up[u.id], maxed = n >= u.max, el = document.createElement('div');

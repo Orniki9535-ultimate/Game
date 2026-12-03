@@ -61,6 +61,7 @@ function renderTeam() {
 const tab = t => {
   ['home', 'stagePanel', 'endlessPanel', 'enemyPanel', 'teamPanel', 'upPanel', 'gachaPanel', 'traitPanel'].forEach(id => $(id).hidden = id !== t);
   for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === t || (t === 'stagePanel' || t === 'endlessPanel') && b.dataset.tab === 'home');
+  if (t === 'home') goMode(modeI);
   if (t === 'stagePanel') goStage(cur);
   if (t === 'endlessPanel') renderEndless();
 };

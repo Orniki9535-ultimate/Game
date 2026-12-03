@@ -8,9 +8,9 @@
 <link rel="stylesheet" href="css/base.css?v=20261203-card-bag">
 <link rel="stylesheet" href="css/team.css?v=20261203-placement-cap">
 <link rel="stylesheet" href="css/pages.css?v=20261203-endless-shop">
-<link rel="stylesheet" href="css/gacha.css?v=20261201-banner-bg">
+<link rel="stylesheet" href="css/gacha.css?v=20261203-endless-maps">
 <link rel="stylesheet" href="css/tip.css?v=20261201-gacha-board">
-<link rel="stylesheet" href="css/stage.css?v=20261203-element-endless">
+<link rel="stylesheet" href="css/stage.css?v=20261203-diff-picker">
 <link rel="stylesheet" href="css/pullfx.css?v=20261201-gacha-board">
 </head>
 <body>
@@ -35,26 +35,20 @@
   </div>
   <div id="home" class="panel">
     <div id="parade" role="button" tabindex="0" aria-label="Edit team"></div>
-    <div class="modes">
-      <button id="toStages" class="mode" style="--mc:#16a34a"><span>📖</span><b>Stages</b><small>Clear stages, earn stars</small></button>
-      <button id="toEndless" class="mode" style="--mc:#2563eb"><span>♾️</span><b>Endless</b><small>5 elements · how far can you go?</small></button>
-    </div>
+    <div id="modeCar"></div>
+    <button id="modeGo" class="primary huge">Enter</button>
   </div>
   <div id="stagePanel" class="panel" hidden>
     <div class="head"><button class="back small">‹ Back</button><h2>Stages</h2></div>
-    <div id="carousel">
-      <button id="prevMap" class="nav" aria-label="Previous stage">‹</button>
-      <div id="stages"></div>
-      <button id="nextMap" class="nav" aria-label="Next stage">›</button>
-    </div>
-    <div id="dots"></div>
-    <label class="stageDifficulty" hidden>Difficulty <select id="homeDifficulty"></select></label>
+    <div id="stageCar"></div>
+    <div class="stageDifficulty" hidden><span>Difficulty</span><div id="homeDifficulty" class="diff" role="group" aria-label="Difficulty"></div><small></small></div>
     <button id="play" class="primary huge">Play</button>
   </div>
   <div id="endlessPanel" class="panel" hidden>
-    <div class="head"><button class="back small">‹ Back</button><h2>Endless</h2><button id="endlessInfo" class="small" aria-label="Endless enemies and rewards">?</button></div>
+    <div class="head"><button class="back small">‹ Back</button><h2>Endless</h2></div>
     <p id="dailyNote"></p>
-    <div id="endlessList"></div>
+    <div id="endlessCar"></div>
+    <button id="endlessPlay" class="primary huge">Play</button>
   </div>
   <div id="enemyPanel" class="panel" hidden>
     <div class="head"><button class="back small">‹ Back</button><h2 id="enemyTitle">Stage</h2></div>
@@ -63,7 +57,7 @@
     <p id="enemyNote" hidden></p>
     <div id="enemyList"></div>
     <div class="playDock">
-      <label class="stageDifficulty" hidden>Difficulty <select id="infoDifficulty"></select></label>
+      <div class="stageDifficulty" hidden><span>Difficulty</span><div id="infoDifficulty" class="diff" role="group" aria-label="Difficulty"></div><small></small></div>
       <button id="enemyPlay" class="primary">Play</button><small id="playWhy"></small>
     </div>
   </div>
@@ -272,20 +266,20 @@
 <script src="js/maps/snow/enemies.js?v=20261201-gacha-board"></script>
 <script src="js/maps/late-game.js?v=20261201-gacha-board"></script>
 <script src="js/maps/moon-sanctuary.js?v=20261201-gacha-board"></script>
-<script src="js/maps/infinity/map.js?v=20261203-element-endless"></script>
-<script src="js/maps/infinity/enemies.js?v=20261201-gacha-board"></script>
-<script src="js/sprites.js?v=20261201-ninja-theme"></script>
+<script src="js/maps/infinity/map.js?v=20261203-endless-maps"></script>
+<script src="js/maps/infinity/enemies.js?v=20261203-endless-maps"></script>
+<script src="js/sprites.js?v=20261203-endless-maps"></script>
 <script src="js/fx.js?v=20261201-ninja-theme"></script>
 <script src="js/audio.js?v=20261201-gacha-board"></script>
 <script src="js/meta.js?v=20261203-element-endless"></script>
-<script src="js/game.js?v=20261203-element-endless"></script>
+<script src="js/game.js?v=20261203-endless-maps"></script>
 <script src="js/render.js?v=20261203-element-endless"></script>
 <script src="js/ui/hud.js?v=20261203-endless-balance"></script>
 <script src="js/ui/tooltip.js?v=20261203-placement-cap"></script>
-<script src="js/ui/team.js?v=20261203-element-endless"></script>
-<script src="js/ui/stage.js?v=20261203-element-endless"></script>
-<script src="js/ui/pages.js?v=20261203-element-endless"></script>
-<script src="js/ui/result.js?v=20261203-element-endless"></script>
+<script src="js/ui/team.js?v=20261203-endless-maps"></script>
+<script src="js/ui/stage.js?v=20261203-diff-picker"></script>
+<script src="js/ui/pages.js?v=20261203-endless-maps"></script>
+<script src="js/ui/result.js?v=20261203-endless-maps"></script>
 <script src="js/ui/save-transfer.js?v=20261203-element-endless"></script>
 <script src="js/main.js?v=20261203-card-bag"></script>
 </body>
