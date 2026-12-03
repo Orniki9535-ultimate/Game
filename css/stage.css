@@ -66,3 +66,17 @@
 .stageDifficulty { display: flex; align-items: center; gap: 8px; color: #1f3b2b; font-weight: 700; }
 .stageDifficulty select { font: inherit; color: inherit; background: #fff; border: 2px solid #9cc7a8; border-radius: 8px; padding: 5px 8px; }
 
+
+/* Home: two mode buttons. Endless: one card per element. */
+.modes { width: min(100%, 360px); display: grid; gap: 12px; }
+.mode { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; text-align: left; padding: 16px 18px; border-radius: 20px; background: #fff; color: #1f3b2b; border-left: 8px solid var(--mc); box-shadow: 0 5px 0 #9cc7a8; }
+.mode span { grid-row: span 2; font-size: 2.2rem; }
+.mode b { font-size: 1.4rem; }
+.mode small { color: #5b7a66; }
+#dailyNote { margin: 0; font-size: .85rem; color: #5b7a66; text-align: center; }
+#endlessList { width: min(100%, 380px); display: grid; gap: 10px; }
+.ecard { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: #fff; border-left: 6px solid var(--ec); box-shadow: 0 3px 0 #9cc7a8; }
+.ecard .eic { font-size: 2rem; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, var(--ec) 0 45%, transparent 75%); }
+.ecard div { flex: 1; display: grid; gap: 2px; }
+.ecard small { color: #5b7a66; font-size: .78rem; }
+.ecard .daily { font-size: .7rem; font-weight: 800; color: #fff; background: #db2777; border-radius: 99px; padding: 1px 7px; margin-left: 4px; }

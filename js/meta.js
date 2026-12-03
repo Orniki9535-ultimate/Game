@@ -2,7 +2,7 @@
 const owned = k => Boolean(TOWERS[k] && (save.cards[k] > 0 || (!TOWERS[k].moonWeight && TOWERS[k].rarity < 2)));
 let save = { gems: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), team: TOWERS.slice(0, TEAM_SIZE).map(t => t.id),
   cards: CARDS.map(() => 0), pity: RARITY.map(() => 0), stars: {},
-  traits: CARDS.map(() => null), pendingTraits: CARDS.map(() => null), scrolls: 0, bestWave: 1 };   // stars: best 1-3 per cleared map id
+  traits: CARDS.map(() => null), pendingTraits: CARDS.map(() => null), scrolls: 0, bestWave: 1, bestEl: {} };   // stars: best 1-3 per cleared map id
 function loadTraits(entries) {
   return CARDS.map((_, i) => {
     const t = entries?.[i];
@@ -21,6 +21,7 @@ try {
     save.traits = loadTraits(s.traits);
     save.pendingTraits = loadTraits(s.pendingTraits);
     save.scrolls = Math.max(0, s.scrolls | 0);
+    for (const el of ENDLESS_ELS) save.bestEl[el] = Math.max(1, (s.bestEl ? s.bestEl[el] : save.bestWave) | 0);   // older saves: every element starts at the old best
     for (const m of MAPS) if ((s.stars || {})[m.id] > 0) save.stars[m.id] = Math.min(3, s.stars[m.id] | 0);
     if (Array.isArray(s.pity)) save.pity = save.pity.map((_, i) => Math.max(0, s.pity[i] | 0));
   }

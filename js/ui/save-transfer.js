@@ -18,6 +18,7 @@ function parseSaveFile(text) {
   });
   if (!record(s) || !int(s.gems) || !int(s.scrolls) || !int(bestWave) || bestWave < 1 ||
       !record(s.up) || !UPGRADES.every(u => s.up[u.id] === undefined || (int(s.up[u.id]) && s.up[u.id] <= u.max)) ||
+      (s.bestEl !== undefined && (!record(s.bestEl) || !Object.entries(s.bestEl).every(([el, n]) => ENDLESS_ELS.includes(el) && int(n) && n >= 1))) ||
       !record(s.stars) || !Object.entries(s.stars).every(([id, n]) => mapById(id) && int(n) && n <= 3) ||
       !rows(s.cards, CARDS.length, int) || !rows(s.pity, RARITY.length, int) || !validTeam(s.team) ||
       !rows(s.traits, CARDS.length, validTrait) || !rows(s.pendingTraits, CARDS.length, validTrait)) {

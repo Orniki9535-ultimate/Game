@@ -159,12 +159,15 @@ const mapById = id => MAPS.find(m => m.id === id);
 // Elements: one 5-way wheel, each beats the next (Light > Dark > Fire > Ice > Thunder > Light).
 // Towers and stages carry one (or none). A hit on the element it beats does x1.5; on the one that beats it, x0.75; the other two x1.
 const ELEMENTS = {
-  light:   { icon: '✨', name: 'Light',   beats: 'dark' },
-  dark:    { icon: '🌑', name: 'Dark',    beats: 'fire' },
-  fire:    { icon: '🔥', name: 'Fire',    beats: 'ice' },
-  ice:     { icon: '❄️', name: 'Ice',     beats: 'thunder' },
-  thunder: { icon: '⚡', name: 'Thunder', beats: 'light' },
+  light:   { icon: '✨', name: 'Light',   beats: 'dark',    color: '#fde68a' },
+  dark:    { icon: '🌑', name: 'Dark',    beats: 'fire',    color: '#8b5cf6' },
+  fire:    { icon: '🔥', name: 'Fire',    beats: 'ice',     color: '#f97316' },
+  ice:     { icon: '❄️', name: 'Ice',     beats: 'thunder', color: '#67e8f9' },
+  thunder: { icon: '⚡', name: 'Thunder', beats: 'light',   color: '#facc15' },
 };
+// Endless runs one element at a time (all its enemies carry it). The element of the day (by UTC date) pays x DAILY_GEMS gems.
+const ENDLESS_ELS = ['fire', 'ice', 'thunder', 'light', 'dark'], DAILY_GEMS = 1.5;
+const dailyEl = (t = Date.now()) => ENDLESS_ELS[Math.floor(t / 864e5) % ENDLESS_ELS.length];
 const elemK = (atk, def) => !atk || !def ? 1 : ELEMENTS[atk].beats === def ? 1.5 : ELEMENTS[def].beats === atk ? 0.75 : 1;
 const weakTo = el => Object.keys(ELEMENTS).find(k => ELEMENTS[k].beats === el);
 const elemTag = el => el ? ELEMENTS[el].icon + ' ' + ELEMENTS[el].name : '';

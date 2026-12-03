@@ -1,6 +1,7 @@
-// Stage carousel on the home screen: swipe (native scroll-snap) or use the arrows; Play starts the one in view.
+// Stage carousel (Stages page): swipe (native scroll-snap) or use the arrows; Play starts the one in view. Endless has its own page.
+const STAGES = MAPS.filter(m => m.waves);
 let cur = 0;
-try { cur = Math.max(0, MAPS.findIndex(m => m.id === localStorage.getItem('critMap'))) } catch (e) {}
+try { cur = Math.max(0, STAGES.findIndex(m => m.id === localStorage.getItem('critMap'))) } catch (e) {}
 const stageDifficulties = new Map();
 const difficultyOf = m => hasStageMultipliers(m) ? stageDifficulties.get(m.id) ?? 1 : 1;
 const playStage = m => { setMap(m, difficultyOf(m)); show('game'); };
@@ -13,24 +14,24 @@ function showDifficulty(id, m) {
   select.value = difficultyOf(m);
 }
 $('homeDifficulty').onchange = () => {
-  stageDifficulties.set(MAPS[cur].id, Number($('homeDifficulty').value));
+  stageDifficulties.set(STAGES[cur].id, Number($('homeDifficulty').value));
   showStage();
 };
 function renderStages() {
-  $('stages').replaceChildren(...MAPS.map(m => {
+  $('stages').replaceChildren(...STAGES.map(m => {
     const el = document.createElement('div'), lock = !unlocked(m);
     el.className = 'stage' + (lock ? ' locked' : '');
     el.innerHTML = `<div class="scard" style="--mc:${m.color}"><div class="shot"><img src="${m.thumb ||= m.bg.toDataURL()}" alt="">${lock ? '<span class="lock">🔒</span>' : ''}<button class="info" aria-label="Enemies in ${m.name}">?</button><button class="info gift" aria-label="Rewards in ${m.name}">🎁</button></div>
       <b class="ribbon">${m.name} <span class="tag" style="background:${m.color}">${m.label}</span></b>
       <small>${lock ? 'Clear ' + MAPS.find(n => n.id === m.needs).name + ' to unlock'
-        : m.waves ? `${m.waves} waves · ${m.lives} lives · clear +${m.clear * (save.stars[m.id] ? 1 : 2)} gems at ×1` : `Never ends · best wave ${best}`}</small>
+        : m.waves ? `${m.waves} waves · ${m.lives} lives · clear +${m.clear * (save.stars[m.id] ? 1 : 2)} gems at ×1` : `Never ends · best wave ${save.bestWave}`}</small>
       ${!lock && m.difficultyAfterClear && !hasStageMultipliers(m) ? '<small>Clear once to unlock ×2–×5</small>' : ''}
       <span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span></div>`;
     el.querySelector('.info').onclick = () => showInfo(m, 'enemies');
     el.querySelector('.gift').onclick = () => showInfo(m, 'rewards');
     return el;
   }));
-  $('dots').innerHTML = MAPS.map(() => '<i></i>').join('');
+  $('dots').innerHTML = STAGES.map(() => '<i></i>').join('');
   goStage(cur);
 }
 // Stage info page ("?" opens Enemies, "🎁" opens Rewards): built from the same data the game and endRun() use.
@@ -64,7 +65,7 @@ function abilities(E, m) {                                    // [icon, short la
 let infoMap, infoView = 'enemies';
 $('infoDifficulty').onchange = () => {
   stageDifficulties.set(infoMap.id, Number($('infoDifficulty').value));
-  showDifficulty('homeDifficulty', MAPS[cur]);
+  showDifficulty('homeDifficulty', STAGES[cur]);
   showInfo(infoMap, infoView);
 };
 for (const b of $('infoSeg').children) b.onclick = () => showInfo(infoMap, b.dataset.v);
@@ -76,7 +77,7 @@ function showInfo(m, view) {
   $('enemyTitle').textContent = m.name;
   $('stageHead').style.setProperty('--mc', m.color);
   $('stageHead').innerHTML = `<img src="${m.thumb ||= m.bg.toDataURL()}" alt=""><div><b>${m.name}</b><span class="tag" style="background:${m.color}">${m.label}</span>
-    <small>${m.waves ? `${m.waves} waves · ${m.lives} lives` : 'Never ends · best wave ' + best}</small>${m.element ? `<small>Enemies: ${elemTag(m.element)} · weak to ${elemTag(weakTo(m.element))}</small>` : ''}<span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span></div>`;
+    <small>${m.waves ? `${m.waves} waves · ${m.lives} lives` : 'Never ends · best wave ' + save.bestWave}</small>${m.element ? `<small>Enemies: ${elemTag(m.element)} · weak to ${elemTag(weakTo(m.element))}</small>` : ''}<span class="srow">${m.waves ? starRow(save.stars[m.id] || 0) : '♾️'}</span></div>`;
   const R = m.rotate, src = infinityStages();
   $('enemyNote').hidden = view !== 'enemies' || !(R || m.alternatePaths?.length);
   if (R) $('enemyNote').textContent = src.map((n, i) => `Waves ${i * R.every + 1}–${(i + 1) * R.every}: ${n.name}`).join(' · ') +
@@ -108,31 +109,53 @@ function showInfo(m, view) {
       (!m.waves && m.scrollsPerBoss ? tile(RIC.scroll, '+' + m.scrollsPerBoss, 'scroll per boss') : '') + '</div>' +
       (m.waves ? `<div class="starRules">${[[1, 'Clear the stage'], [2, 'Half or more lives left'], [3, 'No lives lost']].map(([n, t]) =>
         `<div class="${got >= n ? 'got' : ''}"><span class="srow">${starRow(n)}</span>${t}</div>`).join('')}</div>`
-        : `<p>Endless: earn gems for every wave and boss. Best wave so far: <b>${best}</b>.</p>`);
+        : `<p>Endless: earn gems for every wave and boss. Best wave so far: <b>${save.bestWave}</b>.</p>`);
   }
   const lock = !unlocked(m), short = save.team.length !== TEAM_SIZE;
   $('enemyPlay').disabled = lock || short; $('enemyPlay').textContent = 'Play ' + m.name;
   $('playWhy').textContent = lock ? `Clear ${mapById(m.needs).name} to unlock` : short ? `Team needs ${TEAM_SIZE} critters`
     : m.difficultyAfterClear && !hasStageMultipliers(m) ? 'Clear once to unlock ×2–×5' : '';
-  $('enemyPlay').onclick = () => playStage(m);
+  $('enemyPlay').onclick = () => m.rotate ? tab('endlessPanel') : playStage(m);   // Endless: pick an element first
+  if (m.rotate) $('enemyPlay').textContent = 'Choose an element';
+  backTo = m.rotate ? 'endlessPanel' : 'stagePanel';
   tab('enemyPanel');
 }
 function goStage(i, smooth) {
-  cur = Math.max(0, Math.min(MAPS.length - 1, i)); const s = $('stages');
+  cur = Math.max(0, Math.min(STAGES.length - 1, i)); const s = $('stages');
   s.scrollTo({ left: cur * s.clientWidth, behavior: smooth ? 'smooth' : 'instant' });
   showStage();
 }
 function showStage() {
   [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === cur));
-  $('prevMap').disabled = cur === 0; $('nextMap').disabled = cur === MAPS.length - 1;
-  try { localStorage.setItem('critMap', MAPS[cur].id) } catch (e) {}
-  showDifficulty('homeDifficulty', MAPS[cur]);
+  $('prevMap').disabled = cur === 0; $('nextMap').disabled = cur === STAGES.length - 1;
+  try { localStorage.setItem('critMap', STAGES[cur].id) } catch (e) {}
+  showDifficulty('homeDifficulty', STAGES[cur]);
   updatePlay();
 }
-const updatePlay = () => $('play').disabled = save.team.length !== TEAM_SIZE || !unlocked(MAPS[cur]);
+const updatePlay = () => $('play').disabled = save.team.length !== TEAM_SIZE || !unlocked(STAGES[cur]);
 $('stages').addEventListener('scroll', () => {
   const s = $('stages'), i = Math.round(s.scrollLeft / s.clientWidth);
   if (s.clientWidth && i !== cur) { cur = i; showStage(); }
 });
 $('prevMap').onclick = () => goStage(cur - 1, true);
 $('nextMap').onclick = () => goStage(cur + 1, true);
+
+// Endless page: one run per element, all open at once. The element of the day pays x DAILY_GEMS gems.
+let backTo = 'home';                                          // where the stage info page's Back goes
+const playEndless = el => { endlessEl = el; setMap(mapById('infinity')); show('game'); };
+function renderEndless() {
+  const today = dailyEl(), left = 864e5 - Date.now() % 864e5, short = save.team.length !== TEAM_SIZE;
+  $('dailyNote').innerHTML = `Today's element: <b>${elemTag(today)}</b> · ×${DAILY_GEMS} gems · changes in ${Math.floor(left / 36e5)}h ${Math.floor(left / 6e4) % 60}m`;
+  $('endlessList').replaceChildren(...ENDLESS_ELS.map(el => {
+    const E = ELEMENTS[el], card = document.createElement('div');
+    card.className = 'ecard'; card.style.setProperty('--ec', E.color);
+    card.innerHTML = `<span class="eic">${E.icon}</span><div><b>${E.name} Endless${el === today ? `<span class="daily">TODAY ×${DAILY_GEMS} 💎</span>` : ''}</b>
+      <small>Strong here: ${elemTag(weakTo(el))} · Weak here: ${elemTag(E.beats)}</small><small>Best wave <b>${save.bestEl[el] || 1}</b></small></div>
+      <button class="primary" ${short ? 'disabled' : ''}>Play</button>`;
+    card.querySelector('button').onclick = () => playEndless(el);
+    return card;
+  }));
+}
+$('toStages').onclick = () => tab('stagePanel');
+$('toEndless').onclick = () => tab('endlessPanel');
+$('endlessInfo').onclick = () => showInfo(mapById('infinity'), 'enemies');
