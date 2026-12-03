@@ -61,7 +61,7 @@ function renderTraits(rolled) {
     $(id).disabled = !owned(traitK) || save[currency] < cost;
     $(id).firstChild.textContent = pending ? 'Roll again ' : current ? 'Reroll trait ' : 'Roll trait ';
   }
-  el.innerHTML = `<img src="${TOWER_IMG[traitK]}" alt=""><b style="color:${RARITY[T.rarity].color}">${elemIcon(T)}${T.name}</b>${starsHTML(stars(traitK))}${pending ? '<small>Current Trait</small>' : ''}${traitHTML(traitK)}`;
+  el.innerHTML = `${elemIcon(T, 'elem ebadge right')}<img src="${TOWER_IMG[traitK]}" alt=""><b style="color:${RARITY[T.rarity].color}">${T.name}</b>${starsHTML(stars(traitK))}${pending ? '<small>Current Trait</small>' : ''}${traitHTML(traitK)}`;
   el.style.setProperty('--rc', RARITY[T.rarity].color);
   $('pendingTrait').hidden = !pending;
   $('pendingTraitResult').innerHTML = pending ? `<b>New Trait</b>${traitHTML(traitK, pending)}` : '';
@@ -75,7 +75,7 @@ function renderTraits(rolled) {
     const H = TOWERS[k], R = RARITY[H.rarity], b = document.createElement('button');
     b.className = 'tcard r-' + R.name.toLowerCase() + (k === traitK ? ' on' : '');
     b.style.setProperty('--rc', R.color);
-    b.innerHTML = `<i class="rtag">${R.name}</i><img src="${TOWER_IMG[k]}" alt=""><b style="color:${R.color}">${elemIcon(H)}${H.name}</b>${starsHTML(stars(k))}${traitHTML(k)}`;
+    b.innerHTML = `<i class="rtag">${R.name}</i>${elemIcon(H, 'elem ebadge right')}<img src="${TOWER_IMG[k]}" alt=""><b style="color:${R.color}">${H.name}</b>${starsHTML(stars(k))}${traitHTML(k)}`;
     b.onclick = () => { traitK = k; renderTraits(); };
     return b;
   }));

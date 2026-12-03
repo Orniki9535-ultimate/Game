@@ -22,6 +22,8 @@
 .ebadge { position: absolute; top: 4px; left: 4px; margin: 0; font-size: 14px; line-height: 1; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
 #bar .ebadge { font-size: 13px; }
 .ucards .ebadge { top: 18px; left: 5px; font-size: 15px; }
+.ebadge.right { top: 5px; left: auto; right: 5px; }
+#traitShow .ebadge { top: 8px; right: 10px; font-size: 20px; }
 .pullGrid .ebadge { top: 10px; left: 3px; font-size: 11px; }
 #bar .tags svg { width: 14px; height: 14px; }
 .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: .8rem; }
