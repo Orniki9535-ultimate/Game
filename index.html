@@ -7,10 +7,10 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 3h10l4 5-9 10L1 8z' fill='%237dd3fc' stroke='%23036aA1' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M1 8h18M7 3l3 15 3-15' fill='none' stroke='%23036aa1' stroke-width='1'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Mali:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="css/base.css?v=20261204-team-help">
-<link rel="stylesheet" href="css/team.css?v=20261204-team-help">
+<link rel="stylesheet" href="css/team.css?v=20261204-help-list">
 <link rel="stylesheet" href="css/pages.css?v=20261204-landscape">
 <link rel="stylesheet" href="css/gacha.css?v=20261204-landscape">
-<link rel="stylesheet" href="css/tip.css?v=20261204-landscape">
+<link rel="stylesheet" href="css/tip.css?v=20261204-help-list">
 <link rel="stylesheet" href="css/stage.css?v=20261204-landscape">
 <link rel="stylesheet" href="css/pullfx.css?v=20261204-landscape">
 </head>
@@ -217,8 +217,34 @@
 <dialog id="teamGuide" aria-labelledby="teamGuideTitle">
   <form method="dialog" class="savePanel">
     <div class="head"><h2 id="teamGuideTitle">How to build a team</h2><button class="small">Close</button></div>
-    <p>Tap a critter to see its stats and add it, tap a slot to remove it. You need 5 critters to play. Epic and rarer critters unlock when pulled in the Gacha; stars boost damage.</p>
-    <p class="legend"><span><svg class="ic"><use href="#t-single"/></svg>Single</span><span><svg class="ic"><use href="#t-aoe"/></svg>Area (AoE)</span><span><svg class="ic"><use href="#t-cc"/></svg>Slow (CC)</span><span><svg class="ic"><use href="#t-gold"/></svg>Gold</span><span><svg class="ic"><use href="#t-buff"/></svg>Support</span><span><svg class="ic"><use href="#t-summon"/></svg>Summoner</span><span>✨›🌑›🔥›❄️›⚡ Elements</span></p>
+    <h3>Elements</h3>
+    <svg class="elWheel" viewBox="0 0 220 206" role="img" aria-label="Element wheel: Light beats Dark, Dark beats Fire, Fire beats Ice, Ice beats Thunder, Thunder beats Light">
+      <defs><marker id="elArrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#22c55e"/></marker></defs>
+      <g stroke="#22c55e" stroke-width="3.5" stroke-linecap="round" marker-end="url(#elArrow)"><path d="M130 55L148 68"/><path d="M165 109L158 131"/><path d="M124 159L101 159"/><path d="M63 136L57 114"/><path d="M67 71L86 58"/></g>
+      <g text-anchor="middle" font-size="20"><circle cx="110" cy="40" r="21" fill="#fde68a"/><text x="110" y="47">✨</text><circle cx="173" cy="86" r="21" fill="#c4b5fd"/><text x="173" y="93">🌑</text>
+        <circle cx="149" cy="159" r="21" fill="#fdba74"/><text x="149" y="166">🔥</text><circle cx="71" cy="159" r="21" fill="#a5f3fc"/><text x="71" y="166">❄️</text><circle cx="47" cy="86" r="21" fill="#fde047"/><text x="47" y="93">⚡</text></g>
+      <g text-anchor="middle" font-size="11" font-weight="700" fill="currentColor"><text x="154" y="44" text-anchor="start">Light</text><text x="173" y="122">Dark</text><text x="149" y="196">Fire</text><text x="71" y="196">Ice</text><text x="47" y="122">Thunder</text>
+        <text x="110" y="102" font-size="13" fill="#16a34a">beats ➜</text><text x="110" y="118" font-size="12">x1.5 dmg</text></g>
+    </svg>
+    <ul class="helpList">
+      <li><b class="good">x1.5</b> damage to the element it points at</li>
+      <li><b class="bad">x0.75</b> damage to the element that points at it</li>
+      <li><b>x1</b> against the other two</li>
+    </ul>
+    <h3>Building your team</h3>
+    <ul class="helpList">
+      <li>👆 Tap a critter to see its stats and add it</li>
+      <li>✖️ Tap a lineup slot to remove it</li>
+      <li>5️⃣ You need 5 critters to play</li>
+      <li>🎁 Epic and rarer critters unlock when pulled in the Gacha</li>
+      <li>⭐ Stars boost damage</li>
+    </ul>
+    <h3>Role icons</h3>
+    <ul class="helpList roles">
+      <li><svg class="ic"><use href="#t-single"/></svg>Single target</li><li><svg class="ic"><use href="#t-aoe"/></svg>Area (AoE)</li>
+      <li><svg class="ic"><use href="#t-cc"/></svg>Slows (CC)</li><li><svg class="ic"><use href="#t-gold"/></svg>Makes gold</li>
+      <li><svg class="ic"><use href="#t-buff"/></svg>Support</li><li><svg class="ic"><use href="#t-summon"/></svg>Summoner</li>
+    </ul>
   </form>
 </dialog>
 <dialog id="statusGuide" aria-labelledby="statusTitle">

@@ -47,7 +47,14 @@
 #teamPanel .tcard img { width: 46px; height: 46px; }
 #teamPanel .tcard .trait { min-height: 0; font-size: .62rem; }
 #teamPanel .tcard.on { background: linear-gradient(180deg, #f0fdf4 55%, #bbf7d0); border-color: #22c55e; }
-#teamGuide p { max-width: none; }
+#teamGuide { max-height: 88vh; }
+#teamGuide .savePanel { gap: 8px; }
+#teamGuide h3 { margin: 6px 0 0; font-size: 1rem; color: var(--ink-2); }
+.elWheel { width: min(100%, 230px); justify-self: center; color: var(--ink); }
+.helpList { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: .85rem; color: var(--text); }
+.helpList li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: var(--soft); }
+.helpList .good { color: #16a34a; } .helpList .bad { color: #dc2626; }
+.helpList.roles { grid-template-columns: 1fr 1fr; }
 .ucards .tcard { padding-top: 16px; border-color: var(--rc); background: linear-gradient(180deg, #fff 55%, color-mix(in srgb, var(--rc) 20%, #fff)); }
 .ucards .rtag { position: absolute; top: -3px; left: -3px; padding: 1px 7px; border-radius: 11px 0 9px 0; background: var(--rc); color: #fff; font: 800 .6rem var(--font); text-transform: uppercase; }
 .ucards .r-epic { box-shadow: 0 4px 0 var(--line), 0 0 10px #a78bfa; }
