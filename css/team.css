@@ -50,7 +50,7 @@
 #teamGuide { max-height: 88vh; }
 #teamGuide .savePanel { gap: 8px; }
 #teamGuide h3 { margin: 6px 0 0; font-size: 1rem; color: var(--ink-2); }
-.elWheel { width: min(100%, 230px); justify-self: center; color: var(--ink); }
+.elWheel { width: min(100%, 250px); margin: 4px 0; justify-self: center; color: var(--ink); }
 .helpList { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: .85rem; color: var(--text); }
 .helpList li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: var(--soft); }
 .helpList .good { color: #16a34a; } .helpList .bad { color: #dc2626; }
