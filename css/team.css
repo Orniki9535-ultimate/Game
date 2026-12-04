@@ -30,13 +30,13 @@
 .ucards .tcard.on::after { content: '✓'; position: absolute; bottom: -8px; right: -8px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #22c55e; color: #fff; font-size: .85rem; border: 2px solid #fff; }
 .ucards .tcard.locked { filter: grayscale(1); box-shadow: 0 4px 0 var(--line); }
 .ucards .tcard.locked::after { content: '🔒'; position: absolute; top: 40px; font-size: 1.1rem; }
-#dock { display: flex; gap: 6px; width: min(100%, 420px); }
+#dock { display: flex; flex-direction: column; gap: 10px; width: min(100%, 420px); }
 #bar { flex: 1; min-width: 0; display: flex; justify-content: center; gap: 6px; }
-/* Placed-critters list: a tall yellow button beside the team bar. */
-#listBtn { flex: none; width: 46px; flex-direction: column; justify-content: center; gap: 2px; padding: 4px 0; border-radius: 12px; font-size: 1.3rem;
+/* Placed-critters list: a long yellow button under the team bar. */
+#listBtn { justify-content: center; gap: 8px; padding: 10px; border-radius: 12px; font-size: 1.3rem;
   background: #fcd34d; color: #713f12; box-shadow: 0 4px 0 #d49b0b; }
 #listBtn:active:not(:disabled) { box-shadow: 0 1px 0 #d49b0b; }
-#listBtn small { font-size: .62rem; font-weight: 800; }
+#listBtn small { font-size: 1rem; font-weight: 800; }
 #bar button { flex: 1; flex-direction: column; gap: 1px; padding: 3px 3px 1px; border: 3px solid transparent; min-width: 0; }
 /* Card on top, build count in a tab under it, both inside the rarity frame. */
 #bar .card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 4px 2px 5px; border: 2px solid color-mix(in srgb, var(--rc) 65%, #1e293b); border-radius: 10px; background: #fff; }
