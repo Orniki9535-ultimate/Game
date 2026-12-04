@@ -1,9 +1,8 @@
 // Characters are drawn once with canvas paths into offscreen canvases, then blitted each frame.
 const SPR_RES = 3, OUTLINE = '#2b1d14';
 const NINJA_CRESTS = Object.fromEntries(Object.entries(MOON_SKILL_ICONS).map(([id, path]) => [id, new Path2D(path)]));
-// Star (20x20) and left wing (24x16, tip at x=0, root at x=24). Shared by canvas (Path2D) and the HTML <symbol>s.
+// Star (20x20). Shared by canvas (Path2D) and the HTML <symbol>s.
 const STAR_D = 'M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L10 14.8l-5.2 2.8 1-5.8L1.5 7.7l5.9-.8z';
-const WING_D = 'M24 7C20 1 11 0 1 1c3 1.5 5 2.6 6 3.6C4 4.6 2 5.2 0 6.6c3 .6 5 1.2 6.6 2.2C4.5 9 3 9.8 2 11.4c4 .4 7 .4 9.6-.4C10 12.6 9.6 14 10 15.6c6-1.4 11-4.4 14-8.6z';
 
 function sprite(size, draw) {
   const c = document.createElement('canvas');
