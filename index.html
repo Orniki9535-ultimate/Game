@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Critter Defense</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 3h10l4 5-9 10L1 8z' fill='%237dd3fc' stroke='%23036aA1' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M1 8h18M7 3l3 15 3-15' fill='none' stroke='%23036aa1' stroke-width='1'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/base.css?v=20261203-card-bag">
-<link rel="stylesheet" href="css/team.css?v=20261203-placement-cap">
-<link rel="stylesheet" href="css/pages.css?v=20261203-endless-shop">
-<link rel="stylesheet" href="css/gacha.css?v=20261203-endless-maps">
-<link rel="stylesheet" href="css/tip.css?v=20261201-gacha-board">
-<link rel="stylesheet" href="css/stage.css?v=20261203-diff-picker">
-<link rel="stylesheet" href="css/pullfx.css?v=20261201-gacha-board">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Mali:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="css/base.css?v=20261204-landscape">
+<link rel="stylesheet" href="css/team.css?v=20261204-list-bottom">
+<link rel="stylesheet" href="css/pages.css?v=20261204-landscape">
+<link rel="stylesheet" href="css/gacha.css?v=20261204-landscape">
+<link rel="stylesheet" href="css/tip.css?v=20261204-landscape">
+<link rel="stylesheet" href="css/stage.css?v=20261204-landscape">
+<link rel="stylesheet" href="css/pullfx.css?v=20261204-landscape">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -187,7 +188,7 @@
     </div>
   </div>
 </div>
-<div id="bar"></div>
+<div id="dock"><div id="bar"></div><button id="listBtn" type="button" aria-label="Placed critters">📋<small>Critters on board</small></button></div>
 <div id="act" hidden>
   <button id="upg" class="primary">Upgrade <span class="cost"><i class="coin"></i><span id="upCost">-</span></span></button>
   <button id="sell">Sell <span class="cost"><i class="coin"></i><span id="sellVal">-</span></span></button>
@@ -201,6 +202,12 @@
     <div id="bagStats" class="bagList"></div>
     <h3>Cards taken · <span id="bagCount">0</span></h3>
     <div id="bagCards" class="bagList"></div>
+  </form>
+</dialog>
+<dialog id="towerList" aria-labelledby="towerTitle">
+  <form method="dialog" class="savePanel">
+    <div class="head"><h2 id="towerTitle">📋 On the board</h2><span class="cost"><i class="coin"></i><b id="towerGold">0</b></span><button class="small">Close</button></div>
+    <div id="towerRows" class="bagList"></div>
   </form>
 </dialog>
 <dialog id="statusGuide" aria-labelledby="statusTitle">
@@ -274,13 +281,13 @@
 <script src="js/meta.js?v=20261203-element-endless"></script>
 <script src="js/game.js?v=20261203-endless-maps"></script>
 <script src="js/render.js?v=20261203-element-endless"></script>
-<script src="js/ui/hud.js?v=20261203-endless-balance"></script>
-<script src="js/ui/tooltip.js?v=20261203-placement-cap"></script>
+<script src="js/ui/hud.js?v=20261204-landscape"></script>
+<script src="js/ui/tooltip.js?v=20261204-landscape"></script>
 <script src="js/ui/team.js?v=20261203-endless-maps"></script>
 <script src="js/ui/stage.js?v=20261203-diff-picker"></script>
 <script src="js/ui/pages.js?v=20261203-endless-maps"></script>
 <script src="js/ui/result.js?v=20261203-endless-maps"></script>
 <script src="js/ui/save-transfer.js?v=20261203-element-endless"></script>
-<script src="js/main.js?v=20261203-card-bag"></script>
+<script src="js/main.js?v=20261204-tower-list"></script>
 </body>
 </html>

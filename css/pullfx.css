@@ -5,13 +5,13 @@
 .gachaRates summary::-webkit-details-marker { display: none; }
 .gachaRates summary::before { content: '▸'; color: var(--c); transition: transform .2s; }
 .gachaRates details[open] summary::before { transform: rotate(90deg); }
-.gachaRates summary span { margin-left: auto; font-weight: 700; color: #1f3b2b; }
+.gachaRates summary span { margin-left: auto; font-weight: 700; color: var(--ink); }
 .rateList { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; padding: 0 8px; }
 .rateList button { flex-direction: column; align-items: center; text-align: center; gap: 0; padding: 4px 2px; background: none; box-shadow: none; border-radius: 10px; }
 .rateList button:active { transform: scale(.94); box-shadow: none; }
 .rateList button.locked img { filter: brightness(0) opacity(.3); }
 .rateList img { width: 40px; height: 40px; }
-.rateList small { font-size: .72rem; font-weight: 700; color: #1f3b2b !important; }
+.rateList small { font-size: .72rem; font-weight: 700; color: var(--ink) !important; }
 .rateList .new img { filter: grayscale(1) opacity(.45); }
 .gachaRates .rateEach { display: block; padding: 2px 10px 6px; }
 .rainbow, .gachaRates .r-secret summary b { background: linear-gradient(90deg, #f43f5e, #f59e0b, #84cc16, #06b6d4, #8b5cf6, #f43f5e) 0 0 / 200% 100%;
@@ -46,7 +46,7 @@
 #pullFx .front { background: #fff; transform: rotateY(180deg); box-shadow: 0 0 40px var(--c); }
 #pullFx .front img { width: 96px; height: 96px; }
 #pullFx .front b { font-size: 1.3rem; color: var(--c); }
-#pullFx .front span { font-weight: 700; color: #1f3b2b; font-size: .9rem; text-align: center; padding: 0 6px; }
+#pullFx .front span { font-weight: 700; color: var(--ink); font-size: .9rem; text-align: center; padding: 0 6px; }
 #pullFx.fx-secret .front { border-color: #fde047; box-shadow: 0 0 30px #22d3ee, 0 0 70px #f472b6; }
 #pullFx.fx-secret .front b { font-size: 1.6rem; font-weight: 900; }
 

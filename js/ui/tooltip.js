@@ -14,7 +14,7 @@ function show(screen) {                                       // 'lobby' | 'game
   $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true; askEnd(false);
   if (screen === 'lobby') { tab('home'); renderLobby(); } else {
     start(); buildBar(); setPaused(false); waveSeen = 0; runBest = best;
-    if (!tipShown) { tipShown = true; toast('Pick a critter below, then tap the grass to build it. Tap a tower to upgrade or sell it.', false, 4500); }
+    if (!tipShown) { tipShown = true; toast('Pick a critter from your team, then tap the grass to build it. Tap a tower to upgrade or sell it.', false, 4500); }
   }
 }
 let tipShown = false;                                         // how-to toast: first run of the session only

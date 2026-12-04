@@ -15,7 +15,7 @@ function catchUp(sec) {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = Date.now();                 // wall clock: performance.now() can stall while asleep
-  else if (hiddenAt && !$('game').hidden && !paused && $('confirmEnd').hidden && !$('statusGuide').open && !$('bag').open) catchUp((Date.now() - hiddenAt) / 1000);
+  else if (hiddenAt && !$('game').hidden && !paused && $('confirmEnd').hidden && !$('statusGuide').open && !$('bag').open && !$('towerList').open) catchUp((Date.now() - hiddenAt) / 1000);
 });
 
 setMap(MAPS[0]); start(); show('lobby');
@@ -23,7 +23,7 @@ if (oldRefund) { $('refundGems').textContent = oldRefund; $('refundPop').showMod
 let last = performance.now();
 (function loop(t) {
   const dt = Math.min((t - last) / 1000, 0.1); last = t;
-  if (!$('game').hidden) { const frozen = paused || !$('confirmEnd').hidden || $('statusGuide').open || $('bag').open; if (!frozen) update(dt * speed); draw(frozen ? 0 : dt); hud(); }
+  if (!$('game').hidden) { const frozen = paused || !$('confirmEnd').hidden || $('statusGuide').open || $('bag').open || $('towerList').open; if (!frozen) update(dt * speed); draw(frozen ? 0 : dt); hud(); }
   updateTip();
   requestAnimationFrame(loop);
 })(last);
