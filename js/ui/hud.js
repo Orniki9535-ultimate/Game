@@ -11,7 +11,7 @@ let waveSeen = 0, waveTotal = 0, waveBoss = false;            // wave progress b
 function hud() {
   if (over) { if (!$('confirmEnd').hidden) askEnd(false); if (paused) { paused = false; $('toast').hidden = true; } }  // run ended while paused: drop the sticky popup
   $('wave').textContent = map.waves ? wave + '/' + map.waves : wave; $('bestPill').hidden = !!map.waves; $('gold').textContent = gold; $('lives').textContent = lives;
-  $('best').textContent = best; $('quit').disabled = over; $('bagBtn').hidden = !!map.waves; $('cards').hidden = !picking || over;
+  $('best').textContent = best; $('quit').disabled = over; $('bagBtn').hidden = !!map.waves; $('listBtn').disabled = over; $('cards').hidden = !picking || over;
   const tw = sel >= 0 ? grid[sel] : null;
   $('upCost').textContent = !tw ? '-' : tw.lv >= lvMax() ? 'Max' : spent(tw);
   $('sellVal').textContent = !tw ? '-' : refund(tw);
@@ -72,6 +72,25 @@ function renderBag() {
     t.map((c, r) => c ? `<u style="--rc:${RARITY[CARD_TIERS[r].r].color}">${RARITY[CARD_TIERS[r].r].name} ×${c}</u>` : '').join('')}</em></div>`).join('');
 }
 $('bagBtn').onclick = () => { renderBag(); $('bag').showModal(); };
+
+// Placed critters: upgrade or sell any tower from one list. The game freezes while it is open (main.js).
+function renderTowers() {
+  $('towerGold').textContent = gold;
+  const rows = grid.flatMap((tw, i) => tw ? [[tw, i]] : []);
+  $('towerRows').replaceChildren(...rows.map(([tw, i]) => {
+    const T = TOWERS[tw.t], max = tw.lv >= lvMax(), d = document.createElement('div');
+    d.style.setProperty('--rc', RARITY[T.rarity].color);
+    d.innerHTML = `<img src="${TOWER_IMG[tw.t]}" alt=""><span><b>${T.name}</b><small>Lv ${tw.lv + 1}${max ? ' · MAX' : ''}</small></span>
+      <button type="button" class="small primary" ${max || gold < spent(tw) ? 'disabled' : ''}>${max ? 'Max' : 'Upgrade ' + coin(spent(tw))}</button>
+      <button type="button" class="small sellBtn">Sell ${coin(refund(tw))}</button>`;
+    const [up, sl] = d.querySelectorAll('button');
+    up.onclick = () => { sel = i; upgrade(); sel = -1; renderTowers(); };   // upgrade()/sell() act on the selected tower
+    sl.onclick = () => { sel = i; sell(); renderTowers(); };
+    return d;
+  }));
+  if (!rows.length) $('towerRows').innerHTML = '<p>No critters on the board yet.</p>';
+}
+$('listBtn').onclick = () => { sel = -1; renderTowers(); $('towerList').showModal(); };
 
 cv.addEventListener('pointerdown', ev => {
   if (paused) return setPaused(false);                        // tapping the frozen board resumes

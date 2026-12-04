@@ -6,7 +6,7 @@
 <title>Critter Defense</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 3h10l4 5-9 10L1 8z' fill='%237dd3fc' stroke='%23036aA1' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M1 8h18M7 3l3 15 3-15' fill='none' stroke='%23036aa1' stroke-width='1'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Mali:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="css/base.css?v=20261204-pastel">
+<link rel="stylesheet" href="css/base.css?v=20261204-tower-list">
 <link rel="stylesheet" href="css/team.css?v=20261204-pastel">
 <link rel="stylesheet" href="css/pages.css?v=20261204-pastel">
 <link rel="stylesheet" href="css/gacha.css?v=20261204-pastel">
@@ -147,6 +147,7 @@
     <button id="pauseBtn" class="ib" aria-label="Pause"><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor"><path class="pz" d="M5 3h3.5v14H5zM11.5 3H15v14h-3.5z"/><path class="pl" d="M6 3l11 7-11 7z"/></svg></button>
     <button id="speed" class="ib" aria-label="Game speed"><span id="speedTxt">×1</span></button>
     <button id="snd" class="ib" aria-label="Toggle sound"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+    <button id="listBtn" class="ib" type="button" aria-label="Placed critters">📋</button>
     <button id="bagBtn" class="ib" type="button" aria-label="Card bag" hidden>🎒</button>
     <button id="statusHelp" class="ib" type="button" aria-label="Status effects">?</button>
     <button id="quit" class="ib" aria-label="End run">✕</button>
@@ -203,6 +204,12 @@
     <div id="bagStats" class="bagList"></div>
     <h3>Cards taken · <span id="bagCount">0</span></h3>
     <div id="bagCards" class="bagList"></div>
+  </form>
+</dialog>
+<dialog id="towerList" aria-labelledby="towerTitle">
+  <form method="dialog" class="savePanel">
+    <div class="head"><h2 id="towerTitle">📋 On the board</h2><span class="cost"><i class="coin"></i><b id="towerGold">0</b></span><button class="small">Close</button></div>
+    <div id="towerRows" class="bagList"></div>
   </form>
 </dialog>
 <dialog id="statusGuide" aria-labelledby="statusTitle">
@@ -276,13 +283,13 @@
 <script src="js/meta.js?v=20261203-element-endless"></script>
 <script src="js/game.js?v=20261203-endless-maps"></script>
 <script src="js/render.js?v=20261203-element-endless"></script>
-<script src="js/ui/hud.js?v=20261203-endless-balance"></script>
+<script src="js/ui/hud.js?v=20261204-tower-list"></script>
 <script src="js/ui/tooltip.js?v=20261203-placement-cap"></script>
 <script src="js/ui/team.js?v=20261203-endless-maps"></script>
 <script src="js/ui/stage.js?v=20261203-diff-picker"></script>
 <script src="js/ui/pages.js?v=20261203-endless-maps"></script>
 <script src="js/ui/result.js?v=20261203-endless-maps"></script>
 <script src="js/ui/save-transfer.js?v=20261203-element-endless"></script>
-<script src="js/main.js?v=20261203-card-bag"></script>
+<script src="js/main.js?v=20261204-tower-list"></script>
 </body>
 </html>
