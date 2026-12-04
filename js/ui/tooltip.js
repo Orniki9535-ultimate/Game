@@ -3,12 +3,11 @@
 const TAGS = { single: 'Single target', aoe: 'Area damage (AoE)', cc: 'Slows enemies (CC)', gold: 'Makes gold', buff: 'Support: buffs nearby allies', summon: 'Summoner: calls walls or wisps' };
 const tagsOf = T => T.farm ? ['gold'] : T.buff ? ['buff', ...(T.skill && T.skill.rich ? ['gold'] : [])] : T.walls ? ['summon', 'cc'] : T.wisps ? ['summon'] : [T.splash ? 'aoe' : 'single', ...(T.slow ? ['cc'] : [])];
 const tagsHTML = T => `${elemIcon(T, 'elem ebadge')}<span class="tags">${tagsOf(T).map(t => `<svg aria-label="${TAGS[t]}"><title>${TAGS[t]}</title><use href="#t-${t}"/></svg>`).join('')}</span>`;
-// Same rule as drawStars(): 1-5 plain stars; 6-10 show (n-5) glowing stars with wings either side.
+// Same rule as drawStars(): max 5 stars; above 5, the first (n-5) get a purple outline.
 function starsHTML(n) {
   if (!n) return '<span class="stars"></span>';
-  const f = n > 5, star = `<svg><use href="#${f ? 'star2' : 'star'}"/></svg>`.repeat(f ? n - 5 : n);
-  return f ? `<span class="stars fancy" aria-label="${n} stars"><svg class="wing l"><use href="#wingL"/></svg>${star}<svg class="wing r"><use href="#wingR"/></svg></span>`
-           : `<span class="stars" aria-label="${n} stars">${star}</span>`;
+  const k = Math.min(n, 5), up = Math.max(n - 5, 0);
+  return `<span class="stars" aria-label="${n} stars">${'<svg><use href="#star2"/></svg>'.repeat(up)}${'<svg><use href="#star"/></svg>'.repeat(k - up)}</span>`;
 }
 function show(screen) {                                       // 'lobby' | 'game'
   $('lobby').hidden = screen !== 'lobby'; $('game').hidden = screen !== 'game'; $('result').hidden = true; askEnd(false);

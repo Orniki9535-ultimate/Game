@@ -25,7 +25,7 @@
   border-radius: 0 10px 0 8px; background: var(--rc); color: #fff; font-size: .62rem; font-weight: 800; }
 .slot .ebadge { top: 3px; left: 3px; font-size: 12px; }
 .slot .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slot .stars svg { width: 9px; height: 9px; } .slot .stars { min-height: 10px; } .slot .stars .wing { width: 12px; height: 9px; }
+.slot .stars svg { width: 9px; height: 9px; } .slot .stars { min-height: 10px; }
 .slot img { width: 44px; height: 44px; max-width: 100%; animation: hop 1.4s ease-in-out infinite; }
 .slot:nth-child(2n) img { animation-delay: .35s; }
 .slot.new { animation: pop .3s ease-out; }

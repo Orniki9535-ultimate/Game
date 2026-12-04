@@ -36,29 +36,17 @@ for (const m of MAPS) m.bg = buildBG(m);
 
 let now = 0;
 const reduceSceneryMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const STAR_P = new Path2D(STAR_D), WING_P = new Path2D(WING_D);
+const STAR_P = new Path2D(STAR_D);
 
-// 1-5 stars: plain gold. 6-10: (n-5) glowing stars flanked by flapping wings.
+// Max 5 stars. Above 5, the first (n-5) of them get a purple outline.
 function drawStars(cx, y, n) {
   if (!n) return;
-  const fancy = n > 5, k = fancy ? n - 5 : n, s = fancy ? 9 : 8, x0 = cx - k * s / 2;
-  g.lineJoin = 'round';
-  if (fancy) for (const d of [-1, 1]) {
-    const flap = Math.sin(now * 8) * 0.18;
-    g.save(); g.translate(d < 0 ? x0 : x0 + k * s, y);
-    g.rotate(d * flap); g.scale(-d * 0.5, 0.5); g.translate(-24, -8);
-    g.fillStyle = '#fffbeb'; g.strokeStyle = '#d97706'; g.lineWidth = 2;
-    g.fill(WING_P); g.stroke(WING_P); g.restore();
-  }
+  const k = Math.min(n, 5), s = 8, x0 = cx - k * s / 2;
+  g.lineJoin = 'round'; g.fillStyle = '#fbbf24';
   for (let i = 0; i < k; i++) {
     g.save(); g.translate(x0 + i * s, y - s / 2); g.scale(s / 20, s / 20);
-    if (fancy) {
-      const gr = g.createLinearGradient(0, 0, 0, 20);
-      gr.addColorStop(0, '#fff7ae'); gr.addColorStop(0.5, '#fde047'); gr.addColorStop(1, '#f472b6');
-      g.fillStyle = gr; g.shadowColor = '#f472b6'; g.shadowBlur = 6 + Math.sin(now * 5 + i) * 3;
-      g.strokeStyle = '#be185d';
-    } else { g.fillStyle = '#fbbf24'; g.strokeStyle = '#92400e'; }
-    g.lineWidth = 2.4; g.fill(STAR_P); g.shadowBlur = 0; g.stroke(STAR_P); g.restore();
+    g.strokeStyle = i < n - 5 ? '#7c3aed' : '#92400e'; g.lineWidth = i < n - 5 ? 3 : 2.4;
+    g.fill(STAR_P); g.stroke(STAR_P); g.restore();
   }
 }
 const cv = document.getElementById('cv'), g = cv.getContext('2d');
