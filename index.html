@@ -6,11 +6,11 @@
 <title>Critter Defense</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 3h10l4 5-9 10L1 8z' fill='%237dd3fc' stroke='%23036aA1' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M1 8h18M7 3l3 15 3-15' fill='none' stroke='%23036aa1' stroke-width='1'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Mali:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="css/base.css?v=20261204-landscape">
-<link rel="stylesheet" href="css/team.css?v=20261204-list-bottom">
+<link rel="stylesheet" href="css/base.css?v=20261204-team-help">
+<link rel="stylesheet" href="css/team.css?v=20261204-wheel2">
 <link rel="stylesheet" href="css/pages.css?v=20261204-landscape">
 <link rel="stylesheet" href="css/gacha.css?v=20261204-landscape">
-<link rel="stylesheet" href="css/tip.css?v=20261204-landscape">
+<link rel="stylesheet" href="css/tip.css?v=20261204-help-list">
 <link rel="stylesheet" href="css/stage.css?v=20261204-landscape">
 <link rel="stylesheet" href="css/pullfx.css?v=20261204-landscape">
 </head>
@@ -86,14 +86,18 @@
     <details id="traitOdds"><summary>Trait chances</summary><div></div></details>
   </div>
   <div id="teamPanel" class="panel" hidden>
-    <div class="head"><button class="back small">‹ Back</button><h2>Team <b id="teamN">5</b>/5</h2></div>
-    <div id="slots"></div>
-    <div class="sortRow"><button type="button" id="showAll" class="small" aria-pressed="false">Show all</button><label class="sort">Sort <select id="sortBy">
-      <option value="rarity">Rarity</option><option value="stars">Stars</option><option value="cost">Cost</option><option value="name">Name</option><option value="">Default</option>
-    </select></label></div>
+    <div class="head"><button class="back small">‹ Back</button><h2>My Team</h2><button id="teamHelp" class="ib" type="button" aria-label="Guide">?</button><span id="teamCount" class="pill"><b id="teamN">5</b>/5</span></div>
+    <section class="lineup">
+      <div class="lineupHead"><b>Lineup</b><small>Tap a critter to remove it</small></div>
+      <div id="slots"></div>
+    </section>
+    <div class="sortRow">
+      <div class="seg" id="ownSeg" aria-label="Which critters to list"><button type="button" class="on" aria-pressed="true" data-all="0">Owned</button><button type="button" aria-pressed="false" data-all="1">All</button></div>
+      <label class="sort"><span aria-hidden="true">⇅</span><select id="sortBy" aria-label="Sort by">
+        <option value="rarity">Rarity</option><option value="stars">Stars</option><option value="cost">Cost</option><option value="name">Name</option><option value="">Default</option>
+      </select></label>
+    </div>
     <div id="roster" class="ucards"></div>
-    <p class="legend"><span><svg class="ic"><use href="#t-single"/></svg>Single</span><span><svg class="ic"><use href="#t-aoe"/></svg>Area (AoE)</span><span><svg class="ic"><use href="#t-cc"/></svg>Slow (CC)</span><span><svg class="ic"><use href="#t-gold"/></svg>Gold</span><span><svg class="ic"><use href="#t-buff"/></svg>Support</span><span><svg class="ic"><use href="#t-summon"/></svg>Summoner</span><span>✨›🌑›🔥›❄️›⚡ Elements</span></p>
-    <p>Tap a critter to see its stats and add it, tap a slot to remove it. You need 5 critters to play. Epic and rarer critters unlock when pulled in the Gacha; stars boost damage.</p>
   </div>
   <div id="upPanel" class="panel" hidden>
     <div class="head"><button class="back small">‹ Back</button><h2>Upgrades</h2></div>
@@ -210,6 +214,30 @@
     <div id="towerRows" class="bagList"></div>
   </form>
 </dialog>
+<dialog id="teamGuide" aria-labelledby="teamGuideTitle">
+  <form method="dialog" class="savePanel">
+    <div class="head"><h2 id="teamGuideTitle">Guide</h2><button class="small">Close</button></div>
+    <h3>Elements</h3>
+    <svg class="elWheel" viewBox="0 0 240 213" role="img" aria-label="Element wheel: Light beats Dark, Dark beats Fire, Fire beats Ice, Ice beats Thunder, Thunder beats Light">
+      <defs><marker id="elArrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#22c55e"/></marker></defs>
+      <g stroke="#22c55e" stroke-width="3.5" stroke-linecap="round" marker-end="url(#elArrow)"><path d="M142 42L168 61"/><path d="M186 106L176 137"/><path d="M139 167L106 167"/><path d="M66 141L56 110"/><path d="M68 64L94 45"/></g>
+      <g text-anchor="middle" font-size="20"><circle cx="120" cy="26" r="22" fill="#fde68a"/><text x="120" y="33">✨</text><circle cx="194" cy="80" r="22" fill="#c4b5fd"/><text x="194" y="87">🌑</text><circle cx="166" cy="167" r="22" fill="#fdba74"/><text x="166" y="174">🔥</text><circle cx="74" cy="167" r="22" fill="#a5f3fc"/><text x="74" y="174">❄️</text><circle cx="46" cy="80" r="22" fill="#fde047"/><text x="46" y="87">⚡</text></g>
+      <g text-anchor="middle" font-size="11" font-weight="700" fill="currentColor"><text x="120" y="66">Light</text><text x="194" y="120">Dark</text><text x="166" y="207">Fire</text><text x="74" y="207">Ice</text><text x="46" y="120">Thunder</text>
+        <text x="120" y="112" font-size="13" fill="#16a34a">beats ➜</text><text x="120" y="128" font-size="12">x1.5 dmg</text></g>
+    </svg>
+    <ul class="helpList">
+      <li><b class="good">x1.5</b> damage to the element it points at</li>
+      <li><b class="bad">x0.75</b> damage to the element that points at it</li>
+      <li><b>x1</b> against the other two</li>
+    </ul>
+    <h3>Role icons</h3>
+    <ul class="helpList roles">
+      <li><svg class="ic"><use href="#t-single"/></svg>Single target</li><li><svg class="ic"><use href="#t-aoe"/></svg>Area (AoE)</li>
+      <li><svg class="ic"><use href="#t-cc"/></svg>Slows (CC)</li><li><svg class="ic"><use href="#t-gold"/></svg>Makes gold</li>
+      <li><svg class="ic"><use href="#t-buff"/></svg>Support</li><li><svg class="ic"><use href="#t-summon"/></svg>Summoner</li>
+    </ul>
+  </form>
+</dialog>
 <dialog id="statusGuide" aria-labelledby="statusTitle">
   <form method="dialog" class="savePanel">
     <div class="head"><h2 id="statusTitle">Status effects</h2><button class="small">Close</button></div>
@@ -283,7 +311,7 @@
 <script src="js/render.js?v=20261203-element-endless"></script>
 <script src="js/ui/hud.js?v=20261204-landscape"></script>
 <script src="js/ui/tooltip.js?v=20261204-landscape"></script>
-<script src="js/ui/team.js?v=20261203-endless-maps"></script>
+<script src="js/ui/team.js?v=20261204-team-help"></script>
 <script src="js/ui/stage.js?v=20261203-diff-picker"></script>
 <script src="js/ui/pages.js?v=20261203-endless-maps"></script>
 <script src="js/ui/result.js?v=20261203-endless-maps"></script>
