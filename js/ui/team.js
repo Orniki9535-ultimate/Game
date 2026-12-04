@@ -9,7 +9,11 @@ const SORTS = {                                                // roster compara
 const sortUnits = (list, key) => list.sort((a, b) => !owned(a) - !owned(b) || (SORTS[key] ? SORTS[key](a, b) : 0) || a - b);
 $('sortBy').onchange = () => renderTeam(); $('traitSort').onchange = () => renderTraits();
 let showAll = false;                                          // roster lists only owned units unless toggled
-$('showAll').onclick = () => { showAll = !showAll; $('showAll').setAttribute('aria-pressed', showAll); $('showAll').textContent = showAll ? 'Owned only' : 'Show all'; renderTeam(); };
+for (const b of $('ownSeg').children) b.onclick = () => {   // Owned | All segmented toggle
+  showAll = b.dataset.all === '1';
+  for (const o of $('ownSeg').children) { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', o === b); }
+  renderTeam();
+};
 function showUnit(k, teamBtn = true, preview = false) {   // roster card tap: stats, skills and the add/remove button
   const T = TOWERS[k], R = RARITY[T.rarity], lock = !owned(k), inTeam = save.team.includes(T.id), full = save.team.length >= TEAM_SIZE;
   const stat = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`, ab = abilityLines(k, 0);
@@ -36,13 +40,13 @@ function teamTap(id) {
   justAdded = save.team.includes(id) ? id : null; sfx('summon'); renderTeam();
 }
 function renderTeam() {
-  $('teamN').textContent = save.team.length; updatePlay(); badges();
+  $('teamN').textContent = save.team.length; $('teamCount').classList.toggle('full', save.team.length >= TEAM_SIZE); updatePlay(); badges();
   $('parade').replaceChildren(...teamTowers().map(k => Object.assign(new Image(), { src: TOWER_IMG[k], alt: TOWERS[k].name })));
   $('slots').replaceChildren(...Array.from({ length: TEAM_SIZE }, (_, i) => {
     const b = document.createElement('button'), id = save.team[i], k = TOWERS.findIndex(T => T.id === id);
-    if (k < 0) { b.className = 'slot empty'; b.disabled = true; b.textContent = '+'; b.setAttribute('aria-label', 'Empty slot'); return b; }
+    if (k < 0) { b.className = 'slot empty'; b.disabled = true; b.innerHTML = '<i>+</i>'; b.setAttribute('aria-label', 'Empty slot'); return b; }
     b.className = 'slot' + (id === justAdded ? ' new' : ''); b.style.setProperty('--rc', RARITY[TOWERS[k].rarity].color);
-    b.innerHTML = `<img src="${TOWER_IMG[k]}" alt="">${elemIcon(TOWERS[k])}${TOWERS[k].name}`; b.setAttribute('aria-label', 'Remove ' + TOWERS[k].name);
+    b.innerHTML = `${elemIcon(TOWERS[k], 'elem ebadge')}<img src="${TOWER_IMG[k]}" alt=""><span class="nm">${TOWERS[k].name}</span>${starsHTML(stars(k))}`; b.setAttribute('aria-label', 'Remove ' + TOWERS[k].name);
     b.onclick = () => teamTap(id);
     return b;
   }));
@@ -53,7 +57,7 @@ function renderTeam() {
     b.className = 'tcard r-' + R.name.toLowerCase() + (save.team.includes(T.id) ? ' on' : '') + (lock ? ' locked' : '');
     b.style.setProperty('--rc', R.color);
     b.setAttribute('aria-pressed', save.team.includes(T.id));
-    b.innerHTML = `<i class="rtag">${R.name}</i>${lock ? '' : tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt=""><b style="color:${R.color}">${lock ? '???' : T.name}</b>${starsHTML(stars(k))}${lock ? '' : traitHTML(k)}<small>${lock ? 'Pull it in the Gacha to unlock' : T.desc}</small>${coin(T.cost)}`;
+    b.innerHTML = `<i class="rtag">${R.name}</i>${lock ? '' : tagsHTML(T)}<img src="${TOWER_IMG[k]}" alt=""><b style="color:${R.color}">${lock ? '???' : T.name}</b>${starsHTML(stars(k))}${!lock && save.traits[k] ? traitHTML(k) : ''}${coin(T.cost)}`;
     b.onclick = () => showUnit(k);
     return b;
   }));
