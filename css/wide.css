@@ -9,6 +9,7 @@
   .gachaBox { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
   .gachaBanner { grid-row: 1 / span 5; }
   #roster, #traitHeroes { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  #slots .slot { aspect-ratio: auto; min-height: 96px; }   /* 3:4 cards get too tall at 760px wide */
 }
 /* Landscape tablet / desktop (phones in landscape are too short and keep the column layout): board on the left sized to the screen height, unit bar as a column on the right. */
 @media (min-width: 700px) and (min-height: 600px) and (orientation: landscape) {
