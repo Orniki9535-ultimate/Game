@@ -103,7 +103,7 @@ addEventListener('pointerdown', e => { if (sel >= 0 && !e.target.closest('#act, 
 $('upg').onclick = upgrade; $('sell').onclick = sell; $('quit').onclick = () => { askEnd(true); $('ceNo').focus(); };  // guard the run-ending button
 $('ceNo').onclick = () => askEnd(false);
 $('ceYes').onclick = () => { askEnd(false); endRun(); };
-function askEnd(open) { $('confirmEnd').hidden = !open; $('bar').inert = $('act').inert = $('ctl').inert = open; }  // inert locks the controls
+function askEnd(open) { $('confirmEnd').hidden = !open; $('dock').inert = $('act').inert = $('ctl').inert = open; }  // inert locks the controls
 
 // Pause: freezes the simulation (game.js's `pause` is the between-waves timer, unrelated).
 let paused = false, toastT;
