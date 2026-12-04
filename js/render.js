@@ -56,7 +56,7 @@ function drawStars(cx, y, n) {
       const gr = g.createLinearGradient(0, 0, 0, 20);
       gr.addColorStop(0, '#fff7ae'); gr.addColorStop(0.5, '#fde047'); gr.addColorStop(1, '#f472b6');
       g.fillStyle = gr; g.shadowColor = '#f472b6'; g.shadowBlur = 6 + Math.sin(now * 5 + i) * 3;
-      g.strokeStyle = '#be185d';
+      g.strokeStyle = '#7c3aed';
     } else { g.fillStyle = '#fbbf24'; g.strokeStyle = '#92400e'; }
     g.lineWidth = 2.4; g.fill(STAR_P); g.shadowBlur = 0; g.stroke(STAR_P); g.restore();
   }
