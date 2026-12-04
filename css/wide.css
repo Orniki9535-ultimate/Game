@@ -1,0 +1,18 @@
+/* Responsive layout; loaded last so it overrides the page styles. */
+/* Wide screens (tablet / desktop): roomier lobby, two-column lists. */
+@media (min-width: 760px) {
+  #lobby, #tabs { max-width: 760px; width: min(100%, 760px); }
+  #topbar { flex-direction: row; justify-content: space-between; padding: 4px 6px; }
+  .scard { width: min(320px, 100%); }
+  #shop, #enemyList:has(.foe) { display: grid; grid-template-columns: 1fr 1fr; }
+  #shop h3 { grid-column: 1 / -1; }
+  .gachaBox { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .gachaBanner { grid-row: 1 / span 5; }
+  #roster, #traitHeroes { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+}
+/* Landscape tablet / desktop (phones in landscape are too short and keep the column layout): board on the left sized to the screen height, unit bar as a column on the right. */
+@media (min-width: 700px) and (min-height: 600px) and (orientation: landscape) {
+  #game { --w: min(560px, calc((100dvh - 120px) * 360 / 440)); display: grid; grid-template-columns: var(--w) 180px; justify-content: center; gap: 8px 14px; }
+  #game > :not(#act) { grid-column: 1; width: 100%; }
+  #game > #bar { grid-column: 2; grid-row: 1 / span 4; align-self: center; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+}
