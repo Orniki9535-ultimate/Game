@@ -6,8 +6,8 @@
 <title>Critter Defense</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 3h10l4 5-9 10L1 8z' fill='%237dd3fc' stroke='%23036aA1' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M1 8h18M7 3l3 15 3-15' fill='none' stroke='%23036aa1' stroke-width='1'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Mali:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="css/base.css?v=20261204-landscape">
-<link rel="stylesheet" href="css/team.css?v=20261204-team-reno">
+<link rel="stylesheet" href="css/base.css?v=20261204-team-help">
+<link rel="stylesheet" href="css/team.css?v=20261204-team-help">
 <link rel="stylesheet" href="css/pages.css?v=20261204-landscape">
 <link rel="stylesheet" href="css/gacha.css?v=20261204-landscape">
 <link rel="stylesheet" href="css/tip.css?v=20261204-landscape">
@@ -86,7 +86,7 @@
     <details id="traitOdds"><summary>Trait chances</summary><div></div></details>
   </div>
   <div id="teamPanel" class="panel" hidden>
-    <div class="head"><button class="back small">‹ Back</button><h2>My Team</h2><span id="teamCount" class="pill"><b id="teamN">5</b>/5</span></div>
+    <div class="head"><button class="back small">‹ Back</button><h2>My Team</h2><button id="teamHelp" class="ib" type="button" aria-label="How to build a team">?</button><span id="teamCount" class="pill"><b id="teamN">5</b>/5</span></div>
     <section class="lineup">
       <div class="lineupHead"><b>Lineup</b><small>Tap a critter to remove it</small></div>
       <div id="slots"></div>
@@ -98,10 +98,6 @@
       </select></label>
     </div>
     <div id="roster" class="ucards"></div>
-    <details class="teamHelp"><summary>How to build a team</summary>
-      <p>Tap a critter to see its stats and add it, tap a slot to remove it. You need 5 critters to play. Epic and rarer critters unlock when pulled in the Gacha; stars boost damage.</p>
-      <p class="legend"><span><svg class="ic"><use href="#t-single"/></svg>Single</span><span><svg class="ic"><use href="#t-aoe"/></svg>Area (AoE)</span><span><svg class="ic"><use href="#t-cc"/></svg>Slow (CC)</span><span><svg class="ic"><use href="#t-gold"/></svg>Gold</span><span><svg class="ic"><use href="#t-buff"/></svg>Support</span><span><svg class="ic"><use href="#t-summon"/></svg>Summoner</span><span>✨›🌑›🔥›❄️›⚡ Elements</span></p>
-    </details>
   </div>
   <div id="upPanel" class="panel" hidden>
     <div class="head"><button class="back small">‹ Back</button><h2>Upgrades</h2></div>
@@ -218,6 +214,13 @@
     <div id="towerRows" class="bagList"></div>
   </form>
 </dialog>
+<dialog id="teamGuide" aria-labelledby="teamGuideTitle">
+  <form method="dialog" class="savePanel">
+    <div class="head"><h2 id="teamGuideTitle">How to build a team</h2><button class="small">Close</button></div>
+    <p>Tap a critter to see its stats and add it, tap a slot to remove it. You need 5 critters to play. Epic and rarer critters unlock when pulled in the Gacha; stars boost damage.</p>
+    <p class="legend"><span><svg class="ic"><use href="#t-single"/></svg>Single</span><span><svg class="ic"><use href="#t-aoe"/></svg>Area (AoE)</span><span><svg class="ic"><use href="#t-cc"/></svg>Slow (CC)</span><span><svg class="ic"><use href="#t-gold"/></svg>Gold</span><span><svg class="ic"><use href="#t-buff"/></svg>Support</span><span><svg class="ic"><use href="#t-summon"/></svg>Summoner</span><span>✨›🌑›🔥›❄️›⚡ Elements</span></p>
+  </form>
+</dialog>
 <dialog id="statusGuide" aria-labelledby="statusTitle">
   <form method="dialog" class="savePanel">
     <div class="head"><h2 id="statusTitle">Status effects</h2><button class="small">Close</button></div>
@@ -291,7 +294,7 @@
 <script src="js/render.js?v=20261203-element-endless"></script>
 <script src="js/ui/hud.js?v=20261204-landscape"></script>
 <script src="js/ui/tooltip.js?v=20261204-landscape"></script>
-<script src="js/ui/team.js?v=20261204-team-reno"></script>
+<script src="js/ui/team.js?v=20261204-team-help"></script>
 <script src="js/ui/stage.js?v=20261203-diff-picker"></script>
 <script src="js/ui/pages.js?v=20261203-endless-maps"></script>
 <script src="js/ui/result.js?v=20261203-endless-maps"></script>

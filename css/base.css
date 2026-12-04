@@ -72,8 +72,8 @@ section { width: 100%; display: flex; flex-direction: column; align-items: cente
 
 #lobby { max-width: 420px; padding-top: 0; padding-bottom: 78px; flex: 1; }
 #topbar { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-#saveTransfer, #statusGuide, #bag, #towerList { width: min(92vw, 360px); padding: 0; border: 0; border-radius: 16px; color: var(--ink); }
-#saveTransfer::backdrop, #statusGuide::backdrop, #bag::backdrop, #towerList::backdrop { background: var(--scrim); }
+#saveTransfer, #statusGuide, #teamGuide, #bag, #towerList { width: min(92vw, 360px); padding: 0; border: 0; border-radius: 16px; color: var(--ink); }
+#saveTransfer::backdrop, #statusGuide::backdrop, #teamGuide::backdrop, #bag::backdrop, #towerList::backdrop { background: var(--scrim); }
 #statusList { display: grid; gap: 7px; }
 #bag, #towerList { max-height: 85vh; }
 #towerList .head h2 { flex: 1; font-size: 1.15rem; }

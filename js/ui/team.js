@@ -9,6 +9,7 @@ const SORTS = {                                                // roster compara
 const sortUnits = (list, key) => list.sort((a, b) => !owned(a) - !owned(b) || (SORTS[key] ? SORTS[key](a, b) : 0) || a - b);
 $('sortBy').onchange = () => renderTeam(); $('traitSort').onchange = () => renderTraits();
 let showAll = false;                                          // roster lists only owned units unless toggled
+$('teamHelp').onclick = () => $('teamGuide').showModal();
 for (const b of $('ownSeg').children) b.onclick = () => {   // Owned | All segmented toggle
   showAll = b.dataset.all === '1';
   for (const o of $('ownSeg').children) { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', o === b); }
