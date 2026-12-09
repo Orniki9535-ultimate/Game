@@ -80,6 +80,10 @@ save.gems += oldRefund; persist();
 const stars = lv => STAR_AT[cardRarity(lv)].filter(n => save.cards[lv] >= n).length;
 const nextStarAt = lv => STAR_AT[cardRarity(lv)][stars(lv)];  // undefined once at MAX_STARS
 const cardBonus = lv => stars(lv) * RARITY[cardRarity(lv)].per;
+// Codex: stars on every hero, in the team or not, add +1% damage to the whole team per CODEX_STEP stars.
+const CODEX_STEP = 10;
+const codexStars = () => CARDS.reduce((a, _, lv) => a + stars(lv), 0);
+const codexBonus = () => Math.floor(codexStars() / CODEX_STEP) * 0.01;
 
 // Cards of each rarity. Rates are fixed percentages, so every tier must have a hero and the weights must total 100.
 const POOLS = RARITY.map((_, r) => CARDS.map((_, i) => i).filter(i => !CARDS[i].moonWeight && cardRarity(i) === r));

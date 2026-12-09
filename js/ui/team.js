@@ -41,6 +41,8 @@ function teamTap(id) {
   justAdded = save.team.includes(id) ? id : null; sfx('summon'); renderTeam();
 }
 function renderTeam() {
+  const cs = codexStars(), next = CODEX_STEP - cs % CODEX_STEP;
+  $('codex').textContent = `📖 Codex: ★${cs} · +${Math.round(codexBonus() * 100)}% team damage · ${next} more ★ for +1%`;
   $('teamN').textContent = save.team.length; $('teamCount').classList.toggle('full', save.team.length >= TEAM_SIZE); updatePlay(); badges();
   $('parade').replaceChildren(...teamTowers().map(k => Object.assign(new Image(), { src: TOWER_IMG[k], alt: TOWERS[k].name })));
   $('slots').replaceChildren(...Array.from({ length: TEAM_SIZE }, (_, i) => {

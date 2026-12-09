@@ -34,7 +34,7 @@ function setMap(m, difficulty = 1) {                          // pick the stage;
 }
 const spent = tw => TOWERS[tw.t].cost * 2 ** tw.lv;        // gold sunk into a tower = price of its next upgrade
 const refund = tw => Math.floor(spent(tw) * 0.7);
-const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t)) * (1 + (tw.bf ? tw.bf.dmg : 0)) * (trait(tw.t).dmg || 1) * boon.dmg * (map.waves ? 1 : 1.05 ** save.up.eAtk));
+const dmgOf = tw => Math.round(TOWERS[tw.t].dmg * DMG_GROWTH ** tw.lv * (1 + save.up.dmg * 0.1 + cardBonus(tw.t) + codexBonus()) * (1 + (tw.bf ? tw.bf.dmg : 0)) * (trait(tw.t).dmg || 1) * boon.dmg * (map.waves ? 1 : 1.05 ** save.up.eAtk));
 // Support aura radius grows with levels, stars and Resonance.
 const rangeOf = tw => {
   const T = TOWERS[tw.t], tr = trait(tw.t);
