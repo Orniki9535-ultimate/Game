@@ -87,11 +87,13 @@ const MOON_POOL = CARDS.flatMap((hero, lv) => hero.moonWeight ? [{ lv, w: hero.m
 if (MOON_POOL.reduce((sum, card) => sum + card.w, 0) !== 1000) throw new Error('Moon Shadow weights must sum to 1000');
 if (POOLS.some(p => !p.length) || RARITY.reduce((a, r) => a + r.w, 0) !== 100)
   throw new Error('Gacha config: every rarity needs at least one hero and weights must sum to 100');
+const RATE_UP_K = RATE_UP.map(id => CARDS.findIndex(t => t.id === id)), MYTHIC = 4;
+if (RATE_UP_K.some(k => k < 0 || cardRarity(k) !== MYTHIC || CARDS[k].moonWeight)) throw new Error('RATE_UP must list Standard-pool Mythic hero ids');
 if (TOWERS.some(t => (t.rarity >= 3) !== !!t.skill)) throw new Error('Tower config: exactly the Legendary+ heroes need a skill');
 
 // One gacha pull, two steps: 1) roll the rarity at its fixed rate (a due pity can only raise it),
-// 2) pick one hero of that rarity, each equally likely.
-function pull() {
+// 2) pick one hero of that rarity, each equally likely (Rate Up: a Mythic is a featured hero RATE_UP_SHARE of the time).
+function pull(rateUp = false) {
   if (save.gems < PULL_COST) return null;
   save.gems -= PULL_COST;
   let x = Math.random() * 100, r = RARITY.findIndex(t => (x -= t.w) < 0);
@@ -100,7 +102,7 @@ function pull() {
   const forced = RARITY.map((_, q) => q).reverse().find(q => q > r && RARITY[q].pity && save.pity[q] >= RARITY[q].pity);
   if (forced !== undefined) r = forced;
   for (let q = 0; q <= r; q++) save.pity[q] = 0;
-  const pool = POOLS[r], lv = pool[Math.random() * pool.length | 0];
+  const pool = rateUp === true && r === MYTHIC && Math.random() < RATE_UP_SHARE ? RATE_UP_K : POOLS[r], lv = pool[Math.random() * pool.length | 0];
   return awardCardPull(lv);
 }
 

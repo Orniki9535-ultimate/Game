@@ -52,6 +52,9 @@ const ENDLESS_EXTRA_LV = 5;                                   // Endless: towers
 // and add new units at the end.
 const TOWERS = [];
 const MOON_PULL_COST = 250;
+// Rate Up banner: Standard's rates, cost and pity, but a Mythic pull is one of these heroes RATE_UP_SHARE of the time
+// (split evenly), otherwise any Mythic from the Standard pool.
+const RATE_UP = ['leopard', 'hedgehog', 'bat'], RATE_UP_SHARE = 0.5;
 const MOON_SKILL_ICONS = {
   seal: 'M5 2h14v5l-3 3v7l-4 5-4-5v-7L5 7zm6 3v5h2V5zm0 8v5h2v-5z',
   clone: 'M3 5h8v3H6v10H3zm5 5h5V7l8 5v7H8z',
