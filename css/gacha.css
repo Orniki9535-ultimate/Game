@@ -65,3 +65,6 @@
 
 #bannerTabs { grid-template-columns: repeat(3, 1fr); }
 #bannerTabs button { padding: 8px 4px; white-space: nowrap; }
+.rateTimer { padding: 3px 10px; border-radius: 99px; background: #0006; color: #fde68a; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rateList button { position: relative; }
+.upTag { position: absolute; top: 0; right: 6px; padding: 0 4px; border-radius: 6px; background: #f43f5e; color: #fff; font: 800 .6rem/1.4 system-ui; font-style: normal; }
