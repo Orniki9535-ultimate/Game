@@ -63,3 +63,5 @@
 .trait { font-size: .75rem; text-align: center; }
 @media (prefers-reduced-motion: reduce) { #result .rays, #rStars i, .newBest, .todayTag, button.huge::after, #tabs .dot, button.huge, #parade img, #traitShow img, #pendingTrait.reveal, .gachaFeatured img, .slot img, .slot, #slots { animation: none; } }
 
+#bannerTabs { grid-template-columns: repeat(3, 1fr); }
+#bannerTabs button { padding: 8px 4px; white-space: nowrap; }

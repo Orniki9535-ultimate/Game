@@ -3,6 +3,8 @@ let justBought = null;                                        // upgrade id that
 // Gacha banners share one page. odds: [hero, chance %] for every hero the banner can give.
 const BANNERS = {
   gacha: { pull, cost: PULL_COST, pity: true, odds: POOLS.flatMap((p, r) => p.map(lv => [lv, RARITY[r].w / p.length])) },
+  rateUp: { pull: () => pull(true), cost: PULL_COST, pity: true, featured: RATE_UP_K, odds: POOLS.flatMap((p, r) => p.map(lv => [lv,
+    r === MYTHIC ? RARITY[r].w * ((1 - RATE_UP_SHARE) / p.length + (RATE_UP_K.includes(lv) ? RATE_UP_SHARE / RATE_UP_K.length : 0)) : RARITY[r].w / p.length])) },
   moon: { pull: pullMoon, cost: MOON_PULL_COST, preview: true, odds: MOON_POOL.map(({ lv, w }) => [lv, w / 10]) },
 };
 let banner = BANNERS.gacha;
@@ -45,8 +47,8 @@ function renderLobby(rolledTrait) {
     return d;
   }));
   const tops = [...new Set(banner.odds.map(([lv]) => cardRarity(lv)))].sort((a, b) => b - a).slice(0, 2);   // two rarest tiers
-  $('featured').innerHTML = banner.odds.filter(([lv]) => tops.includes(cardRarity(lv))).sort((a, b) => cardRarity(b[0]) - cardRarity(a[0]))
-    .map(([lv]) => `<img src="${TOWER_IMG[lv]}" alt=""${seen(lv) ? '' : ' class="locked"'}>`).join('');
+  $('featured').innerHTML = (banner.featured || banner.odds.filter(([lv]) => tops.includes(cardRarity(lv))).sort((a, b) => cardRarity(b[0]) - cardRarity(a[0])).map(([lv]) => lv))
+    .map(lv => `<img src="${TOWER_IMG[lv]}" alt=""${seen(lv) ? '' : ' class="locked"'}>`).join('');
   renderTraits(rolledTrait === true);
 }
 // Traits page: pick an owned hero and roll with a Scroll or gems.
