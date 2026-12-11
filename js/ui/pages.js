@@ -6,9 +6,9 @@ const BANNERS = {
   rateUp: { pull: () => pull(true), cost: PULL_COST, pity: true,   // featured and odds follow the current rotation
     get featured() { return rateUpHeroes().reverse(); },
     get odds() {
-      const up = rateUpHeroes();
-      return POOLS.flatMap((p, r) => p.map(lv => [lv, !RATE_UP_TIERS.includes(r) ? RARITY[r].w / p.length
-        : RARITY[r].w * ((1 - RATE_UP_SHARE) / p.length + (up.includes(lv) ? RATE_UP_SHARE : 0))]));
+      const up = rateUpHeroes(), w = rarityWeights(true);
+      return POOLS.flatMap((p, r) => p.map(lv => [lv, !up.some(k => cardRarity(k) === r) ? w[r] / p.length
+        : w[r] * ((1 - RATE_UP_SHARE) / p.length + (up.includes(lv) ? RATE_UP_SHARE : 0))]));
     } },
   moon: { pull: pullMoon, cost: MOON_PULL_COST, preview: true, odds: MOON_POOL.map(({ lv, w }) => [lv, w / 10]) },
 };
@@ -60,10 +60,12 @@ function renderLobby(rolledTrait) {
 // Rate Up countdown; when the rotation turns over while the Gacha page is open, redraw it with the new heroes.
 let shownSlot = rateUpSlot();
 function tickRateUp() {
-  const left = Math.ceil(rateUpEndsIn() / 1000);
-  $('rateTimer').textContent = `New Rate Up in ${left / 60 | 0}:${String(left % 60).padStart(2, '0')}`;
+  const left = Math.ceil(rateUpEndsIn() / 1000), time = `${left / 60 | 0}:${String(left % 60).padStart(2, '0')}`, surprise = isSurprise();
+  $('rateTimer').textContent = surprise ? `✨ SECRET SURPRISE! ✨ Ends in ${time}` : `New Rate Up in ${time}`;
+  $('rateTimer').classList.toggle('surprise', surprise);
 }
 setInterval(() => {
+  document.querySelector('[data-banner="rateUp"]').classList.toggle('surprise', isSurprise());   // tab sparkle while a Surprise is on
   if ($('gachaPanel').hidden || banner !== BANNERS.rateUp) return;
   if (rateUpSlot() !== shownSlot) { shownSlot = rateUpSlot(); renderLobby(); } else tickRateUp();
 }, 1000);
