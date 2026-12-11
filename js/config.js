@@ -57,8 +57,10 @@ const MOON_PULL_COST = 250;
 // one of those tiers is that tier's featured hero RATE_UP_SHARE of the time, otherwise any hero of the tier.
 const RATE_UP_MINUTES = 30, RATE_UP_TIERS = [2, 3, 4], RATE_UP_SHARE = 0.5;
 // Secret Surprise: a rotation is picked at random (from its slot number, so the same for every player) with SURPRISE_CHANCE.
-// For that rotation the Secret rate is multiplied by SURPRISE_SECRET_K (taken from Common) and one Secret hero is featured too.
-const SURPRISE_CHANCE = 0.15, SURPRISE_SECRET_K = 3, SECRET = 5;
+// For that rotation the Secret rate is multiplied by SURPRISE_SECRET_K (taken from Common) and one Secret hero is featured too,
+// winning a Secret pull SURPRISE_SHARE of the time (else any Secret): 0.5% -> 1.125%, featured 0.75%, the other 0.375%.
+const SURPRISE_CHANCE = 0.15, SURPRISE_SECRET_K = 2.25, SURPRISE_SHARE = 1 / 3, SECRET = 5;
+const upShare = r => r === SECRET ? SURPRISE_SHARE : RATE_UP_SHARE;
 const MOON_SKILL_ICONS = {
   seal: 'M5 2h14v5l-3 3v7l-4 5-4-5v-7L5 7zm6 3v5h2V5zm0 8v5h2v-5z',
   clone: 'M3 5h8v3H6v10H3zm5 5h5V7l8 5v7H8z',
