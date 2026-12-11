@@ -8,7 +8,7 @@ const BANNERS = {
     get odds() {
       const up = rateUpHeroes(), w = rarityWeights(true);
       return POOLS.flatMap((p, r) => p.map(lv => [lv, !up.some(k => cardRarity(k) === r) ? w[r] / p.length
-        : w[r] * ((1 - RATE_UP_SHARE) / p.length + (up.includes(lv) ? RATE_UP_SHARE : 0))]));
+        : w[r] * ((1 - upShare(r)) / p.length + (up.includes(lv) ? upShare(r) : 0))]));
     } },
   moon: { pull: pullMoon, cost: MOON_PULL_COST, preview: true, odds: MOON_POOL.map(({ lv, w }) => [lv, w / 10]) },
 };

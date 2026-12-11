@@ -124,7 +124,7 @@ function pull(rateUp = false) {
   if (forced !== undefined) r = forced;
   for (let q = 0; q <= r; q++) save.pity[q] = 0;
   const up = rateUp === true ? rateUpHeroes().find(k => cardRarity(k) === r) : undefined;
-  const pool = up !== undefined && Math.random() < RATE_UP_SHARE ? [up] : POOLS[r], lv = pool[Math.random() * pool.length | 0];
+  const pool = up !== undefined && Math.random() < upShare(r) ? [up] : POOLS[r], lv = pool[Math.random() * pool.length | 0];
   return awardCardPull(lv);
 }
 
