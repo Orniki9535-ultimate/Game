@@ -68,3 +68,8 @@
 .rateTimer { padding: 3px 10px; border-radius: 99px; background: #0006; color: #fde68a; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rateList button { position: relative; }
 .upTag { position: absolute; top: 0; right: 6px; padding: 0 4px; border-radius: 6px; background: #f43f5e; color: #fff; font: 800 .6rem/1.4 system-ui; font-style: normal; }
+.rateTimer.surprise { color: #fff; background: linear-gradient(90deg, #f43f5e, #f59e0b, #84cc16, #06b6d4, #8b5cf6, #f43f5e) 0 0 / 200% 100%;
+  animation: slide 2s linear infinite; box-shadow: 0 0 12px #fde047; }
+#bannerTabs button.surprise { position: relative; }
+#bannerTabs button.surprise::after { content: '✨'; position: absolute; top: -4px; right: 2px; font-size: .8rem; animation: blink .6s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .rateTimer.surprise, #bannerTabs button.surprise::after { animation: none; } }

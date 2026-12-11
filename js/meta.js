@@ -96,7 +96,20 @@ const RATE_UP_ORDER = RATE_UP_TIERS.map(r => {
   for (let i = a.length - 1; i > 0; i--) { s = s * 16807 % 2147483647; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 });
-const rateUpHeroes = (slot = rateUpSlot()) => RATE_UP_ORDER.map(order => order[slot % order.length]);   // one hero per RATE_UP_TIERS entry
+const slotRoll = slot => {                                     // a fixed 0..1 roll per rotation slot (integer hash)
+  let h = Math.imul(slot ^ 0x9e3779b9, 0x85ebca6b); h = Math.imul(h ^ h >>> 13, 0xc2b2ae35); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+};
+const isSurprise = (slot = rateUpSlot()) => slotRoll(slot) < SURPRISE_CHANCE;
+// Featured heroes: one per RATE_UP_TIERS entry, plus a Secret during a Surprise (Secrets take turns by slot).
+const rateUpHeroes = (slot = rateUpSlot()) => [...RATE_UP_ORDER.map(order => order[slot % order.length]),
+  ...(isSurprise(slot) ? [POOLS[SECRET][slot % POOLS[SECRET].length]] : [])];
+// Tier weights for a pull: Standard's, or during a Surprise the Secret rate multiplied, paid for by Common.
+const rarityWeights = rateUp => {
+  const w = RARITY.map(t => t.w);
+  if (rateUp && isSurprise()) { const extra = w[SECRET] * (SURPRISE_SECRET_K - 1); w[SECRET] += extra; w[0] -= extra; }
+  return w;
+};
 if (TOWERS.some(t => (t.rarity >= 3) !== !!t.skill)) throw new Error('Tower config: exactly the Legendary+ heroes need a skill');
 
 // One gacha pull, two steps: 1) roll the rarity at its fixed rate (a due pity can only raise it),
@@ -104,7 +117,7 @@ if (TOWERS.some(t => (t.rarity >= 3) !== !!t.skill)) throw new Error('Tower conf
 function pull(rateUp = false) {
   if (save.gems < PULL_COST) return null;
   save.gems -= PULL_COST;
-  let x = Math.random() * 100, r = RARITY.findIndex(t => (x -= t.w) < 0);
+  let x = Math.random() * 100, r = rarityWeights(rateUp === true).findIndex(w => (x -= w) < 0);
   if (r < 0) r = 0;                                           // float edge at exactly 100
   save.pity = save.pity.map(n => n + 1);
   const forced = RARITY.map((_, q) => q).reverse().find(q => q > r && RARITY[q].pity && save.pity[q] >= RARITY[q].pity);
