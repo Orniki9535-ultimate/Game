@@ -87,12 +87,20 @@ const MOON_POOL = CARDS.flatMap((hero, lv) => hero.moonWeight ? [{ lv, w: hero.m
 if (MOON_POOL.reduce((sum, card) => sum + card.w, 0) !== 1000) throw new Error('Moon Shadow weights must sum to 1000');
 if (POOLS.some(p => !p.length) || RARITY.reduce((a, r) => a + r.w, 0) !== 100)
   throw new Error('Gacha config: every rarity needs at least one hero and weights must sum to 100');
-const RATE_UP_K = RATE_UP.map(id => CARDS.findIndex(t => t.id === id)), MYTHIC = 4;
-if (RATE_UP_K.some(k => k < 0 || cardRarity(k) !== MYTHIC || CARDS[k].moonWeight)) throw new Error('RATE_UP must list Standard-pool Mythic hero ids');
+// Rate Up rotation: each tier walks through a fixed shuffle of its Standard heroes, so every hero gets a turn before any repeats.
+const RATE_UP_MS = RATE_UP_MINUTES * 60000;
+const rateUpSlot = (t = Date.now()) => Math.floor(t / RATE_UP_MS);
+const rateUpEndsIn = () => (rateUpSlot() + 1) * RATE_UP_MS - Date.now();
+const RATE_UP_ORDER = RATE_UP_TIERS.map(r => {
+  const a = POOLS[r].slice(); let s = 7919 * (r + 1);
+  for (let i = a.length - 1; i > 0; i--) { s = s * 16807 % 2147483647; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+});
+const rateUpHeroes = (slot = rateUpSlot()) => RATE_UP_ORDER.map(order => order[slot % order.length]);   // one hero per RATE_UP_TIERS entry
 if (TOWERS.some(t => (t.rarity >= 3) !== !!t.skill)) throw new Error('Tower config: exactly the Legendary+ heroes need a skill');
 
 // One gacha pull, two steps: 1) roll the rarity at its fixed rate (a due pity can only raise it),
-// 2) pick one hero of that rarity, each equally likely (Rate Up: a Mythic is a featured hero RATE_UP_SHARE of the time).
+// 2) pick one hero of that rarity, each equally likely (Rate Up: the tier's featured hero RATE_UP_SHARE of the time).
 function pull(rateUp = false) {
   if (save.gems < PULL_COST) return null;
   save.gems -= PULL_COST;
@@ -102,7 +110,8 @@ function pull(rateUp = false) {
   const forced = RARITY.map((_, q) => q).reverse().find(q => q > r && RARITY[q].pity && save.pity[q] >= RARITY[q].pity);
   if (forced !== undefined) r = forced;
   for (let q = 0; q <= r; q++) save.pity[q] = 0;
-  const pool = rateUp === true && r === MYTHIC && Math.random() < RATE_UP_SHARE ? RATE_UP_K : POOLS[r], lv = pool[Math.random() * pool.length | 0];
+  const up = rateUp === true ? rateUpHeroes().find(k => cardRarity(k) === r) : undefined;
+  const pool = up !== undefined && Math.random() < RATE_UP_SHARE ? [up] : POOLS[r], lv = pool[Math.random() * pool.length | 0];
   return awardCardPull(lv);
 }
 

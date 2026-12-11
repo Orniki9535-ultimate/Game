@@ -3,8 +3,13 @@ let justBought = null;                                        // upgrade id that
 // Gacha banners share one page. odds: [hero, chance %] for every hero the banner can give.
 const BANNERS = {
   gacha: { pull, cost: PULL_COST, pity: true, odds: POOLS.flatMap((p, r) => p.map(lv => [lv, RARITY[r].w / p.length])) },
-  rateUp: { pull: () => pull(true), cost: PULL_COST, pity: true, featured: RATE_UP_K, odds: POOLS.flatMap((p, r) => p.map(lv => [lv,
-    r === MYTHIC ? RARITY[r].w * ((1 - RATE_UP_SHARE) / p.length + (RATE_UP_K.includes(lv) ? RATE_UP_SHARE / RATE_UP_K.length : 0)) : RARITY[r].w / p.length])) },
+  rateUp: { pull: () => pull(true), cost: PULL_COST, pity: true,   // featured and odds follow the current rotation
+    get featured() { return rateUpHeroes().reverse(); },
+    get odds() {
+      const up = rateUpHeroes();
+      return POOLS.flatMap((p, r) => p.map(lv => [lv, !RATE_UP_TIERS.includes(r) ? RARITY[r].w / p.length
+        : RARITY[r].w * ((1 - RATE_UP_SHARE) / p.length + (up.includes(lv) ? RATE_UP_SHARE : 0))]));
+    } },
   moon: { pull: pullMoon, cost: MOON_PULL_COST, preview: true, odds: MOON_POOL.map(({ lv, w }) => [lv, w / 10]) },
 };
 let banner = BANNERS.gacha;
@@ -34,10 +39,11 @@ function renderLobby(rolledTrait) {
     d.className = 'r-' + R.name.toLowerCase(); d.open = open.has(d.className); d.style.setProperty('--c', R.color);
     d.innerHTML = `<summary><b style="color:${R.color}">${R.name}</b><span>${pct(list.reduce((a, o) => a + o[1], 0))} · ${list.length} critters</span></summary>
       <div class="rateList">${list.map(([lv, c]) => `<button type="button" data-k="${lv}" class="${save.cards[lv] ? '' : 'new'}${seen(lv) ? '' : ' locked'}"><img src="${TOWER_IMG[lv]}" alt="">
-        <small>${seen(lv) ? elemIcon(CARDS[lv]) + CARDS[lv].name : '???'}${even ? '' : ` · ${pct(c)}`}</small>${starsHTML(stars(lv))}</button>`).join('')}</div>
+        ${banner.featured?.includes(lv) ? '<i class="upTag">UP</i>' : ''}<small>${seen(lv) ? elemIcon(CARDS[lv]) + CARDS[lv].name : '???'}${even ? '' : ` · ${pct(c)}`}</small>${starsHTML(stars(lv))}</button>`).join('')}</div>
       ${even ? `<small class="rateEach">Each critter: ${pct(list[0][1])}</small>` : ''}`;
     return d;
   }));
+  $('rateTimer').hidden = banner !== BANNERS.rateUp; tickRateUp();
   $('pity').hidden = !banner.pity; $('noPity').hidden = banner.pity;
   $('pity').replaceChildren(...RARITY.map((R, r) => {           // one bar per rarity with a pity counter
     if (!R.pity) return '';
@@ -51,6 +57,16 @@ function renderLobby(rolledTrait) {
     .map(lv => `<img src="${TOWER_IMG[lv]}" alt=""${seen(lv) ? '' : ' class="locked"'}>`).join('');
   renderTraits(rolledTrait === true);
 }
+// Rate Up countdown; when the rotation turns over while the Gacha page is open, redraw it with the new heroes.
+let shownSlot = rateUpSlot();
+function tickRateUp() {
+  const left = Math.ceil(rateUpEndsIn() / 1000);
+  $('rateTimer').textContent = `New Rate Up in ${left / 60 | 0}:${String(left % 60).padStart(2, '0')}`;
+}
+setInterval(() => {
+  if ($('gachaPanel').hidden || banner !== BANNERS.rateUp) return;
+  if (rateUpSlot() !== shownSlot) { shownSlot = rateUpSlot(); renderLobby(); } else tickRateUp();
+}, 1000);
 // Traits page: pick an owned hero and roll with a Scroll or gems.
 let traitK = 0;
 const traitPayments = [['rollBtn', 'scrolls', 1], ['rollGemBtn', 'gems', GEM_TRAIT_COST]];
